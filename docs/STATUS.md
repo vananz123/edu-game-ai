@@ -7,6 +7,29 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### 2026-11-26 — #382 phát hành v0.5.7
+
+- **Vì sao có bản này:** #378–#381 sửa bốn lỗi người dùng báo trực tiếp (lời mời khung chat rỗng,
+  kích thước ô đáp án khi trả lời, "Huỷ" vẫn xoá, `prompt()` treo renderer) — bản cài 0.5.6 vẫn
+  mang cả bốn.
+- **Năm nguồn phiên bản + hai gateway cùng nhảy lên 0.5.7:** `package.json` / `package-lock.json`,
+  `src-tauri/Cargo.toml` (+ `Cargo.lock` của chính package), `src-tauri/tauri.conf.json`,
+  `GET /health` của `server/index.ts`, `DEFAULT_VERSION` của `worker/index.ts`; test
+  `worker-gateway` theo 0.5.7.
+- **Worker deploy lại TRƯỚC khi dựng bộ cài:** bundle **811 000 B**, etag `b2d75b89d20d…`,
+  `smoke:gateway --expect-version 0.5.7 --pilot` **4/4** (*version=0.5.7*).
+- **Chuỗi dựng:** `tsc` sạch · unit **119/119** · `npm run build` · `check:embedded` khớp
+  (**6 217,2 KiB**) · `check:pilot` **hai dòng OK** (*"gateway đang chạy là edugame-ai-gateway
+  0.5.7 (200)"*, URL trong 57 973 KiB exe) · `cargo tauri build`.
+- **Bộ cài:** `EduGame Studio (Tauri)_0.5.7_x64-setup.exe` — **16 413 665 B**, SHA-256
+  `2d427e178c31e01745e5646e8e342df3bccb809643a4dd58d8eeeca5767f3283`.
+- **Chưa làm được:** kiểm bằng cách **cài thật** (`/S`). Ba lần thử đều treo: tiến trình cài còn
+  sống (~16 MB) mà không tạo thư mục đích, registry vẫn `DisplayVersion 0.5.6` ở
+  `D:\Temp\eg-install-check`. Đã kill và **không** ghi nhận bản này là "đã cài thử". Bản 0.5.6
+  từng cài được bằng đúng lệnh đó, nên nghi vấn nằm ở bước WebView2 bootstrapper của NSIS trên máy
+  này, không ở nội dung bộ cài — nhưng **chưa chứng minh**.
+- **Phát hành:** tag `v0.5.7` + GitHub release kèm asset (xem mục sau khi upload).
+
 ### 2026-11-26 — #381 rà các API Tauri đã đổi chữ ký: `prompt()` làm treo renderer
 
 - **Yêu cầu:** sau #380, rà tiếp các API Tauri khác có thể đã đổi chữ ký (alert/prompt, clipboard,
@@ -80,44 +103,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Chưa đo:** hộp thoại native thật (cổng thay `confirm`, không bấm được hộp thoại của Windows) —
   bản thân plugin vẫn chưa được bấm bằng tay sau khi sửa; và chưa thử "Rời trình chỉnh sửa?" bằng
   tay để thấy bản nháp còn nguyên.
-
-### 2026-11-26 — #379 trả lời đáp án KHÔNG được đổi kích thước bốn ô (toàn màn hình)
-
-- **Yêu cầu (nguyên văn):** "kiểm tra trò chơi tại trang số 3 ở cuối cùng chế độ toàn màn hình câu
-  số 2 khi trả lời đáp án thì kích thước bị thay đổi. tôi cần nó không thay đổi gì". Trò đó là
-  `sample-traffic-001` ("Thử thách an toàn giao thông", template `scenario`), thẻ **cuối** trang 3
-  (9 thẻ/trang ⇒ thẻ 22/22).
-- **Ba nguyên nhân, đo được ở 1366x768:**
-  1. `#answerFeedback` là live region **ẨN** (`.quiz-answer-live`, 1x1, `clip-path: inset(50%)`), mà
-     luật bố cục cũ key vào `> #answerFeedback:not(:empty)` ⇒ **chữ vô hình** vẫn làm lưới rời
-     `flex: 1 1 auto`: hàng ô **126px → 67px**, lưới **265 → 161px**.
-  2. `.stage-bottom` cao **17 → 42px** khi nút "Tình huống tiếp theo →" mọc ra (50px ở 1440x900,
-     59px ở 1920x1080).
-  3. `answer-celebrate`/`answer-shake` phóng **1.03x** và lắc **±6px** ⇒ ô đúng **630x126 →
-     652x100**, ô sai dịch **-5.6px**.
-- **Sửa:** (1) điều kiện bố cục đổi sang phản hồi **nhìn thấy được**
-  (`#answerFeedback.quiz-answer-live:has(.feedback-discussion)` — thứ duy nhất mở live region thành
-  khối theo #225); (2) chừa sẵn hàng đáy `min-height: clamp(42px, 3.6vw, 60px)`; (3) tắt hẳn hai
-  animation đổi hình học khi toàn màn hình — màu ô đã nói đủ đúng/sai.
-- **Ba cách đã thử, hai cách HỎNG** (ghi vào DECISIONS): `min-height: 42px` cứng chỉ đúng ≤1366px;
-  đổi `.hidden` thành `display:block !important` **không có tác dụng** vì `.hidden` nằm trong
-  `@layer utilities` và **layer không tên thua layer có tên** với `!important`; đưa nút ra khỏi luồng
-  bằng `position: absolute` thì hết xê dịch nhưng nút **đè lên ô D 13px**.
-- **Đo lại (5 cỡ màn):** 1024x640 · 1280x700 · 1366x768 · 1440x900 · 1920x1080 — hình chữ nhật của
-  **cả bốn ô**, chiều cao hàng đáy và độ tràn sân khấu **giống nhau tuyệt đối** trước/sau khi bấm
-  (lệch **0px**; ô 630x110 ở 1366, 664x160 ở 1440, 892x228 ở 1920). Nút không chồng lên ô nào.
-- **Cổng mới `tests/ui/ui-fullscreen-answer-stable-check.js` 13/13**: mở đúng trò bằng đường người
-  dùng đi (Thư viện → trang 3 → thẻ cuối → nút toàn màn hình), chơi thật để sang câu 2, đo trước
-  khi bấm và ở **+120ms / +400ms / +1500ms**, sai lệch cho phép **1px**; kiểm cả 1440 và 1920; kiểm
-  "cửa chống tràn còn nguyên" bằng cách chèn một khối thảo luận thật rồi đòi lưới **phải** nhường
-  chiều cao; và **dọn sạch** bằng `[data-play-close]` (cổng để lại modal toàn màn hình từng làm
-  `ui-fullscreen-check` đỏ 8/20 — nay 20/20 khi chạy ngay sau).
-- **Kết quả đo:** `tsc` sạch · unit **118/118** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 undefined · `check:embedded` **6 217,2 KiB** · `cargo tauri build` OK ·
-  `ui-fullscreen-check` **20/20** · `ui-fullscreen-density-check` **8/8** · `ui-play-surface-check`
-  **812/812** · `ui-answer-mode-check` **219/219** · `ui-motion-check` **19/19** ·
-  `ui-lesson-page-check` **21/21**.
-- **Ảnh:** `tests/ui/shots/fullscreen-q2-379-before.png`, `-after.png`.
-- **Chưa đo:** trò **quiz** (Đấu trường) trên màn hình thật; cửa sổ ≤ 640px cao (ở 1024x640 sân khấu
-  vẫn tràn 28px — **giống nhau** trước/sau, tức là không xê dịch, nhưng vẫn tràn như cũ); cảm giác
-  bằng mắt khi bấm trên video.

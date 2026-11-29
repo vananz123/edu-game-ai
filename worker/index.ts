@@ -39,7 +39,7 @@ import { quotaStore, usageLogDb, verifyUser, type WorkerEnv } from './supabase.j
 import { handleBilling, type BillingDeps } from './billing.js';
 
 const SERVICE = 'edugame-ai-gateway';
-const DEFAULT_VERSION = '0.5.6';
+const DEFAULT_VERSION = '0.5.7';
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 const requestSchema = z.object({

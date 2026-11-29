@@ -859,3 +859,8 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   lưu, không ghi vào `#modalRoot`) và đổi nút "✎ Đổi tên người chơi" sang `await askText(...)`.
   Cổng `ui-results-rename-check` **9/9** (chơi thật 1 trò 1 câu tới màn kết quả). Chưa đo: hộp chọn
   tệp của Tauri (đi qua Rust command).
+
+- [x] **#382 — phát hành v0.5.7** (mang #378–#381): năm nguồn phiên bản + hai gateway lên 0.5.7;
+  worker deploy (bundle 811 000 B, etag `b2d75b89…`), `smoke:gateway --pilot` **4/4**,
+  `check:pilot` hai dòng OK, bộ cài **16 413 665 B** sha256 `2d427e17…`; tag `v0.5.7` + GitHub
+  release kèm asset. Chưa làm được: kiểm bằng `/S` — trình cài im lặng treo trên máy này ba lần.
