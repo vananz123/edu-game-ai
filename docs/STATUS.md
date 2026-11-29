@@ -28,7 +28,14 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   `D:\Temp\eg-install-check`. Đã kill và **không** ghi nhận bản này là "đã cài thử". Bản 0.5.6
   từng cài được bằng đúng lệnh đó, nên nghi vấn nằm ở bước WebView2 bootstrapper của NSIS trên máy
   này, không ở nội dung bộ cài — nhưng **chưa chứng minh**.
-- **Phát hành:** tag `v0.5.7` + GitHub release kèm asset (xem mục sau khi upload).
+- **Tag:** `v0.5.7` (annotated) và commit `cbf4785` đã đẩy lên `origin/main`.
+- **⭐ CHƯA tạo được GitHub release:** `POST /releases` ⇒ **403** *"Resource not
+  accessible by personal access token"*, header `x-accepted-github-permissions:
+  contents=write` — `GH_TOKEN` trong `.env` là token fine-grained **không có quyền
+  Contents: write**. Nội dung release đã soạn sẵn ở `docs/releases/v0.5.7.md` để dán
+  vào trang tạo release, hoặc để một token có `contents=write` đăng bằng API.
+- **Đường phát đã kiểm:** `GET /health` = 0.5.7 · `check:pilot` OK · asset sẵn sàng ở
+  `src-tauri/target/release/bundle/nsis/EduGame Studio (Tauri)_0.5.7_x64-setup.exe`.
 
 ### 2026-11-26 — #381 rà các API Tauri đã đổi chữ ký: `prompt()` làm treo renderer
 
