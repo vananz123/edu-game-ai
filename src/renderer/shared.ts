@@ -139,6 +139,19 @@ function fmtDate(value) { try { return new Date(value).toLocaleDateString('vi-VN
 function fmtDateTime(value) { try { return new Date(value).toLocaleString('vi-VN', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); } catch { return '—'; } }
 function formatBytes(bytes) { return `${(bytes / 1024 ** 3).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} GB`; }
 /**
+ * #383 — giá trị "trông như có" nhưng thực ra là chữ của một giá trị thiếu.
+ *
+ * Thẻ trò chơi trong Thư viện in ra một chip đúng chữ **"null"**: dữ liệu của lần nhập cũ lưu
+ * chuỗi `"null"` vào `subject`, nên phép lùi kiểu "giá trị rỗng thì lấy nhãn mặc định" không bắt
+ * khác rỗng là "có giá trị". Bài học đã gặp hai lần với các trường khác, nên chỗ này gom về một
+ * phép kiểm: chỉ coi là có giá trị khi nó KHÔNG phải chữ của sự thiếu.
+ */
+function realText(value) {
+  if (value === null || value === undefined) return '';
+  const text = String(value).trim();
+  return /^(null|undefined|none|n\/a|-|—)$/i.test(text) ? '' : text;
+}
+/**
  * A game card in the library (DECISIONS #119/#120).
  *
  * Outside the menu the teacher sees exactly two actions — "Chơi ngay" and "Chơi toàn
@@ -192,12 +205,12 @@ function gameCard(game, index = 0, deletable = false) {
       <p class="lib-card-desc">${escapeHtml(game.description || 'Trò chơi học tập tương tác, có thể chơi ngoại tuyến.')}</p>
       <div class="lib-card-chips">
         ${playModeChip}${connectionChip}
-        <span class="lib-chip"><span class="lib-chip-text">${escapeHtml(game.subject || 'Chưa phân môn')}</span></span>
-        <span class="lib-chip"><span class="lib-chip-text">${game.grade ? 'Lớp ' + escapeHtml(game.grade) : 'Mọi lớp'}</span></span>
+        <span class="lib-chip"><span class="lib-chip-text">${escapeHtml(realText(game.subject) || 'Chưa phân môn')}</span></span>
+        <span class="lib-chip"><span class="lib-chip-text">${realText(game.grade) ? 'Lớp ' + escapeHtml(realText(game.grade)) : 'Mọi lớp'}</span></span>
         <span class="lib-chip"><span class="lib-chip-text">${game.questions?.length || 0} câu</span></span>
       </div>
       <div class="lib-card-meta">
-        <span class="lib-meta-item"><span data-icon="book-open" data-icon-size="12"></span> ${escapeHtml(game.topic || 'Bài học')}</span>
+        <span class="lib-meta-item"><span data-icon="book-open" data-icon-size="12"></span> ${escapeHtml(realText(game.topic) || 'Bài học')}</span>
         <span class="lib-meta-item"><span data-icon="clock" data-icon-size="12"></span> ${fmtDate(game.updatedAt || game.createdAt)}</span>
       </div>
       <div class="lib-card-actions">

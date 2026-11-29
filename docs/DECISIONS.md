@@ -6167,3 +6167,24 @@ Giáo viên: "thiết kế lại giao diện phần chỉnh sửa trò chơi và
 - **Bài kiểm quét mã nguồn phải chịu được chính lời chú thích của mình.** Luật "0 lời gọi `prompt(`"
   đỏ vì một comment viết `` `prompt()` ``. Sửa bằng cách đổi cách viết trong comment, **không** nới
   luật — nhưng lần sau nên tách comment ra trước khi quét.
+
+## #383 — theme tối: đo bằng nền HIỆU DỤNG, và đừng tin "đã có bảng dịch màu"
+
+- **"Có nhiều chỗ bị trắng" không phải nhiều lỗi nhỏ, mà là vài component THIẾU bản tối.** 63 phần
+  tử nền sáng của cả 7 trang quy về **bốn** lớp component. Trước khi sửa từng chỗ, hãy gom theo
+  lớp: một rule cho `button.btn.btn-secondary` sửa 16 chỗ cùng lúc.
+- **Đo nền phải TÍNH ALPHA, trộn từ `<body>` xuống.** Chip và pill trong app là
+  `rgba(255,255,255,.06)`; đọc thẳng `backgroundColor` thì lớp 6% trắng bị tính là "nền trắng" và
+  lần đo đầu báo 31 chỗ sai ở đúng một trang. Mã dùng chung nằm ở `tests/ui/lib/dark-surface.js`.
+- **Nền phải kèm phép đo MỰC, không chỉ nền.** Ba ô chữ của trình soạn câu hỏi có nền trong suốt
+  (đúng) nhưng mực ghim #263047 ⇒ **1,32:1** — một lỗi đọc được mà phép quét nền không thấy.
+  Cùng lúc: nhãn `.field label` 1,87:1. Một theme tối "không còn chỗ trắng" vẫn có thể không đọc nổi.
+- **Bảng dịch màu `!important` có thể GHIM một biến về bảng sáng để giữ "hòn đảo sáng".** `.quick-action`
+  bị #181 ghim `--muted: var(--color-muted)`; khi tấm đó thành tối, chữ 12px ra 2,9:1. Mỗi lần lật
+  một tấm từ sáng sang tối phải tìm và **đảo** những chỗ ghim biến như thế, không chỉ đổi `background`.
+- **Đừng đặt `border-color` trong rule `.field …` (0,2,1).** Nó thắng mọi `dark:border-*` của
+  markup (biến thể `dark:` nằm trong `:where()` = (0,1,0)) — cổng cũ bắt được ngay. Viền do markup
+  quyết định; rule chỉ đổi nền + mực.
+- **Cổng theme phải đi qua nhiều BỀ MẶT, không chỉ nhiều trang.** Năm bước wizard và trình soạn là
+  nơi ba họ lớn nhất sống; bước wizard lại có thể bị **khoá** — cổng in lý do bỏ qua và vẫn kiểm
+  tổng, chứ không im lặng cho xanh.

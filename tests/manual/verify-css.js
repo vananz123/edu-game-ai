@@ -145,7 +145,10 @@ const expectations = [
   // Sprint 3 (Visual Polish & Theme Consistency): scrollbars, shadows, dark surfaces
   ['app-wide scrollbar has transition', /::-webkit-scrollbar-thumb\{[^}]*transition:background/],
   ['layered elevation shadow tokens defined', /--shadow-md:0 4px 12px/],
-  ['dark mode surface layer tokens defined', /--surface-1:#171b2e/],
+  // #383 đổi giá trị tầng nền tối (#171b2e → #151a29) để bớt tím; check giữ câu hỏi
+  // 'có bốn tầng surface trong theme tối', không ghim một mã màu cụ thể.
+  // Minifier bỏ dấu nháy trong selector: `[data-theme=dark]`, không phải `[data-theme="dark"]`.
+  ['dark mode surface layer tokens defined', /\[data-theme="?dark"?\]\{[^}]*--surface-1:#151a29/],
   ['cards and panels use elevation shadows', /\.game-card\{[^}]*box-shadow:var\(--shadow-md\)/],
   // Sprint 4 (Teacher UX & Progressive Disclosure): collapsible advanced options
   ['progressive disclosure summary marker hidden', /\.create-advanced-options summary\{[^}]*list-style:none/],

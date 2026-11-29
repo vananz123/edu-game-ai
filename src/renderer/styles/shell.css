@@ -8,13 +8,19 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0f1220;
-  --panel: #171b2e;
-  --text: #e8eaf2;
-  --muted: #a0a7bc;
-  --line: #2a3148;
-  --purple: #8f88e8;
-  --purple2: #2a2f4a;
+  /* #383: bảng màu tối được làm dịu lại. Ba thay đổi, đều có lý do đo được:
+     - nền sâu hơn và BỚT TÍM (#0f1220 → #0d111c): màu cũ ngả tím nên mọi thẻ
+       trông cùng một sắc, khó phân tầng;
+     - chữ sáng hơn (#e8eaf2 → #e9edf8) và phụ chú sáng hơn (#a0a7bc → #a6b0c7):
+       chữ 11–12px ở theme tối là chỗ đọc mệt nhất;
+     - viền (#2a3148 → #252d42) đủ tách thẻ mà không thành đường kẻ sáng. */
+  --bg: #0d111c;
+  --panel: #151a29;
+  --text: #e9edf8;
+  --muted: #a6b0c7;
+  --line: #252d42;
+  --purple: #8c86ee;
+  --purple2: #262c44;
   --green: #34d399;
   --orange: #fbbf24;
   --red: #f87171;
@@ -27,10 +33,10 @@
   --shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.18);
   /* Sprint 3 (#191): dark surface layers — visual depth hierarchy.
      surface-0 = deepest (body bg) · surface-1 = cards/panels · surface-2 = elevated (dropdown, popover). */
-  --surface-0: #0f1220;
-  --surface-1: #171b2e;
-  --surface-2: #1d2340;
-  --surface-3: #242a48;
+  --surface-0: #0d111c;
+  --surface-1: #151a29;
+  --surface-2: #1c2336;
+  --surface-3: #232b42;
 }
 
 /* Dark mode coverage (Đợt 3) */
@@ -202,9 +208,17 @@ html[data-theme="dark"]:not([data-fullscreen="1"]) .modal {
    Chọn hòn đảo sáng thay vì lật nền: markup của nó (create-wizard.ts:79) không mang class
    `dark:` nào cả, và nó thuộc họ tấm sáng đã chấp nhận (.empty-state, .wizard-tree,
    .ai-chat-panel) — khác `.form-panel`, cái mà markup wizard có chủ đích vẽ tối. */
+/* #383 ĐẢO LẠI quyết định của #181 ở đúng tấm này: nó không còn là "hòn đảo sáng" nữa mà
+   là một tấm TỐI như mọi tấm khác của trang. Lý do đổi: đo bằng ảnh và bằng số ở 1366x768,
+   sáu tấm trắng xếp dọc trong cột phải là mảng sáng lớn nhất của cả app (18 839px² mỗi tấm),
+   và chúng nằm ngay cạnh khung nhập đã tối — mắt đọc ra "hai giao diện". Nền tối + ba tầng
+   `--surface-*` giữ nguyên thứ bậc; hai biến `--muted`/`--line` KHÔNG được ghim về bảng sáng
+   nữa, vì ghim lại thì chữ 12px thành #5f6a7d trên #151a29 = **2,9:1** (đo được, dưới sàn
+   4,5:1 của #181). */
 [data-theme="dark"] .quick-action {
-  --muted:var(--color-muted);--line:var(--color-line);
-  color:var(--color-ink);
+  --muted: #a6b0c7;
+  --line: #252d42;
+  color: var(--text);
 }
 /* #181: `.wizard-tree` (cây cấu trúc giáo án, step-structure.ts:437) là tấm sáng thứ ba của
    họ: `background:#fff` ghim ở wizard.css:453, còn `.wizard-tree-title` lại lấy
@@ -345,3 +359,72 @@ html[data-fullscreen="1"] .modal-backdrop {
 }
 
 
+
+/* === #383 — `.field` (ô nhập của wizard bước 4 và của trình soạn) =============
+   Đo ở theme tối, wizard bước "Cấu hình", 1366x768: **7 ô `input` trắng tuyệt đối** trên nền
+   `#151a30`, và nhãn `.field label` là #3f4859 trên nền tối = **1,87:1** — gần như không đọc
+   được, tệ hơn cả ô trắng. Trước #383 chỉ có `.field select` được lật (xem khối ngay trên),
+   nên ô nhập và nhãn vẫn ở bảng sáng.
+   Nền ô dùng `--surface-2` (một tầng trên `--panel` của thẻ) để ô vẫn "nổi" như bản sáng.
+   KHÔNG đặt `border-color` ở đây: selector này là (0,2,1) nên nó THẮNG mọi `dark:border-*` của
+   markup (biến thể `dark:` bọc trong `:where()` = (0,1,0)) — đúng cái bẫy mà khối `.field select`
+   phía trên đã ghi lại, và `tests/ui/ui-dark-theme-check.js` bắt được ngay: `#localModelSelect`
+   đổi từ #334155 sang màu viền của tôi. */
+[data-theme="dark"] .field input,
+[data-theme="dark"] .field textarea,
+[data-theme="dark"] .field select {
+  background: var(--surface-2);
+  color: var(--text);
+}
+[data-theme="dark"] .field input::placeholder,
+[data-theme="dark"] .field textarea::placeholder { color: var(--muted); }
+[data-theme="dark"] .field label,
+[data-theme="dark"] .editor-field-grid .field > label { color: var(--muted); }
+/* Chip `.tag` (#f5f6fa, mực #4f5a6e) xuất hiện ở cả wizard và trình soạn: nền sáng nhất trong
+   một thẻ tối, mà mực của nó cũng là mực tối ⇒ 1,2:1. */
+[data-theme="dark"] .tag { background: var(--surface-2); color: var(--muted); }
+
+/* === #383 — trang Chỉnh sửa trò chơi ==========================================
+   Đo ở theme tối (1366x768): `.editor-art-slots` là một khối **156 581px²** màu #fafbfe,
+   tám nhãn `.editor-art-slot` cũng #fafbfe, và tệ nhất là ba ô chữ của trình soạn câu hỏi:
+   markup không đặt nền (trong suốt) nhưng `.editor-question input/textarea` ghim mực
+   **#263047** ⇒ chữ câu hỏi trên nền tối là **1,32:1** — không đọc được, không phải "hơi mờ".
+   `summary` của hai khối gập ("Dán trực tiếp từ Excel", "Cloud AI viết câu hỏi…") cũng kế
+   thừa #3f4859 = 1,7:1. */
+html[data-theme="dark"] .editor-question input,
+html[data-theme="dark"] .editor-question textarea,
+html[data-theme="dark"] .editor-question select { color: var(--text); border-color: var(--line); }
+html[data-theme="dark"] .editor-question input::placeholder,
+html[data-theme="dark"] .editor-question textarea::placeholder { color: var(--muted); }
+html[data-theme="dark"] .editor-paste summary { color: var(--muted); }
+html[data-theme="dark"] .editor-art-slots { background: var(--surface-1); border-color: var(--line); }
+html[data-theme="dark"] .editor-art-slots-label { color: var(--text); }
+html[data-theme="dark"] .editor-art-slot { color: var(--muted); }
+html[data-theme="dark"] .editor-art-slot select {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text);
+}
+html[data-theme="dark"] .editor-art-slots-hint { color: var(--muted); }
+html[data-theme="dark"] .editor-art-thumb { background: var(--surface-2); }
+
+/* #383 — phần còn lại của trang Chỉnh sửa (đo sau khi vá ba chỗ lớn ở trên):
+   `.editor-asset-chip` (#f5f6fa, 2 chỗ), `.editor-art-badge` "Cảnh thử" (#3f4859 trên nền tối
+   = 1,88:1), `.editor-art-hint` (4,25:1), `.editor-save-hint` (#5f6a7d = 3,45:1) và khung
+   "Tình huống" `.scenario-question-fields` (#f7f7fc + nhãn #3f4859). */
+html[data-theme="dark"] .editor-asset-chip { background: var(--surface-2); color: var(--muted); }
+html[data-theme="dark"] .editor-art-badge,
+html[data-theme="dark"] .editor-art-hint,
+html[data-theme="dark"] .editor-save-hint { color: var(--muted); }
+html[data-theme="dark"] .editor-save-bar[data-dirty="1"] .editor-save-hint { color: #f5b861; }
+html[data-theme="dark"] .scenario-question-fields {
+  background: var(--surface-1);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .scenario-question-fields label,
+html[data-theme="dark"] .scenario-option-fields label { color: var(--muted); }
+
+/* #383 — `.correct-select` (hàng "Điểm / Thời gian (giây)" của trình soạn): nhãn là SPAN, không
+   phải `label`, nên vá `.field label` ở trên không với tới; #166 chỉ lật riêng `select` bên
+   trong nó. Đo trên bản 0.5.7: "Thời gian (giây)" #515c72 trên nền tối = **2,33:1**. */
+[data-theme="dark"] .correct-select span { color: var(--muted); }

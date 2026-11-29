@@ -61,10 +61,26 @@ const MEASURE = String.raw`(() => {
   await c.settle(1000);
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
   await c.settle(600);
+  // #383: cổng tự tạo danh sách đủ dài. Trước đây nó phụ thuộc kho giáo án của MÁY (đo được:
+  // sau khi kho trống, hai check "danh sách cuộn" đỏ vì chỉ có 0 tài liệu — không phải lỗi CSS).
+  const seeded = await c.evaluate(`(async () => {
+    const ids = [];
+    for (let i = 1; i <= 14; i++) {
+      const text = 'Tài liệu thử của cổng #373, số ' + i + '. Nội dung tổng hợp, không phải dữ liệu học sinh.';
+      const stored = await desktop.call('saveLessonDocument', {
+        name: 'Cổng 373 — tài liệu thử ' + i + '.txt', ext: 'txt',
+        text, characters: text.length, sizeBytes: text.length,
+      });
+      ids.push(stored.id);
+    }
+    return ids.length;
+  })()`);
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-plans"]').click(); 1`);
-  await c.settle(1400);
+  await c.settle(1600);
 
   const wide = await c.evaluate(MEASURE);
+  check('cổng tự tạo được danh sách đủ dài để đo cuộn (không phụ thuộc dữ liệu của máy)',
+    seeded >= 12 && wide.list && wide.list.h > 0, seeded + ' tài liệu thử');
 
   check('đang ở trang Giáo án và CSS biết điều đó (#pageContent[data-page])', wide.pageAttr === 'lesson-plans', wide.pageAttr);
   check('không còn <h1> "Giáo án" trong trang', wide.h1Count === 0, String(wide.h1Count));
@@ -137,6 +153,23 @@ const MEASURE = String.raw`(() => {
 
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
   await c.settle(600);
+  // Dọn: xoá đúng những tài liệu cổng này tạo.
+  // `getLibrary` KHÔNG trả kho giáo án (chỉ version/games/sessions) — nguồn đúng là
+  // `state.lessonLibrary`, thứ mà trang Giáo án đọc. Ghi lại vì lần đầu tôi đọc sai và cổng
+  // "dọn sạch" báo 0 trong khi vẫn còn 14 tài liệu thử.
+  const cleaned = await c.evaluate(`(async () => {
+    const library = Array.isArray(state.lessonLibrary) ? state.lessonLibrary : [];
+    const stale = library.filter((d) => /^Cổng 373 — tài liệu thử /u.test(d.name || ''));
+    if (stale.length) await desktop.call('deleteLessonDocuments', stale.map((d) => d.id));
+    return stale.length;
+  })()`).catch(() => -1);
+  await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-plans"]').click(); 1`);
+  await c.settle(900);
+  // Điều kiện là "còn lại 0", không phải "đã xoá ≤ 14": một lần chạy hỏng trước đó có thể để lại
+  // nhiều hơn 14 tài liệu, và khi đó con số đếm được không nói gì về việc dọn sạch.
+  const leftovers = await c.evaluate(`(() => (state.lessonLibrary || []).filter((d) => /^Cổng 373 — tài liệu thử /u.test(d.name || '')).length)()`);
+  check('cổng dọn sạch tài liệu thử của chính nó', leftovers === 0, 'đã xoá ' + cleaned + ' · còn lại ' + leftovers);
+
   await c.send('Emulation.clearDeviceMetricsOverride', {});
 
   const failed = results.filter((row) => !row.ok).length;

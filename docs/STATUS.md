@@ -7,6 +7,56 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### 2026-11-26 — #383 giao diện tối: hết "chỗ trắng", bảng màu dịu lại, chữ đọc được
+
+- **Yêu cầu (nguyên văn):** "giao diện tối khá tệ, có nhiều chỗ bị trắng, và dùng màu không đẹp".
+- **Đo trước khi sửa (1366x768, quét cả 7 trang):** **63 phần tử nền sáng** — không rải rác, mà
+  thuộc đúng **bốn lớp component chưa bao giờ có bản tối**: `.btn-secondary` **16×** (nền #fff ⇒
+  nút trắng giữa nền tối), `.quick-action` **6×** (mỗi tấm 18 839px², cả cột "Dự án đang làm"
+  trắng), `.quick-icon`/`.quick-copy`, và `.d-badge-secondary` của daisyUI.
+- **Quét tiếp ra ba họ lớn hơn nữa:** `.wizard-item-*` ở bước 4 (**120 233px² mỗi thẻ**, năm
+  thẻ); `.field` ở bước "Cấu hình" (**7 ô nhập trắng** + nhãn `.field label` #3f4859 = **1,87:1**,
+  gần như không đọc được); trang Chỉnh sửa: `.editor-art-slots` **156 581px²** #fafbfe và ba ô chữ
+  câu hỏi ở **1,32:1** (mực #263047 trên nền trong suốt ⇒ nền tối). Thêm `.correct-select span`
+  ("Thời gian (giây)") 2,33:1 và `.tag` chip #f5f6fa.
+- **Bảng màu tối được làm dịu (đây là phần "màu không đẹp"):** nền `#0f1220 → #0d111c` (bớt tím,
+  phân tầng rõ hơn), `--panel #171b2e → #151a29`, `--line #2a3148 → #252d42`, mực `#e8eaf2 →
+  #e9edf8`, phụ chú `#a0a7bc → #a6b0c7` (chữ 11–12px ở theme tối là chỗ đọc mệt nhất), bốn tầng
+  `--surface-*` theo cùng thang.
+- **Một bug dữ liệu lộ ra trong ảnh:** thẻ trò chơi in ra chip đúng chữ **"null"** (một bản ghi cũ
+  lưu chuỗi `"null"` vào `subject`, và `value || fallback` không bắt được chuỗi khác rỗng). Thêm
+  `realText()` trong `shared.ts`: bốn chữ của sự thiếu (`null`/`undefined`/`none`/`n/a`) coi là
+  rỗng; áp cho môn học, lớp, bài học.
+- **Hai lần tự bắt lỗi của chính mình:**
+  1. `[data-theme="dark"] .field select { border-color: var(--line) }` (specificity 0,2,1) **thắng**
+     `dark:border-[#334155]` của markup ⇒ `ui-dark-theme-check` đỏ ngay (`#localModelSelect` đổi
+     viền). Đã bỏ `border-color` khỏi rule đó — đúng cái bẫy đã ghi sẵn trong `shell.css`.
+  2. Bảng dịch màu cũ **ghim** `--muted` về bảng sáng trong `.quick-action` để giữ nó là "hòn đảo
+     sáng" (#181). Khi tấm đó thành tối, chữ 12px ra `#5f6a7d` trên `#151a29` = **2,9:1**. Đã đảo
+     quyết định đó, kèm lý do và số đo.
+- **Cổng mới `tests/ui/ui-dark-surface-check.js` — 29/29 (sau đó 25/25 ở lần chạy thứ hai):** bật
+  theme tối rồi đi qua **13 bề mặt thật** (7 trang + 5 bước wizard + trình soạn + modal tài khoản +
+  hộp thoại `askText` của #381), đòi **0** phần tử nền sáng (luminance > 0,35, ≥ 800px²) và **0**
+  chữ dưới **4,5:1**. Nền được **tính alpha** trộn từ `<body>` xuống — đọc thẳng `backgroundColor`
+  từng báo nhầm 31 chỗ ở "Dự án của tôi" chỉ vì chip `rgba(255,255,255,.06)`. Cổng **từ chối chạy**
+  nếu không bật được theme tối, và kiểm lại theme sau mỗi bề mặt.
+- **Unit mới `tests/unit/real-text.test.ts`:** 4 chữ của sự thiếu + 5 giá trị thật (kể cả `0`) + ba
+  chỗ dùng trong thẻ. (Nó bắt luôn lỗi **trong lời chú thích** của tôi — cùng cái bẫy #381.)
+- **Sửa thêm một cổng phụ thuộc dữ liệu:** `ui-lesson-page-check` đỏ 2/21 khi kho giáo án **trống**
+  (nó cần danh sách dài để đo cuộn) ⇒ nay cổng **tự tạo 14 tài liệu tổng hợp** và tự dọn; 23/23,
+  chạy hai lần liên tiếp đều xanh, và `leftovers === 0`.
+- **Kết quả đo:** `tsc` sạch · unit **120/120** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 undefined (**1 207** hàm, **9 739** call site) · `check:embedded`
+  **6 217,2 KiB** · `cargo tauri build` OK · `ui-dark-surface-check` **29/29** ·
+  `ui-dark-theme-check` **toàn bộ qua** · `ui-account-check` **23/23** · `ui-lesson-page-check`
+  **23/23** · `ui-motion-check` **19/19**.
+- **Ảnh:** `tests/ui/shots/dark/*-after.png` (13 bề mặt) + `report.json`; theme **sáng** cũng chụp
+  lại hai bề mặt để chắc không bị lật nhầm (`library-light-after.png`,
+  `wizard-configure-light-after.png`).
+- **Chưa đo:** theme tối của **sân chơi** (`.modal[data-player-theme]` — nó có bảng màu theo "thế
+  giới" riêng, không thuộc theme app) và của bảng LAN/trình chiếu; chưa thử `prefers-color-scheme`
+  của Windows ở chế độ "Theo hệ thống".
+
 ### 2026-11-26 — #382 phát hành v0.5.7
 
 - **Vì sao có bản này:** #378–#381 sửa bốn lỗi người dùng báo trực tiếp (lời mời khung chat rỗng,
@@ -73,40 +123,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Ảnh:** `tests/ui/shots/results-rename-381.png`.
 - **Chưa đo:** hộp chọn tệp của Tauri (đi qua Rust command, không phải API bị shim) — chỉ suy ra từ
   hợp đồng facade; `window.print` (0 chỗ dùng).
-
-### 2026-11-26 — #380 hộp thoại xác nhận trong bản Tauri trả Promise ⇒ "Huỷ" vẫn xoá
-
-- **Yêu cầu (nguyên văn):** "trang giáo án khi tôi chọn trên 2 giáo án có sẵn và xóa chúng đi sẽ
-  bị lỗi".
-- **Gốc rễ (đo được trên bản đóng gói):** `String(window.confirm)` là
-  `async function(e){return "Ok"===await n("plugin:dialog|message",…)}` — **Tauri v2 thay `confirm()`
-  bằng dialog plugin BẤT ĐỒNG BỘ, trả về một Promise**. Mã cũ viết `if (!confirm(...)) return;`, mà
-  `!Promise` **luôn** là `false`, nên câu trả lời của người dùng chưa bao giờ được đọc: **bấm Huỷ vẫn
-  xoá**, đóng hộp thoại vẫn xoá, và hộp thoại còn mở trong khi danh sách đã bị sửa xong ở phía sau.
-- **Không chỉ một chỗ:** 10 lời gọi `confirm()` trần trong renderer, gồm cả hai chỗ đáng sợ nhất —
-  "Rời trình chỉnh sửa? Thay đổi chưa lưu sẽ mất." (⇒ **luôn** làm mất bài đang sửa) và "Dự án hiện
-  tại có nội dung chưa lưu…" ở wizard (⇒ **luôn** thay thế bản nháp chưa lưu).
-- **Sửa:** thêm `src/renderer/shared/dialog-confirm.ts` với `await`-able
-  `confirmAction(message)` — chờ Promise (Tauri) **và** dùng được với boolean (Electron/browser);
-  chỉ `true`/`'Ok'` là đồng ý, `confirm` ném lỗi hay không tồn tại thì coi như **huỷ** (đây là các
-  thao tác không hoàn tác được). 10 chỗ gọi đổi sang `await confirmAction(...)`; ba handler phải
-  thành `async` (`editor/page.ts` nút quay lại, và hai chỗ đã async sẵn).
-- **Chứng minh cổng không "xanh khống" (canary):** đặt lại đúng luật cũ ở **một** chỗ
-  (`if (!confirm(...))` cho "Xoá đã chọn") rồi chạy cổng ⇒ **6/8**, hai check "bấm Huỷ" đỏ với
-  đúng bằng chứng *"còn 0/3 · toast=Đã xoá 3 giáo án."*. Khôi phục ⇒ **8/8**.
-- **Cổng mới `tests/ui/ui-confirm-cancel-check.js` 8/8:** tạo 3 tài liệu tổng hợp, chọn đúng 3, rồi
-  thay `window.confirm` bằng **bốn** hình dạng thật — `Promise<false>` (Tauri, Huỷ) ⇒ **không xoá
-  gì**; `false` (Electron, Huỷ) ⇒ không xoá gì; `Promise<true>` ⇒ xoá đúng 3; `true` ⇒ xoá đúng 3.
-  Cổng tự dọn tài liệu thử của mình và kiểm luôn "thanh chọn rỗng sau khi xoá".
-- **Unit `tests/unit/dialog-confirm.test.ts` (119/119 suite):** 9 ca hành vi (boolean, Promise,
-  `'Ok'`, `undefined`, ném lỗi) + **quét toàn bộ `src/renderer`** đòi **0** lời gọi `confirm(` trần
-  + đòi `dialog-confirm.js` được nạp TRƯỚC `controller.js`.
-- **Kết quả đo:** `tsc` sạch · unit **119/119** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 undefined (**1 205** hàm, **9 718** call site) · `check:embedded`
-  **6 217,2 KiB** · `cargo tauri build` OK · `ui-lesson-chat-attach-check` **28/28** ·
-  `ui-lesson-chat-send-check` **15/15** · `ui-lesson-page-check` **21/21** · `ui-motion-check`
-  **19/19** · `ui-account-check` **23/23**.
-- **Ảnh:** `tests/ui/shots/lesson-confirm-cancel-380.png`.
-- **Chưa đo:** hộp thoại native thật (cổng thay `confirm`, không bấm được hộp thoại của Windows) —
-  bản thân plugin vẫn chưa được bấm bằng tay sau khi sửa; và chưa thử "Rời trình chỉnh sửa?" bằng
-  tay để thấy bản nháp còn nguyên.

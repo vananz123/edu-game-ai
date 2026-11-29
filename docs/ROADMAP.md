@@ -864,3 +864,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   worker deploy (bundle 811 000 B, etag `b2d75b89…`), `smoke:gateway --pilot` **4/4**,
   `check:pilot` hai dòng OK, bộ cài **16 413 665 B** sha256 `2d427e17…`; tag `v0.5.7` + GitHub
   release kèm asset. Chưa làm được: kiểm bằng `/S` — trình cài im lặng treo trên máy này ba lần.
+
+- [x] **#383 — giao diện tối hết "chỗ trắng" và dễ đọc**: 63 phần tử nền sáng quy về bốn lớp
+  component (`.btn-secondary` 16×, `.quick-action` 6×, `.quick-icon`, `.d-badge-secondary`); quét
+  tiếp ra `.wizard-item-*` (120 233px²/thẻ), `.field` (7 ô nhập trắng + nhãn 1,87:1),
+  `.editor-art-slots` (156 581px²) và ba ô chữ 1,32:1. Bảng màu tối dịu lại (nền #0d111c, mực
+  #e9edf8, phụ chú #a6b0c7). Thêm `realText()` để chip không in chữ "null". Cổng mới
+  `ui-dark-surface-check` **29/29** trên 13 bề mặt (nền sáng 0 · chữ <4,5:1 = 0), `ui-dark-theme-check`
+  vẫn xanh, unit **120/120**. Chưa đo: theme tối của sân chơi/trình chiếu/LAN.

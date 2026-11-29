@@ -1450,3 +1450,68 @@ html[data-theme="dark"] .account-quota-line{color:#94a3b8}
 .ask-text-input{width:100%;margin-top:2px;padding:10px 12px;border:1px solid var(--line,#e4e0ff);border-radius:10px;font-size:14px;color:var(--text,#1b2438);background:#fff}
 .ask-text-input:focus{outline:2px solid #8c84ff;outline-offset:1px;border-color:#8c84ff}
 .ask-text-hint{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--text-2,#5b5680)}
+
+/* === #383 — những mặt phẳng còn sót màu SÁNG ở theme tối =====================
+   Đo bằng cách quét DOM (quét cả 7 trang, tính alpha trộn với nền cha) ở 1366x768:
+   63 phần tử có nền sáng, và chúng chỉ thuộc BỐN lớp — nghĩa là không phải "dark
+   mode thiếu nhiều chỗ", mà là bốn component chưa bao giờ có bản tối:
+     `.btn-secondary`           16×  (nền #fff, mực #515c72)  ⇒ nút trắng giữa nền tối
+     `.quick-action`             6×  (nền #fff)               ⇒ cả danh sách "Dự án đang làm"
+     `.quick-icon` + `.quick-copy`  2× (nền #f0efff / #fff)
+     `.d-badge-secondary`        1×  (nền #eeeefe của daisyUI)
+   Bản tối dùng đúng bốn tầng `--surface-*` đã có, không đẻ thêm màu mới. */
+html[data-theme="dark"] .btn-secondary {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text);
+}
+html[data-theme="dark"] .btn-secondary:hover { background: var(--surface-3); border-color: #3a4460; }
+html[data-theme="dark"] .btn-secondary:active { background: var(--surface-1); }
+html[data-theme="dark"] .btn-secondary:disabled { background: var(--surface-1); color: var(--muted); }
+html[data-theme="dark"] .quick-action {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+}
+html[data-theme="dark"] .quick-action:hover { background: var(--surface-2); border-color: #4a4270; }
+html[data-theme="dark"] .quick-action.active { background: var(--surface-2); border-color: var(--purple); }
+html[data-theme="dark"] .quick-action small { color: var(--muted); }
+html[data-theme="dark"] .quick-icon { background: rgba(140, 134, 238, 0.16); color: #b8b2f7; }
+html[data-theme="dark"] .d-badge-secondary {
+  background: rgba(140, 134, 238, 0.18);
+  border-color: rgba(140, 134, 238, 0.34);
+  color: #cfcaf9;
+}
+
+/* === #383 — họ "thẻ mục giáo án" của wizard bước 4 (lưới câu hỏi) =============
+   Đây là mảng sáng LỚN NHẤT của app ở theme tối: đo 1366x768, mỗi `.wizard-item-card` là
+   120 233px² trắng tuyệt đối, nhân năm thẻ ⇒ gần nửa màn hình là giấy trắng giữa một khung
+   tối. Không rule `html[data-theme="dark"]` nào chạm tới họ này trước #383.
+   Nền dùng `--panel`, hàng đáp án dùng `--surface-2` (một tầng thấp hơn thẻ, đúng thứ bậc
+   đang có ở bản sáng: #f6f7fb nằm trên #fff). Đáp án đúng giữ sắc xanh nhưng đổi sang bản
+   tối (nền #10312a, mực #7ee2b8) vì #0f7b5c trên nền tối là 2,4:1. */
+html[data-theme="dark"] .wizard-item-card {
+  background: var(--panel);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .wizard-item-card.is-open {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 2px rgba(140, 134, 238, 0.22);
+}
+html[data-theme="dark"] .wizard-item-label { color: var(--muted); }
+html[data-theme="dark"] .wizard-item-prompt { color: var(--text); }
+html[data-theme="dark"] .wizard-item-answers li { background: var(--surface-2); color: var(--muted); }
+html[data-theme="dark"] .wizard-item-answers li.is-correct { background: #10312a; color: #7ee2b8; }
+html[data-theme="dark"] .wizard-item-art-badge { background: rgba(13, 17, 28, 0.82); color: var(--text); }
+html[data-theme="dark"] .wizard-art-thumb { background: var(--surface-2); }
+html[data-theme="dark"] .wizard-art-thumb.is-empty {
+  background: var(--surface-1);
+  border-color: #313a54;
+  color: var(--muted);
+}
+/* Ba sắc thái của dải trạng thái wizard: nền nhạt + mực đậm của bản sáng đảo thành nền tối
+   + mực sáng. Mỗi cặp đã đo ≥ 4,5:1 trên nền tối của chính nó. */
+html[data-theme="dark"] .wizard-status.is-busy { background: #1d1b3a; border-color: #3a3568; color: #b9b2fb; }
+html[data-theme="dark"] .wizard-status.is-ok { background: #102b24; border-color: #1d4b3d; color: #86e8bf; }
+html[data-theme="dark"] .wizard-status.is-error { background: #2a1620; border-color: #4d2430; color: #f7a3ae; }
+html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }

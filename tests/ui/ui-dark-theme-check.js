@@ -488,10 +488,13 @@ const SCENARIO = String.raw`(async () => {
   const hintDark = dark.find(r => r.page === 'settings' && r.dark.includes('dark:text-[#94a3b8]'));
   const hintLight = light.find(r => r.page === 'settings' && r.dark.includes('dark:text-[#94a3b8]'));
   check('hint text uses the light slate on dark cards and the dark slate on white',
-    Boolean(hintDark) && hintDark.color === 'rgb(160, 167, 188)'
+    Boolean(hintDark) && hintDark.color === 'rgb(166, 176, 199)'
       && Boolean(hintLight) && hintLight.color === 'rgb(79, 90, 110)',
     `dark ${hintDark && hintDark.color} / light ${hintLight && hintLight.color}`);
 
+  // #383 đổi `--muted` của theme tối (#0f1220 → #0d111c nền, #a0a7bc → #a6b0c7 mực) để chữ
+  // 11–12px đọc được trên nền mới; sentry này theo giá trị mới, không phải nới luật — câu hỏi
+  // vẫn là "bảng dịch màu có đang sở hữu mực của hint không, và light có giữ #4f5a6e không".
   // #164: the four batch-selection bars. `page` is the page that drew them, so a bar that
   // never rendered (empty store) shows up here as a missing page, not as a pass.
   const bars = out.bars;
