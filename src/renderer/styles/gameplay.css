@@ -320,6 +320,33 @@ html[data-fullscreen="1"] .modal[data-player-theme] .stage-center > .answer-grid
   min-height: min-content;
 }
 
+/* #379: nút "Tình huống tiếp theo →" mọc trong `.stage-bottom` SAU khi trả lời, nên
+   hàng đáy cao 17 → 42px (50px ở 1440x900, 59px ở 1920x1080 — nút dùng
+   `clamp(14px, 1.05vw, 17px)`) và lưới mất đúng chừng ấy, bóp bốn ô đáp án ngay
+   dưới tay người bấm.
+   Ba cách đã thử; hai cách đầu HỎNG, ghi lại để không thử lại:
+     1. `min-height: 42px` cứng ⇒ chỉ đúng ở ≤1366px; 1440/1920 vẫn co (đo được
+        664x177 → 161 và 892x247 → 229). Chiều cao nút KHÔNG tỉ lệ tuyến tính với
+        `vw` (40/42/50/59px cho 14/14.34/15.12/17px chữ), nên đừng suy ra bằng một
+        phép nhân.
+     2. Đổi `.hidden` của nút thành `display: block !important` + `visibility:
+        hidden` ⇒ KHÔNG có tác dụng, dù specificity cao hơn hẳn:
+        `.hidden{display:none!important}` nằm trong `@layer utilities`, và với khai
+        báo `!important` thì **layer không tên THUA layer có tên** (thứ tự layer bị
+        đảo cho !important). Bẫy thật, đã đo: computed `display: none` trong khi
+        CSSOM có đúng luật `display:block!important` khớp phần tử.
+     3. Đưa nút ra khỏi luồng bằng `position: absolute` ⇒ hết xê dịch nhưng nút nổi
+        ĐÈ LÊN góc dưới-phải ô đáp án cuối (đo được chồng **13px**).
+   Cách đang dùng: chừa sẵn một hàng đáy cao theo `clamp(42px, 3.6vw, 60px)` — đo
+   lại then chốt: mọi cỡ đã thử (1024/1280/1366/1440/1920) đều có nút ≤ hàng, nên
+   hàng đáy không đổi chiều cao giữa hai trạng thái, và bốn ô đáp án giữ nguyên
+   hình chữ nhật. Chỉ áp cho màn CÓ nút trong luồng; Đấu trường đặt nút vào dock
+   `position: fixed` nên không tốn gì. */
+html[data-fullscreen="1"] .modal[data-player-theme] .stage-bottom:has(> #nextQuestionBtn) {
+  min-height: clamp(42px, 3.6vw, 60px);
+}
+
+
 .modal[data-player-theme] .game-stage .stage-question {
   font-size: clamp(26px, 3.1vw, 42px);
   line-height: 1.34;

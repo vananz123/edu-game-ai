@@ -6108,3 +6108,26 @@ Giáo viên: "thiết kế lại giao diện phần chỉnh sửa trò chơi và
 - **Cổng phải đọc NỘI DUNG của lời mời, không chỉ sự tồn tại của khối.** Bốn check mới: tiêu đề
   đúng chữ mới, câu cũ đã biến mất, **không** còn nhắc tên control đã bị gộp, và **có** nhắc nút
   "＋". Thiếu hai check giữa thì một lời mời sai vẫn xanh.
+
+## #379 — "trả lời đáp án không được đổi kích thước" và ba cái bẫy khi chừa chỗ
+
+- **Một luật bố cục không được key vào nội dung VÔ HÌNH.** `#answerFeedback` ở màn chơi là
+  `.quiz-answer-live` — live region 1x1 cho trình đọc màn hình. Luật cũ key vào `:not(:empty)`, nên
+  chữ phản hồi *không ai nhìn thấy* vẫn làm lưới rời `flex: 1 1 auto`: hàng ô **126 → 67px**. Từ nay
+  trạng thái "có phản hồi" phải là thứ **nhìn thấy được** (`.feedback-discussion`), và cổng phải
+  chứng minh cả hai chiều: phản hồi ẩn ⇒ không đổi gì; phản hồi thật ⇒ vẫn nhường chiều cao.
+- **Đừng chừa chỗ bằng một con số cứng cho một chiều cao dùng `clamp()`.** `min-height: 42px` đúng ở
+  ≤1366px, hỏng ở 1440 (cần 50) và 1920 (cần 59) — và chiều cao nút **không** tỉ lệ tuyến tính với
+  `vw` (40/42/50/59px cho 14/14,34/15,12/17px chữ), nên đừng suy ra bằng một phép nhân. Dùng
+  `clamp(42px, 3.6vw, 60px)` và **đo lại ở ≥3 cỡ** trong cùng một cổng.
+- **`!important` + `@layer`: layer KHÔNG TÊN thua layer CÓ TÊN.** `.hidden{display:none!important}`
+  nằm trong `@layer utilities` của Tailwind, nên `display:block!important` không layer thua nó **dù
+  specificity cao hơn hẳn** (thứ tự layer bị đảo cho `!important`). Đã đo: computed `display: none`
+  trong khi CSSOM có đúng luật khớp phần tử. Muốn thắng thì vào cùng layer, hoặc bỏ `display`.
+- **Đưa một phần tử ra khỏi luồng là cách sửa xê dịch, nhưng phải kiểm nó có đè lên thứ khác
+  không.** `position: absolute` làm bốn ô đứng yên tuyệt đối — và nút nổi **đè lên góc ô D 13px**.
+  Một cổng chỉ đo "không xê dịch" sẽ xanh cho một giao diện hỏng; nên đo thêm **chồng lấn = 0**.
+- **Cổng phải dọn sạch trạng thái nó tạo ra.** Cổng #379 để lại modal toàn màn hình, và
+  `ui-fullscreen-check` chạy ngay sau đó đỏ **8/20** (chạy lại thì 20/20). Đóng bằng chính đường
+  thoát của app (`[data-play-close]`, không phải nút X của modal chung) và thêm một check "đã dọn
+  sạch" vào cuối cổng.

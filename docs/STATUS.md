@@ -7,6 +7,47 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### 2026-11-26 — #379 trả lời đáp án KHÔNG được đổi kích thước bốn ô (toàn màn hình)
+
+- **Yêu cầu (nguyên văn):** "kiểm tra trò chơi tại trang số 3 ở cuối cùng chế độ toàn màn hình câu
+  số 2 khi trả lời đáp án thì kích thước bị thay đổi. tôi cần nó không thay đổi gì". Trò đó là
+  `sample-traffic-001` ("Thử thách an toàn giao thông", template `scenario`), thẻ **cuối** trang 3
+  (9 thẻ/trang ⇒ thẻ 22/22).
+- **Ba nguyên nhân, đo được ở 1366x768:**
+  1. `#answerFeedback` là live region **ẨN** (`.quiz-answer-live`, 1x1, `clip-path: inset(50%)`), mà
+     luật bố cục cũ key vào `> #answerFeedback:not(:empty)` ⇒ **chữ vô hình** vẫn làm lưới rời
+     `flex: 1 1 auto`: hàng ô **126px → 67px**, lưới **265 → 161px**.
+  2. `.stage-bottom` cao **17 → 42px** khi nút "Tình huống tiếp theo →" mọc ra (50px ở 1440x900,
+     59px ở 1920x1080).
+  3. `answer-celebrate`/`answer-shake` phóng **1.03x** và lắc **±6px** ⇒ ô đúng **630x126 →
+     652x100**, ô sai dịch **-5.6px**.
+- **Sửa:** (1) điều kiện bố cục đổi sang phản hồi **nhìn thấy được**
+  (`#answerFeedback.quiz-answer-live:has(.feedback-discussion)` — thứ duy nhất mở live region thành
+  khối theo #225); (2) chừa sẵn hàng đáy `min-height: clamp(42px, 3.6vw, 60px)`; (3) tắt hẳn hai
+  animation đổi hình học khi toàn màn hình — màu ô đã nói đủ đúng/sai.
+- **Ba cách đã thử, hai cách HỎNG** (ghi vào DECISIONS): `min-height: 42px` cứng chỉ đúng ≤1366px;
+  đổi `.hidden` thành `display:block !important` **không có tác dụng** vì `.hidden` nằm trong
+  `@layer utilities` và **layer không tên thua layer có tên** với `!important`; đưa nút ra khỏi luồng
+  bằng `position: absolute` thì hết xê dịch nhưng nút **đè lên ô D 13px**.
+- **Đo lại (5 cỡ màn):** 1024x640 · 1280x700 · 1366x768 · 1440x900 · 1920x1080 — hình chữ nhật của
+  **cả bốn ô**, chiều cao hàng đáy và độ tràn sân khấu **giống nhau tuyệt đối** trước/sau khi bấm
+  (lệch **0px**; ô 630x110 ở 1366, 664x160 ở 1440, 892x228 ở 1920). Nút không chồng lên ô nào.
+- **Cổng mới `tests/ui/ui-fullscreen-answer-stable-check.js` 13/13**: mở đúng trò bằng đường người
+  dùng đi (Thư viện → trang 3 → thẻ cuối → nút toàn màn hình), chơi thật để sang câu 2, đo trước
+  khi bấm và ở **+120ms / +400ms / +1500ms**, sai lệch cho phép **1px**; kiểm cả 1440 và 1920; kiểm
+  "cửa chống tràn còn nguyên" bằng cách chèn một khối thảo luận thật rồi đòi lưới **phải** nhường
+  chiều cao; và **dọn sạch** bằng `[data-play-close]` (cổng để lại modal toàn màn hình từng làm
+  `ui-fullscreen-check` đỏ 8/20 — nay 20/20 khi chạy ngay sau).
+- **Kết quả đo:** `tsc` sạch · unit **118/118** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 undefined · `check:embedded` **6 217,2 KiB** · `cargo tauri build` OK ·
+  `ui-fullscreen-check` **20/20** · `ui-fullscreen-density-check` **8/8** · `ui-play-surface-check`
+  **812/812** · `ui-answer-mode-check` **219/219** · `ui-motion-check` **19/19** ·
+  `ui-lesson-page-check` **21/21**.
+- **Ảnh:** `tests/ui/shots/fullscreen-q2-379-before.png`, `-after.png`.
+- **Chưa đo:** trò **quiz** (Đấu trường) trên màn hình thật; cửa sổ ≤ 640px cao (ở 1024x640 sân khấu
+  vẫn tràn 28px — **giống nhau** trước/sau, tức là không xê dịch, nhưng vẫn tràn như cũ); cảm giác
+  bằng mắt khi bấm trên video.
+
 ### 2026-11-26 — #378 lời mời ở khung chat rỗng: "Hỏi về giáo án của bạn"
 
 - **Yêu cầu:** "Cứ hỏi, không cần mở giáo án … Xóa câu này đổi lại thành hỏi về giáo án".
@@ -59,37 +100,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   khi thu hẹp).
 - **Chưa đo:** cảm giác "hết nháy" bằng mắt người trên video (chỉ đo được: cùng phần tử, 0 animation,
   2 mutation); chưa thử khi cửa sổ ≤ 500 px cao.
-
-### 2026-11-26 — #376 bấm dấu "+" là bảng chọn giáo án bật lên thành POPUP NỔI
-
-- **Yêu cầu:** "bấm vào dấu cộng thì hiện lên pop up luôn".
-- **Trước:** bảng chọn giáo án là một **khối trong composer** nằm phía trên khung gõ, nên mở nó là
-  **đẩy** hàng chip, hàng chế độ và khung gõ xuống — bố cục nhảy, và đầu bảng rơi đúng chỗ hàng chip
-  vừa bị đẩy đi.
-- **Sau:** bảng chọn được vẽ **trong** `.lesson-chat-field` (hộp bọc khung gõ) và là
-  `position: absolute; bottom: calc(100% + 8px); left: 0; width: min(460px, 100%)`, có nhịp mở
-  `eg-pop-up` (6px + mờ dần, 120ms), viền + bóng của một lớp nổi. Mở/đóng **không chiếm chỗ** trong
-  luồng ⇒ không gì trong khung chat di chuyển.
-- **Đo được (1366×768):** composer **261 → 261 px**, khung gõ **99 → 99 px**, khung chat **648 → 648
-  px**, đỉnh nút "+" **556 → 556 px**; popup rộng **460 px** so với khung gõ **599 px** nên không đè
-  sang cột danh sách; popup mở **lên trên** (đáy 554 ≤ đỉnh khung gõ 562).
-- **Hai đường tắt cho một lớp nổi** (trước đây chỉ có nút "Xong"): `mousedown` ra ngoài
-  `.lesson-chat-pop` và phím **Esc** đều đóng bảng (Esc đóng cả danh sách cuộc trò chuyện). Bấm lại
-  dấu "+" vẫn mở/đóng được — đo sau khi Esc và sau khi bấm ngoài.
-- **Hai lỗi hiển thị phát hiện qua ảnh 2× và sửa trong cùng việc này:**
-  1. **Thanh cuộn NGANG** hiện ở đáy thẻ: `scrollWidth 484` > `clientWidth 459`. Nội dung dài đã có
-     `text-overflow: ellipsis` nên chỉ cần chặn trục ngang (`overflow-x: hidden`) — trục dọc vẫn cuộn.
-  2. **Tên tệp dài bị cắt ngang mép thẻ** chứ không có dấu "…": ô chữ rộng bằng nội dung nên
-     `ellipsis` không bao giờ chạy. Thêm `min-width: 0` cho hàng và `flex: 1 1 auto` cho ô tên ⇒ tên
-     432 px trong thẻ 459 px giờ cắt đúng bằng "…" (đo: `scrollWidth 432 > clientWidth 407`).
-- **Cổng `tests/ui/ui-lesson-chat-attach-check.js` lên 23/23** (thêm 6 check): popup `position:
-  absolute`; **không xê dịch bố cục** (4 số đo trước/sau bằng nhau); rộng không quá khung gõ; có
-  `animationName eg-pop-up`; **Esc** đóng; **bấm ra ngoài** đóng; và mở lại được sau đó.
-- **Kết quả đo:** `tsc` sạch · unit **118/118** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 undefined · `check:embedded` **6 217,2 KiB** · `cargo tauri build` OK ·
-  `ui-lesson-chat-send-check` **15/15** · `ui-lesson-page-check` **17/17** · `ui-motion-check`
-  **19/19** · `ui-account-check` **23/23**.
-- **Ảnh:** `tests/ui/shots/lesson-chat-popup-376.png` (toàn trang) và `-zoom.png` (popup 2×). Người
-  soát ảnh xác nhận tên dài giờ cắt bằng "…", **không còn thanh cuộn ngang**, thẻ trông hoàn chỉnh.
-- **Chưa đo:** chưa bấm "Tải giáo án mới" (hộp thoại tệp thật); chưa thử popup khi cửa sổ rất thấp
-  (≤ 500 px cao, lúc đó `max-height: 46vh` bó thẻ lại).

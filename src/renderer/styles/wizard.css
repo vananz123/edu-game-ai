@@ -355,16 +355,22 @@ html[data-fullscreen="1"] .modal[data-player-theme] .race-turn .stage-illustrati
     height: 100%;
     max-height: 100%;
   }
-  /* Những bề mặt có phản hồi trực quan cần nhường chiều cao cho nội dung sau khi
-     trả lời. Đấu trường dùng live region ẩn và nút nổi ngoài luồng, nên giữ nguyên
-     kích thước đáp án trước và sau khi chọn. */
-  html[data-fullscreen="1"] .modal[data-player-theme] .game-stage:not(.is-arena-quiz) .stage-col.is-main:has(> #answerFeedback:not(:empty)) > .answer-grid {
+  /* #379: chỉ phản hồi NHÌN THẤY được mới có quyền lấy chiều cao của lưới đáp án.
+     Bản trước key vào `> #answerFeedback:not(:empty)`, mà `#answerFeedback` ở đây
+     mang class `.quiz-answer-live` — một live region ẨN cho trình đọc màn hình
+     (1x1, `clip-path: inset(50%)`). Hệ quả đo được ở "Thử thách an toàn giao thông"
+     (toàn màn hình 1366x768, câu 2): bấm một đáp án ⇒ chữ phản hồi tuy vô hình vẫn
+     làm lưới rời `flex: 1 1 auto` ⇒ hàng ô từ **126px** rơi về **67px**, lưới
+     265 → **161px**, tức là bốn ô đáp án co một nửa ngay dưới tay người bấm.
+     Nay điều kiện là khối thảo luận THẬT (`.feedback-discussion` — thứ duy nhất
+     mở `.quiz-answer-live` ra thành khối theo #225). Câu trả lời thường, không có
+     thảo luận, không làm gì cả: lưới giữ nguyên phần dư và bốn ô giữ nguyên kích
+     thước trước/sau khi chọn. */
+  html[data-fullscreen="1"] .modal[data-player-theme] .game-stage:not(.is-arena-quiz) .stage-col.is-main:has(> #answerFeedback.quiz-answer-live:has(.feedback-discussion)) > .answer-grid {
     flex: 0 1 auto;
     grid-auto-rows: min-content;
   }
-  /* Các bề mặt phản hồi trực quan vẫn được phép bỏ sàn chiều cao để tránh tràn;
-     lưới Đấu trường được loại trừ để bốn đáp án không đổi kích thước sau lựa chọn. */
-  html[data-fullscreen="1"] .modal[data-player-theme] .game-stage:not(.is-arena-quiz) .stage-col.is-main:has(> #answerFeedback:not(:empty)) > .answer-grid > .answer-option {
+  html[data-fullscreen="1"] .modal[data-player-theme] .game-stage:not(.is-arena-quiz) .stage-col.is-main:has(> #answerFeedback.quiz-answer-live:has(.feedback-discussion)) > .answer-grid > .answer-option {
     min-height: 0;
   }
   /* Câu hỏi trong cột hẹp không cần khung 68ch của bản 1 cột. */

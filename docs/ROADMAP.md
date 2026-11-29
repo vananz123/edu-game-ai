@@ -839,3 +839,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   (nó chỉ vào nút "Chọn giáo án" đã bị gộp từ #375), thay bằng tiêu đề + hai dòng chỉ đúng nút "＋"
   trong khung gõ. `ui-lesson-page-check` **17 → 21/21**: tiêu đề mới, câu cũ đã mất, không nhắc
   control đã gộp, có nhắc "＋". Chưa đo: hỏi thử một câu thật để thấy khối rỗng biến mất.
+
+- [x] **#379 — trả lời đáp án không đổi kích thước bốn ô (toàn màn hình)**: bỏ luật bố cục key vào
+  live region ẩn (`:not(:empty)` → `:has(.feedback-discussion)`), chừa hàng đáy
+  `clamp(42px, 3.6vw, 60px)`, tắt `answer-celebrate`/`answer-shake` ở toàn màn hình. Đo 0px lệch ở
+  **5 cỡ màn** (1024/1280/1366/1440/1920), nút không chồng lên ô. Cổng mới
+  `ui-fullscreen-answer-stable-check` **13/13**. Chưa đo: trò quiz thật, cửa sổ ≤640px cao (vẫn tràn
+  như cũ, nhưng không xê dịch).

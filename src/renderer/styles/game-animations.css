@@ -50,6 +50,16 @@
 .modal[data-player-theme] .game-stage.is-arena-quiz .answer-option.wrong {
   animation: none;
 }
+/* #379: động tác "ăn mừng" và "lắc" đều đổi HÌNH CHỮ NHẬT của ô đáp án (scale
+   phóng 1.03x, lắc ngang ±6px) — đo ở "Thử thách an toàn giao thông" toàn màn
+   hình: ô đúng 630x126 → **652x100**, ô sai bị dịch **-5.6px** sang trái, tức là
+   bấm đáp án làm kích thước và vị trí đổi ngay dưới tay người bấm. Màu ô
+   (`.correct` xanh, `.wrong` đỏ) đã nói đủ đúng/sai, nên ở toàn màn hình bỏ hẳn
+   hai animation đổi hình học này; `prefers-reduced-motion` cũng đã tắt chúng. */
+html[data-fullscreen="1"] .modal[data-player-theme] .answer-option.correct,
+html[data-fullscreen="1"] .modal[data-player-theme] .answer-option.wrong {
+  animation: none;
+}
 .modal[data-player-theme] .feedback {
   animation: feedback-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
