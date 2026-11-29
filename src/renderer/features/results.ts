@@ -196,7 +196,15 @@ function wireResultSession(game, summary, details, defaultName) {
   if (!button) return;
   button.onclick = async () => {
     const current = ensureResultSession(game);
-    const playerName = prompt('Tên học sinh hoặc đội chơi:', current.playerName || defaultName || 'Người chơi');
+    // #381: hộp thoại "prompt" của WebView2 CHẶN renderer và không do app kiểm soát (xem
+    // `askText`). Hộp thoại trong app cũng cho phép nói rõ đây là tên để lưu vào lịch sử.
+    const playerName = await askText({
+      title: 'Đổi tên người chơi',
+      label: 'Tên học sinh hoặc đội chơi',
+      value: current.playerName || defaultName || 'Người chơi',
+      hint: 'Tên này được lưu cùng kết quả trong Lịch sử kết quả. Huỷ để giữ tên cũ.',
+      confirm: 'Lưu tên',
+    });
     if (playerName === null) return;
     button.disabled = true;
     button.textContent = 'Đang lưu…';

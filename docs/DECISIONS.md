@@ -6149,3 +6149,21 @@ Giáo viên: "thiết kế lại giao diện phần chỉnh sửa trò chơi và
 - **Kiểm một cổng phải chứng minh cổng đó có thể ĐỎ.** Cổng #380 xanh 8/8 ngay lần đầu, nên nó chưa
   nói lên gì. Đặt lại luật cũ ở **một** chỗ rồi chạy lại ⇒ 6/8 với đúng bằng chứng "còn 0/3, toast
   Đã xoá 3 giáo án" khi người dùng bấm Huỷ. Đây là bước bắt buộc với mọi cổng sửa lỗi im lặng.
+
+## #381 — rà theo HÌNH DẠNG API thật, không theo tài liệu
+
+- **Ba lớp rà, và lớp nào bắt được lỗi:** (1) hợp đồng facade 107 mục so với 90 lời gọi + 10 kênh
+  stream — **0** sai, và loại sai này vốn đã hét lên khi chạy; (2) danh sách API trình duyệt có mặt
+  trong renderer; (3) **hình dạng thật trong bản đóng gói** (`String(window.confirm)`). Lớp (3) mới
+  là thứ tìm ra cả #380 và #381 — tài liệu Tauri không nói `prompt` bị bỏ lại phía sau.
+- **`prompt` không chỉ "không shim" — nó CHẶN renderer.** Một `Runtime.evaluate` gọi `prompt()`
+  không bao giờ trả về, và không có `Page.javascriptDialogOpening`: hộp thoại nằm ngoài tầm kiểm
+  soát của app. Bài học: một API "trông vẫn native" trong Tauri v2 phải bị coi là **chưa được hỗ
+  trợ**, không phải "chắc là chạy được".
+- **Hộp thoại của app phải của app.** `askText` dựng bằng chính class `.modal*`, gắn vào
+  `document.body` (KHÔNG vào `#modalRoot`, vì ở đó là màn chơi/kết quả người dùng cần thấy), có hai
+  lối thoát (`Esc`, bấm nền), và trả `Promise<string|null>` để chỗ gọi `await` được như một hàm
+  đồng bộ.
+- **Bài kiểm quét mã nguồn phải chịu được chính lời chú thích của mình.** Luật "0 lời gọi `prompt(`"
+  đỏ vì một comment viết `` `prompt()` ``. Sửa bằng cách đổi cách viết trong comment, **không** nới
+  luật — nhưng lần sau nên tách comment ra trước khi quét.

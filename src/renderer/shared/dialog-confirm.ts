@@ -28,3 +28,84 @@ async function confirmAction(message) {
   const settled = await Promise.resolve(answer);
   return settled === true || settled === 'Ok';
 }
+
+// #381 — cùng một họ lỗi với #380: `prompt()` KHÔNG được shim trong bản Tauri.
+//
+// Đo trên bản đóng gói: `String(window.prompt)` vẫn là `function prompt() { [native code] }`
+// (trong khi `confirm` đã bị thay bằng dialog plugin), và gọi nó **chặn luôn renderer** — một
+// `Runtime.evaluate` gọi `prompt()` không bao giờ trả về, tức là hộp thoại của WebView2 nằm
+// ngoài mọi thứ app kiểm soát được. Chỗ dùng duy nhất là "✎ Đổi tên người chơi" ở màn kết quả,
+// nên nó được thay bằng hộp thoại TRONG app: cùng bộ class `.modal*` của app, `Esc`/bấm nền là
+// huỷ, `Enter` là lưu, và nó nằm trong một lớp phủ riêng — **không** ghi vào `#modalRoot`, vì ở
+// đó đang là màn chơi/kết quả mà người dùng cần thấy phía sau.
+/**
+ * Hỏi một dòng chữ trong app. Trả `null` khi huỷ, hoặc chuỗi đã trim khi đồng ý.
+ * `options.title`, `options.label`, `options.value`, `options.confirm`, `options.hint`.
+ */
+function askText(options) {
+  const settings = options || {};
+  const title = String(settings.title || 'Nhập thông tin');
+  const label = String(settings.label || '');
+  const value = String(settings.value == null ? '' : settings.value);
+  const hint = settings.hint ? String(settings.hint) : '';
+  const confirmLabel = String(settings.confirm || 'Lưu');
+
+  // `settle` đi qua một đối tượng chứ không gọi `resolve(...)` trần: bộ kiểm
+  // `check:renderer-globals` chỉ biết tham số của `function name(...)`, nên một lời gọi
+  // `resolve()` trần trong arrow function bị báo là "hàm chưa khai báo" (dương tính giả).
+  const dialog = { settle: function () {} };
+  const promise = new Promise((resolver) => { dialog.settle = resolver; });
+  {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-backdrop ask-text-backdrop';
+    overlay.setAttribute('data-ask-text', '');
+    overlay.innerHTML = `<div class="modal ask-text-modal" role="dialog" aria-modal="true" aria-label="${title.replace(/"/g, '&quot;')}">
+      <div class="modal-head"><h2></h2></div>
+      <div class="modal-body">
+        <label class="ask-text-label"><span></span><input class="ask-text-input" type="text" autocomplete="off"></label>
+        ${hint ? '<p class="ask-text-hint"></p>' : ''}
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-ask-cancel>Huỷ</button>
+        <button type="button" class="btn btn-primary" data-ask-ok></button>
+      </div>
+    </div>`;
+    // Chữ do người dùng/nhãn mang tới nên đi qua `textContent`, không qua chuỗi HTML.
+    overlay.querySelector('.modal-head h2').textContent = title;
+    overlay.querySelector('.ask-text-label span').textContent = label;
+    if (hint) overlay.querySelector('.ask-text-hint').textContent = hint;
+    overlay.querySelector('[data-ask-ok]').textContent = confirmLabel;
+    const input = overlay.querySelector('.ask-text-input');
+    input.value = value;
+
+    let done = false;
+    const finish = (answer) => {
+      if (done) return;
+      done = true;
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      dialog.settle(answer);
+    };
+    const accept = () => finish(input.value.trim());
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        finish(null);
+      } else if (event.key === 'Enter' && event.target === input) {
+        event.preventDefault();
+        accept();
+      }
+    };
+    overlay.querySelector('[data-ask-ok]').addEventListener('click', accept);
+    overlay.querySelector('[data-ask-cancel]').addEventListener('click', () => finish(null));
+    // Bấm nền là huỷ, bấm trong hộp thì không — cùng quy ước với các modal khác của app.
+    overlay.addEventListener('mousedown', (event) => {
+      if (event.target === overlay) finish(null);
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(overlay);
+    input.focus();
+    input.select();
+  }
+  return promise;
+}

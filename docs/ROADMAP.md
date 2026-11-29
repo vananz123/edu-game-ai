@@ -852,3 +852,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   Huỷ; "Rời trình chỉnh sửa?" luôn làm mất bản nháp). Thêm `confirmAction()` await-able + đổi 10 chỗ
   gọi. Cổng `ui-confirm-cancel-check` **8/8** (canary: đặt lại luật cũ ⇒ 6/8 đỏ). Unit
   `dialog-confirm` **119/119** suite. Chưa đo: bấm tay hộp thoại native sau khi sửa.
+
+- [x] **#381 — rà API Tauri đã đổi chữ ký**: hợp đồng facade **0** sai (90 lời gọi, 10 kênh nghe
+  đủ), `alert` 0 chỗ dùng, clipboard/window.open/execCommand 0 chỗ dùng, nhưng `prompt` **vẫn
+  native** và **chặn renderer** ⇒ thêm `askText()` (hộp thoại trong app, Esc/bấm nền huỷ, Enter
+  lưu, không ghi vào `#modalRoot`) và đổi nút "✎ Đổi tên người chơi" sang `await askText(...)`.
+  Cổng `ui-results-rename-check` **9/9** (chơi thật 1 trò 1 câu tới màn kết quả). Chưa đo: hộp chọn
+  tệp của Tauri (đi qua Rust command).

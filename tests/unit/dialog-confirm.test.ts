@@ -48,13 +48,34 @@ async function behaviour() {
   assert.equal(await ask(undefined), false, 'không có confirm ⇒ huỷ');
 }
 
-// 4. Không tệp renderer nào được gọi `confirm(` trực tiếp nữa.
 const RENDERER = path.join(ROOT, 'src', 'renderer');
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
   const full = path.join(dir, entry.name);
   if (entry.isDirectory()) return walk(full);
   return entry.name.endsWith('.ts') ? [full] : [];
 });
+
+// 3b. #381: `prompt()` và `alert()` cũng không được gọi trần trong renderer.
+//     `prompt` của WebView2 CHẶN renderer (một Runtime.evaluate gọi nó không bao giờ trả về) và
+//     `alert` của Tauri là plugin bất đồng bộ — cùng một họ lỗi với `confirm` ở #380.
+{
+  const bad = [];
+  for (const file of walk(RENDERER)) {
+    if (file.endsWith(path.join('shared', 'dialog-confirm.ts'))) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    for (const match of text.matchAll(/(^|[^\w.$])(prompt|alert)\s*\(/gm)) {
+      bad.push(`${path.relative(ROOT, file)}: ${match[2]}(`);
+    }
+  }
+  assert.deepEqual(bad, [], 'hộp thoại hỏi/báo phải dùng askText()/toast(), không gọi prompt()/alert() trần: ' + bad.join(' '));
+  const helper = fs.readFileSync(path.join(DIST, 'renderer', 'shared', 'dialog-confirm.js'), 'utf8');
+  assert.ok(/function askText\(/.test(helper), 'dialog-confirm phải khai báo askText() cho hộp thoại một dòng chữ');
+  assert.ok(/data-ask-text/.test(helper) && /Escape/.test(helper), 'askText phải có lớp phủ riêng và đóng được bằng Esc');
+  const results = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'features', 'results.ts'), 'utf8');
+  assert.ok(/await askText\(/.test(results), 'nút đổi tên người chơi phải await askText()');
+}
+
+// 4. Không tệp renderer nào được gọi `confirm(` trực tiếp nữa.
 const offenders = [];
 let usage = 0;
 for (const file of walk(RENDERER)) {

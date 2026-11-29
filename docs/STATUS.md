@@ -7,6 +7,43 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### 2026-11-26 — #381 rà các API Tauri đã đổi chữ ký: `prompt()` làm treo renderer
+
+- **Yêu cầu:** sau #380, rà tiếp các API Tauri khác có thể đã đổi chữ ký (alert/prompt, clipboard,
+  hộp chọn tệp) để không còn chỗ nào "im lặng sai".
+- **Cách rà (ba lớp, đo được):**
+  1. **Hợp đồng facade** so với cách renderer thật sự gọi: **107** mục (94 `value` + 3 `send` + 10
+     `stream`), renderer gọi **90** hàm và nghe **đủ 10** kênh stream, **0** tên sai/thiếu. Kênh
+     nào đó sai sẽ **hét lên** ("không có trong hợp đồng"), nên lớp này không có rủi ro im lặng.
+  2. **API trình duyệt** có mặt trong renderer: `confirm` 10 chỗ (đã sửa #380), `prompt` **1 chỗ**,
+     `alert` **0**, clipboard **0**, `window.open` **0**, `execCommand('copy')` **0**.
+  3. **Đo hình dạng thật trong bản đóng gói:** `confirm` = plugin bất đồng bộ (đã sửa), `alert` =
+     `function(e){n("plugin:dialog|message",…)}` (bắn-rồi-quên, **0** chỗ dùng), `prompt` **vẫn là
+     bản native** (`function prompt() { [native code] }`).
+- **Lỗi tìm được:** gọi `prompt()` trong bản Tauri **chặn luôn renderer** — một `Runtime.evaluate`
+  gọi nó **không bao giờ trả về** (đo được: lệnh treo hết timeout, không có cả sự kiện
+  `Page.javascriptDialogOpening`, tức hộp thoại nằm ngoài mọi thứ app điều khiển được). Chỗ dùng
+  duy nhất là nút **"✎ Đổi tên người chơi"** ở màn kết quả.
+- **Sửa:** thêm `askText()` vào `src/renderer/shared/dialog-confirm.ts` — hộp thoại **trong app**
+  (cùng bộ class `.modal*`), `Esc`/bấm nền là huỷ, `Enter` là lưu, trả Promise<string|null>. Nó
+  gắn vào `document.body` chứ **không** ghi vào `#modalRoot`, vì ở đó đang là màn kết quả mà giáo
+  viên cần thấy phía sau. `results.ts` đổi sang `await askText({...})` với nhãn/ghợi ý rõ ràng
+  ("Tên này được lưu cùng kết quả trong Lịch sử kết quả").
+- **Cổng mới `tests/ui/ui-results-rename-check.js` 9/9** — chơi thật một trò **1 câu** tới màn kết
+  quả, rồi: bấm nút ⇒ hộp thoại hiện (và **không** nằm trong `#modalRoot`, `prompt()` gọi **0**
+  lần); gõ tên + `Enter` ⇒ trạng thái "✓ Đã lưu kết quả cho “Cổng 381 (tên thử)”."; mở lại + `Esc`
+  ⇒ đóng và **không** lưu gì thêm; không lỗi JS; cổng tự xoá lượt chơi nó tạo.
+- **Unit `dialog-confirm` mở rộng:** đòi **0** lời gọi `prompt(`/`alert(` trần trong toàn bộ
+  `src/renderer`, đòi `askText` có lớp phủ riêng + đóng bằng `Esc` + được `await` ở `results.ts`.
+  (Chính bài kiểm này bắt lỗi **trong lời chú thích** của tôi: chữ `` `prompt()` `` trong comment
+  làm cổng đỏ — đã đổi cách viết, không nới luật.)
+- **Kết quả đo:** `tsc` sạch · unit **119/119** · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 undefined (**1 206** hàm, **9 735** call site) · `cargo tauri build` OK ·
+  `ui-results-rename-check` **9/9**.
+- **Ảnh:** `tests/ui/shots/results-rename-381.png`.
+- **Chưa đo:** hộp chọn tệp của Tauri (đi qua Rust command, không phải API bị shim) — chỉ suy ra từ
+  hợp đồng facade; `window.print` (0 chỗ dùng).
+
 ### 2026-11-26 — #380 hộp thoại xác nhận trong bản Tauri trả Promise ⇒ "Huỷ" vẫn xoá
 
 - **Yêu cầu (nguyên văn):** "trang giáo án khi tôi chọn trên 2 giáo án có sẵn và xóa chúng đi sẽ
@@ -84,24 +121,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Chưa đo:** trò **quiz** (Đấu trường) trên màn hình thật; cửa sổ ≤ 640px cao (ở 1024x640 sân khấu
   vẫn tràn 28px — **giống nhau** trước/sau, tức là không xê dịch, nhưng vẫn tràn như cũ); cảm giác
   bằng mắt khi bấm trên video.
-
-### 2026-11-26 — #378 lời mời ở khung chat rỗng: "Hỏi về giáo án của bạn"
-
-- **Yêu cầu:** "Cứ hỏi, không cần mở giáo án … Xóa câu này đổi lại thành hỏi về giáo án".
-- **Câu cũ dài 4 dòng và chỉ vào một nút KHÔNG CÒN TỒN TẠI:** nó viết "gắn giáo án bằng nút **Chọn
-  giáo án** trong khung gõ", nhưng từ #375 hai nút đó đã gộp thành **một nút "＋"** — tức là lời mời
-  đang dạy người dùng đi tìm một thứ không có trên màn hình.
-- **Câu mới:** tiêu đề **"Hỏi về giáo án của bạn"** + hai dòng: *"Gắn giáo án bằng nút **＋** trong
-  khung gõ để câu trả lời kèm trích dẫn đúng bài. Cần bộ câu hỏi thì hỏi thẳng, ví dụ "tạo 8 câu hỏi
-  về bài này"."* Ngắn hơn một nửa, và chỉ vào đúng control đang có.
-- **Cổng `tests/ui/ui-lesson-page-check.js` 17 → 21/21** với bốn check mới: tiêu đề đúng chữ mới;
-  câu cũ **đã biến mất**; câu mời **không** nhắc "Chọn giáo án" đã bị gộp; và câu mời **có** nhắc nút
-  "＋". Ba check sau là loại lỗi đã xảy ra thật: một lời mời trỏ vào control đã bị gộp thì vẫn "qua"
-  mọi cổng cũ vì không cổng nào đọc nội dung câu đó.
-- **Kết quả đo:** `tsc` sạch · unit **118/118** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 undefined · `check:embedded` **6 217,2 KiB** · `cargo tauri build` OK ·
-  `ui-lesson-chat-attach-check` **28/28** · `ui-lesson-chat-send-check` **15/15** · `ui-motion-check`
-  **19/19** · `ui-account-check` **23/23**.
-- **Ảnh:** `tests/ui/shots/lesson-empty-378.png` (toàn trang) và `-zoom.png` (khối rỗng 2×).
-- **Chưa đo:** chưa hỏi thử một câu thật để thấy khối rỗng biến mất đúng lúc; độ dài câu mới chỉ đo
-  bằng số dòng nhìn thấy, không đo bằng số ký tự người đọc.

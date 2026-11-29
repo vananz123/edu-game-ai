@@ -1441,3 +1441,12 @@ html[data-theme="dark"] .account-usage{border-top-color:#2a3350}
 html[data-theme="dark"] .account-usage-list{color:#a5b4fc}
 html[data-theme="dark"] .account-quota-plan{color:#f8fafc}
 html[data-theme="dark"] .account-quota-line{color:#94a3b8}
+
+/* #381: hộp thoại hỏi một dòng chữ (thay `prompt()` của WebView2 — nó chặn renderer).
+   Cùng bộ class `.modal*`, chỉ khác bề rộng: một câu hỏi một dòng không cần 800px. */
+.ask-text-modal{width:min(460px,96vw)}
+.ask-text-label{display:block;font-size:12px;font-weight:700;color:var(--text-2,#5b5680)}
+.ask-text-label span{display:block;margin-bottom:6px}
+.ask-text-input{width:100%;margin-top:2px;padding:10px 12px;border:1px solid var(--line,#e4e0ff);border-radius:10px;font-size:14px;color:var(--text,#1b2438);background:#fff}
+.ask-text-input:focus{outline:2px solid #8c84ff;outline-offset:1px;border-color:#8c84ff}
+.ask-text-hint{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--text-2,#5b5680)}
