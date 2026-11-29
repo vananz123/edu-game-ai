@@ -846,3 +846,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   **5 cỡ màn** (1024/1280/1366/1440/1920), nút không chồng lên ô. Cổng mới
   `ui-fullscreen-answer-stable-check` **13/13**. Chưa đo: trò quiz thật, cửa sổ ≤640px cao (vẫn tràn
   như cũ, nhưng không xê dịch).
+
+- [x] **#380 — "Huỷ" trong hộp thoại xác nhận phải thật sự huỷ**: `window.confirm` của Tauri trả
+  Promise nên 10 lời gọi `confirm()` trần đều bỏ qua câu trả lời (xoá giáo án/trò chơi/dự án dù bấm
+  Huỷ; "Rời trình chỉnh sửa?" luôn làm mất bản nháp). Thêm `confirmAction()` await-able + đổi 10 chỗ
+  gọi. Cổng `ui-confirm-cancel-check` **8/8** (canary: đặt lại luật cũ ⇒ 6/8 đỏ). Unit
+  `dialog-confirm` **119/119** suite. Chưa đo: bấm tay hộp thoại native sau khi sửa.

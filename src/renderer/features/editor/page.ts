@@ -495,9 +495,12 @@ root.addEventListener('click', event => {
   // they no longer blank a modal, which never discarded the teacher's typing silently
   // because the page keeps the draft in the DOM until it is replaced by the library.
   // #130: ask only when there is something to lose; a clean editor leaves at once.
-  root.querySelectorAll('[data-editor-back], #editorCancelBtn').forEach(el => el.addEventListener('click', () => {
+  // #380: `confirm` của Tauri trả Promise ⇒ phải await, nếu không thì "Huỷ" vẫn làm mất
+  // bài đang sửa. Handler vì thế là `async`; `closeEditorPage` chỉ chạy sau câu trả lời.
+  root.querySelectorAll('[data-editor-back], #editorCancelBtn').forEach(el => el.addEventListener('click', async () => {
     const dirty = $('[data-editor-save-bar]', root);
-    if (!dirty || dirty.dataset.dirty !== '1' || window.confirm('Rời trình chỉnh sửa? Thay đổi chưa lưu sẽ mất.')) closeEditorPage({ cancel: true });
+    const keepEditing = !dirty || dirty.dataset.dirty !== '1' ? false : !(await confirmAction('Rời trình chỉnh sửa? Thay đổi chưa lưu sẽ mất.'));
+    if (!keepEditing) closeEditorPage({ cancel: true });
   }));
   // The pinned bar tracks work in progress: any edit in the form marks it dirty.
   const markDirty = () => {

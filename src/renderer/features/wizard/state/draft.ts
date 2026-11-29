@@ -162,7 +162,9 @@ async function wizardAdoptQuestionSet(questionSet, meta) {
   }
   // The chat set replaces whatever the wizard holds, and an unsaved draft cannot be
   // rebuilt for free — so ask before destroying it, like the close-window guard does.
-  if (wizardHasUnsavedDraft() && !confirm(
+  // #380: `confirm` của Tauri trả Promise — `!Promise` luôn sai, nên câu trả lời chưa bao giờ
+  // được đọc và bản nháp chưa lưu bị thay thế mà không hỏi ai.
+  if (wizardHasUnsavedDraft() && !await confirmAction(
     'Dự án hiện tại có nội dung chưa lưu vào thư viện. Tạo trò chơi từ bộ câu hỏi này sẽ thay thế nội dung đó. Bạn muốn tiếp tục?'
   )) return false;
   // The handoff crosses pages: the teacher pressed the button in the lesson chat, so

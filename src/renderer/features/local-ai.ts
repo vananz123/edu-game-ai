@@ -118,7 +118,7 @@ async function removeLocalModel(requestedModelId) {
   const size = (model.installed ? model.sizeBytes : 0) + (model.partialBytes || 0);
   const title = `Xoá ${partialOnly ? 'bản tải dở của ' : ''}“${localModelLabel(model)}” khỏi máy?`;
   const warning = runningSame ? '\nllama.cpp đang dùng model này và sẽ được dừng trước khi xoá.' : '';
-  if (!confirm(`${title}\nGiải phóng ${formatBytes(size)}.${warning}\nCó thể tải lại từ Internet khi cần.`)) return;
+  if (!await confirmAction(`${title}\nGiải phóng ${formatBytes(size)}.${warning}\nCó thể tải lại từ Internet khi cần.`)) return;
 
   const inModal = Boolean($('#modalRoot')?.querySelector('[data-local-delete]'));
   const button = inModal

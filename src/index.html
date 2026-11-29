@@ -155,6 +155,8 @@
        must exist BEFORE line 105 — the trap #168 documented. -->
   <script defer src="renderer/shared/constellation-constants.js"></script>
   <script defer src="renderer/shared.js"></script>
+  <!-- #380: `confirm()` của Tauri trả Promise, nên mọi hộp thoại xác nhận phải await. -->
+  <script defer src="renderer/shared/dialog-confirm.js"></script>
   <script defer src="renderer/features/treasure-art.js"></script>
   <script defer src="renderer/features/game-audio.js"></script>
   <!-- #204: tab "Giới thiệu" của trang Cài đặt. Nạp TRƯỚC pages/settings.js vì

@@ -717,7 +717,8 @@ async function lessonChatOpen(chatId) {
 
 async function lessonChatDelete(chatId) {
   if (!chatId) return;
-  const confirmed = confirm('Xoá cuộc trò chuyện này? Các giáo án và trò chơi đã lưu không bị xoá theo.');
+  // #380: `confirm` của Tauri trả Promise — phải await, nếu không thì "Huỷ" cũng xoá.
+  const confirmed = await confirmAction('Xoá cuộc trò chuyện này? Các giáo án và trò chơi đã lưu không bị xoá theo.');
   if (!confirmed) {
     closeHistoryAndRefocusComposer();
     return;

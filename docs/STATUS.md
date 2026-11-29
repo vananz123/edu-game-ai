@@ -7,6 +7,43 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### 2026-11-26 — #380 hộp thoại xác nhận trong bản Tauri trả Promise ⇒ "Huỷ" vẫn xoá
+
+- **Yêu cầu (nguyên văn):** "trang giáo án khi tôi chọn trên 2 giáo án có sẵn và xóa chúng đi sẽ
+  bị lỗi".
+- **Gốc rễ (đo được trên bản đóng gói):** `String(window.confirm)` là
+  `async function(e){return "Ok"===await n("plugin:dialog|message",…)}` — **Tauri v2 thay `confirm()`
+  bằng dialog plugin BẤT ĐỒNG BỘ, trả về một Promise**. Mã cũ viết `if (!confirm(...)) return;`, mà
+  `!Promise` **luôn** là `false`, nên câu trả lời của người dùng chưa bao giờ được đọc: **bấm Huỷ vẫn
+  xoá**, đóng hộp thoại vẫn xoá, và hộp thoại còn mở trong khi danh sách đã bị sửa xong ở phía sau.
+- **Không chỉ một chỗ:** 10 lời gọi `confirm()` trần trong renderer, gồm cả hai chỗ đáng sợ nhất —
+  "Rời trình chỉnh sửa? Thay đổi chưa lưu sẽ mất." (⇒ **luôn** làm mất bài đang sửa) và "Dự án hiện
+  tại có nội dung chưa lưu…" ở wizard (⇒ **luôn** thay thế bản nháp chưa lưu).
+- **Sửa:** thêm `src/renderer/shared/dialog-confirm.ts` với `await`-able
+  `confirmAction(message)` — chờ Promise (Tauri) **và** dùng được với boolean (Electron/browser);
+  chỉ `true`/`'Ok'` là đồng ý, `confirm` ném lỗi hay không tồn tại thì coi như **huỷ** (đây là các
+  thao tác không hoàn tác được). 10 chỗ gọi đổi sang `await confirmAction(...)`; ba handler phải
+  thành `async` (`editor/page.ts` nút quay lại, và hai chỗ đã async sẵn).
+- **Chứng minh cổng không "xanh khống" (canary):** đặt lại đúng luật cũ ở **một** chỗ
+  (`if (!confirm(...))` cho "Xoá đã chọn") rồi chạy cổng ⇒ **6/8**, hai check "bấm Huỷ" đỏ với
+  đúng bằng chứng *"còn 0/3 · toast=Đã xoá 3 giáo án."*. Khôi phục ⇒ **8/8**.
+- **Cổng mới `tests/ui/ui-confirm-cancel-check.js` 8/8:** tạo 3 tài liệu tổng hợp, chọn đúng 3, rồi
+  thay `window.confirm` bằng **bốn** hình dạng thật — `Promise<false>` (Tauri, Huỷ) ⇒ **không xoá
+  gì**; `false` (Electron, Huỷ) ⇒ không xoá gì; `Promise<true>` ⇒ xoá đúng 3; `true` ⇒ xoá đúng 3.
+  Cổng tự dọn tài liệu thử của mình và kiểm luôn "thanh chọn rỗng sau khi xoá".
+- **Unit `tests/unit/dialog-confirm.test.ts` (119/119 suite):** 9 ca hành vi (boolean, Promise,
+  `'Ok'`, `undefined`, ném lỗi) + **quét toàn bộ `src/renderer`** đòi **0** lời gọi `confirm(` trần
+  + đòi `dialog-confirm.js` được nạp TRƯỚC `controller.js`.
+- **Kết quả đo:** `tsc` sạch · unit **119/119** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 undefined (**1 205** hàm, **9 718** call site) · `check:embedded`
+  **6 217,2 KiB** · `cargo tauri build` OK · `ui-lesson-chat-attach-check` **28/28** ·
+  `ui-lesson-chat-send-check` **15/15** · `ui-lesson-page-check` **21/21** · `ui-motion-check`
+  **19/19** · `ui-account-check` **23/23**.
+- **Ảnh:** `tests/ui/shots/lesson-confirm-cancel-380.png`.
+- **Chưa đo:** hộp thoại native thật (cổng thay `confirm`, không bấm được hộp thoại của Windows) —
+  bản thân plugin vẫn chưa được bấm bằng tay sau khi sửa; và chưa thử "Rời trình chỉnh sửa?" bằng
+  tay để thấy bản nháp còn nguyên.
+
 ### 2026-11-26 — #379 trả lời đáp án KHÔNG được đổi kích thước bốn ô (toàn màn hình)
 
 - **Yêu cầu (nguyên văn):** "kiểm tra trò chơi tại trang số 3 ở cuối cùng chế độ toàn màn hình câu
@@ -68,35 +105,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Ảnh:** `tests/ui/shots/lesson-empty-378.png` (toàn trang) và `-zoom.png` (khối rỗng 2×).
 - **Chưa đo:** chưa hỏi thử một câu thật để thấy khối rỗng biến mất đúng lúc; độ dài câu mới chỉ đo
   bằng số dòng nhìn thấy, không đo bằng số ký tự người đọc.
-
-### 2026-11-26 — #377 popup dính sát nút "+", và hết nháy khi chọn giáo án
-
-- **Yêu cầu (nguyên văn):** "tôi cần phần pop up gần nút + hơn, lỗi khi chọn giáo án bị nháy".
-- **Vì sao popup ở xa:** nó được neo vào **đỉnh cả khung gõ** (`bottom: calc(100% + 8px)` của
-  `.lesson-chat-field`), mà khung gõ cao 99 px ⇒ đo được đáy popup cách nút **69 px**. Giờ neo vào
-  chính nút: `bottom: 46px` (nút chiếm 8–38 px từ đáy khung) + `left: 4px` ⇒ **cách nút 8 px, lệch
-  trái 4 px**, và không che nút "+" hay mũi tên gửi. Nhân đó thu bề rộng **460 → 380 px** và
-  `max-height 320 → 300`: ở 460 px nó phủ gần kín cả khung gõ lẫn hàng chip (ảnh 2× cho thấy đúng
-  thế); tên tệp đã có "…" nên hẹp hơn không mất thông tin. Che khung gõ còn **54%**.
-- **Nguyên nhân cú "nháy" (đo được):** mỗi lần tick một giáo án gọi `render()` — hàm vẽ lại **toàn
-  bộ trang**: **29 mutation** trong `#pageContent`, phần tử `.lesson-chat-pop` bị **thay bằng phần tử
-  mới**, nên `eg-pop-up` **chạy lại** ⇒ màn hình nháy đúng lúc người dùng đang tick.
-- **Sửa:** thêm `lessonChatSyncPicked()` — chỉ sửa ba thứ thật sự đổi khi tick (hàng chip, câu gợi ý
-  dưới khung gõ, trạng thái nút gửi) **tại chỗ**; bảng chọn không phải vẽ lại vì ô checkbox đã tự
-  đổi. Áp cho cả `lesson-chat-pick-all` ("Chọn tất cả"/"Bỏ chọn" đổi mọi ô tại chỗ) và
-  `lesson-chat-remove-doc`.
-- **Đo lại:** tick một giáo án ⇒ **2 mutation** (trước 29), **cùng một phần tử popup**, **0** lần
-  animation nhập cảnh; hàng chip và câu gợi ý vẫn cập nhật đúng ("Đã chọn 4 giáo án…"). "Chọn tất
-  cả" ⇒ 4 mutation, cùng phần tử, 0 animation, 5 chip, mọi ô đã tick.
-- **Cổng `tests/ui/ui-lesson-chat-attach-check.js` lên 28/28** (+5 check): popup cách nút **≤ 12 px**
-  và lệch trái **≤ 10 px**; tick một giáo án ⇒ **cùng phần tử DOM**, **0 animation**, **≤ 6
-  mutation**, chip/gợi ý khớp số đã tick. Một check cũ được viết lại cho đúng câu hỏi mới: popup dính
-  vào nút thì **nằm đè** lên khung gõ là đúng, điều không được phép là che hai nút dưới cùng.
-- **Kết quả đo:** `tsc` sạch · unit **118/118** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 undefined · `check:embedded` **6 217,2 KiB** · `cargo tauri build` OK ·
-  `ui-lesson-chat-send-check` **15/15** · `ui-lesson-page-check` **17/17** · `ui-motion-check`
-  **19/19** · `ui-account-check` **23/23**.
-- **Ảnh:** `tests/ui/shots/lesson-chat-popup-377.png` (toàn trang), `-zoom.png` (2×, bản 460 px trước
-  khi thu hẹp).
-- **Chưa đo:** cảm giác "hết nháy" bằng mắt người trên video (chỉ đo được: cùng phần tử, 0 animation,
-  2 mutation); chưa thử khi cửa sổ ≤ 500 px cao.

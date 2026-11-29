@@ -6131,3 +6131,21 @@ Giáo viên: "thiết kế lại giao diện phần chỉnh sửa trò chơi và
   `ui-fullscreen-check` chạy ngay sau đó đỏ **8/20** (chạy lại thì 20/20). Đóng bằng chính đường
   thoát của app (`[data-play-close]`, không phải nút X của modal chung) và thêm một check "đã dọn
   sạch" vào cuối cổng.
+
+## #380 — `confirm()` trong Tauri là Promise, nên MỌI `if (!confirm(...))` là một lời nói dối
+
+- **Một API đổi chữ ký thì mọi chỗ gọi cũ trở thành mã chết mà không có cảnh báo.** Tauri v2 thay
+  `window.confirm` bằng dialog plugin bất đồng bộ: nó trả **Promise**. `!Promise` luôn là `false`,
+  nên `if (!confirm(...)) return;` không bao giờ return — **bấm Huỷ vẫn xoá**. Cùng một dòng đó ở
+  editor còn tệ hơn: "Rời trình chỉnh sửa? Thay đổi chưa lưu sẽ mất." **luôn** làm mất bài đang
+  sửa. Không nơi nào báo lỗi, vì `false` là một giá trị hoàn toàn hợp lệ.
+- **Cách chặn: một hàm `await`-able duy nhất + một bài kiểm quét toàn bộ renderer.** Từ nay mọi hộp
+  thoại xác nhận đi qua `confirmAction()`. Bài kiểm `dialog-confirm` không chỉ kiểm hành vi của
+  hàm — nó grep `src/renderer` và đòi **0** lời gọi `confirm(` trần, nên một chỗ mới thêm vào cũng
+  không lọt.
+- **Hỏng thì phải là HUỶ.** `confirmAction` trả `false` khi `confirm` ném lỗi hoặc không tồn tại:
+  các thao tác này xoá dữ liệu, và "không biết người dùng trả lời gì" phải rơi về phía an toàn.
+  Chỉ `true`/`'Ok'` là đồng ý.
+- **Kiểm một cổng phải chứng minh cổng đó có thể ĐỎ.** Cổng #380 xanh 8/8 ngay lần đầu, nên nó chưa
+  nói lên gì. Đặt lại luật cũ ở **một** chỗ rồi chạy lại ⇒ 6/8 với đúng bằng chứng "còn 0/3, toast
+  Đã xoá 3 giáo án" khi người dùng bấm Huỷ. Đây là bước bắt buộc với mọi cổng sửa lỗi im lặng.

@@ -414,7 +414,7 @@ async function handleAction(action, id, element) { try {
     }
     if (action === 'delete-project') {
       const project = (state.projects || []).find(item => item.id === id);
-      if (confirm(`Xoá dự án “${project ? project.title : 'này'}”?\nTrò chơi đã lưu trong Thư viện trò chơi vẫn được giữ lại.`)) {
+      if (await confirmAction(`Xoá dự án “${project ? project.title : 'này'}”?\nTrò chơi đã lưu trong Thư viện trò chơi vẫn được giữ lại.`)) {
         await desktop.call('deleteProject', id);
         await refreshProjectsPage();
         toast('Đã xoá dự án.');
@@ -445,7 +445,7 @@ async function handleAction(action, id, element) { try {
       const preview = names.slice(0, 5).map(name => `• ${name}`).join('\n') + (names.length > 5 ? `\n• … và ${names.length - 5} dự án khác` : '');
       // A draft is the only thing this removes, and that is exactly what a teacher
       // worries about: the saved game lives in the library and must stay.
-      if (!confirm(`Xoá ${ids.length} dự án đã chọn?\n${preview}\nChỉ xoá bản nháp tiến trình — trò chơi đã lưu trong Thư viện trò chơi vẫn được giữ lại.`)) return;
+      if (!await confirmAction(`Xoá ${ids.length} dự án đã chọn?\n${preview}\nChỉ xoá bản nháp tiến trình — trò chơi đã lưu trong Thư viện trò chơi vẫn được giữ lại.`)) return;
       try {
         const result = await desktop.call('deleteProjects', ids);
         state.projectSelection = new Set();
@@ -489,7 +489,7 @@ async function handleAction(action, id, element) { try {
       const preview = names.slice(0, 5).map(name => `• ${name}`).join('\n') + (names.length > 5 ? `\n• … và ${names.length - 5} trò chơi khác` : '');
       // Deleting a saved game is irreversible and takes the pictures uploaded for it
       // with it (#124), so the wording says both before anything is touched.
-      if (!confirm(`Xoá ${ids.length} trò chơi đã chọn khỏi máy?\n${preview}\nKhông thể hoàn tác — hãy xuất gói .egame trước nếu muốn giữ bản sao.`)) return;
+      if (!await confirmAction(`Xoá ${ids.length} trò chơi đã chọn khỏi máy?\n${preview}\nKhông thể hoàn tác — hãy xuất gói .egame trước nếu muốn giữ bản sao.`)) return;
       try {
         const result = await desktop.call('deleteGames', ids);
         state.librarySelection = new Set();
@@ -530,7 +530,7 @@ async function handleAction(action, id, element) { try {
       // Deleting a result is irreversible but narrow: it never touches the game, the
       // lesson document or another player's result. The wording says so, because a
       // teacher may expect "xoá" to mean more.
-      if (!confirm(`Xoá ${ids.length} lượt chơi đã chọn khỏi lịch sử?\nKết quả này không thể khôi phục. Trò chơi và giáo án vẫn được giữ nguyên.`)) return;
+      if (!await confirmAction(`Xoá ${ids.length} lượt chơi đã chọn khỏi lịch sử?\nKết quả này không thể khôi phục. Trò chơi và giáo án vẫn được giữ nguyên.`)) return;
       try {
         const result = await desktop.call('deleteSessions', ids);
         state.sessionSelection = new Set();
@@ -576,7 +576,7 @@ async function handleAction(action, id, element) { try {
       }, 0);
       const preview = names.slice(0, 5).map(name => `• ${name}`).join('\n') + (names.length > 5 ? `\n• … và ${names.length - 5} tệp khác` : '');
       const detail = analysisCount ? `\n${analysisCount} kết quả phân tích và phần trích dẫn của các tài liệu này cũng bị xoá.` : '';
-      if (!confirm(`Xoá ${ids.length} giáo án đã chọn?\n${preview}${detail}\nTrò chơi đã lưu trong Thư viện vẫn được giữ lại.`)) return;
+      if (!await confirmAction(`Xoá ${ids.length} giáo án đã chọn?\n${preview}${detail}\nTrò chơi đã lưu trong Thư viện vẫn được giữ lại.`)) return;
       try {
         const result = await desktop.call('deleteLessonDocuments', ids);
         state.lessonSelection = new Set();
@@ -601,7 +601,7 @@ async function handleAction(action, id, element) { try {
       const name = doc ? doc.name : 'giáo án này';
       const analysisCount = doc && Array.isArray(doc.analyses) ? doc.analyses.length : 0;
       const detail = analysisCount ? `\n${analysisCount} kết quả phân tích và phần trích dẫn của tài liệu cũng bị xoá.` : '';
-      if (!confirm(`Xoá “${name}” khỏi kho giáo án?${detail}\nTrò chơi đã lưu trong Thư viện vẫn được giữ lại.`)) return;
+      if (!await confirmAction(`Xoá “${name}” khỏi kho giáo án?${detail}\nTrò chơi đã lưu trong Thư viện vẫn được giữ lại.`)) return;
       try {
                 // The IPC answers `true`/`false` (see `LessonStore.deleteDocument`).
                 const deleted = await desktop.call('deleteLessonDocument', id);
@@ -639,7 +639,7 @@ async function handleAction(action, id, element) { try {
     if (action === 'clear-lesson') { state.importedDoc = null; render(); toast('Đã xóa giáo án đã nhập.'); }
     if (action === 'delete') {
       const target = findGame(id);
-      if (confirm('Xóa vĩnh viễn “' + (target?.title || 'trò chơi này') + '” khỏi máy?\nKhông thể hoàn tác — hãy xuất gói .egame trước nếu muốn giữ bản sao.')) { await desktop.call('deleteGame', id); await refreshDb(); render(); toast('Đã xóa “' + (target?.title || 'trò chơi') + '”.'); }
+      if (await confirmAction('Xóa vĩnh viễn “' + (target?.title || 'trò chơi này') + '” khỏi máy?\nKhông thể hoàn tác — hãy xuất gói .egame trước nếu muốn giữ bản sao.')) { await desktop.call('deleteGame', id); await refreshDb(); render(); toast('Đã xóa “' + (target?.title || 'trò chơi') + '”.'); }
     }
     if (action === 'export-results') exportResults();
   } catch (e) { toast(e.message || 'Đã xảy ra lỗi.'); }

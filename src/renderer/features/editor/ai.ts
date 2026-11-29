@@ -162,7 +162,7 @@ async function editorRegenerateItem(button) {
     return;
   }
   const kind = editorAiKind(context.gameType);
-  if (!window.confirm(`Tạo lại ${kind} ${position} bằng AI? Nội dung hiện tại của mục này trong trình chỉnh sửa sẽ được thay bằng bản AI viết lại từ giáo án (dựa trên bản nháp đã lưu). Các mục khác giữ nguyên.`)) {
+  if (!await confirmAction(`Tạo lại ${kind} ${position} bằng AI? Nội dung hiện tại của mục này trong trình chỉnh sửa sẽ được thay bằng bản AI viết lại từ giáo án (dựa trên bản nháp đã lưu). Các mục khác giữ nguyên.`)) {
     return;
   }
   const selector = editorAiItemSelector(context.gameType);
