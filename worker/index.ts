@@ -35,6 +35,7 @@ import {
   type UsageLogDb,
 } from '../server/usage-log.js';
 import { requestGameJson } from '../server/gemini.js';
+import { lessonPrompt, parseLessonPayload } from '../server/lesson-prompt.js';
 import { quotaStore, usageLogDb, verifyUser, type WorkerEnv } from './supabase.js';
 import { handleBilling, type BillingDeps } from './billing.js';
 
@@ -50,6 +51,9 @@ const requestSchema = z.object({
   grade: z.string().max(50).optional().default(''),
   subject: z.string().max(100).optional().default(''),
   idempotencyKey: z.string().trim().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/u).optional(),
+  // #385d: 'lesson' = MỘT bài học nhiều chặng; 'game' = một trò như trước.
+  kind: z.enum(['game', 'lesson']).optional().default('game'),
+  stageCount: z.number().int().min(2).max(6).optional().default(4),
 });
 
 function json(body: unknown, status = 200): Response {
@@ -235,7 +239,14 @@ export async function handle(
     if (!returned) console.error('Refund failed:', quota.unit, quota.used, quota.cost, userId);
   };
 
-  const prompt = `Tạo trò chơi giáo dục bằng tiếng Việt. Chỉ trả về JSON, không markdown.
+  const wantLesson = input.kind === 'lesson';
+  const prompt = wantLesson ? lessonPrompt({
+    text: input.text,
+    sourceName: input.sourceName,
+    subject: input.subject,
+    grade: input.grade,
+    stageCount: input.stageCount
+  }) : `Tạo trò chơi giáo dục bằng tiếng Việt. Chỉ trả về JSON, không markdown.
 Schema: {"title":"","subject":"","grade":"","topic":"","template":"quiz|scenario|matching","description":"","questions":[{"id":"q1","type":"multiple-choice|scenario","prompt":"","options":[{"id":"a","text":""},{"id":"b","text":""},{"id":"c","text":""}],"correctOptionId":"a","explanation":"","points":100}]}
 Tạo ${input.questionCount} câu. Mỗi câu có 3-4 phương án và đúng một đáp án. Giải thích ngắn. Không bịa điều luật, số tiền phạt hoặc dữ kiện không có trong tài liệu; ghi rõ nếu giáo viên cần xác minh. Mẫu: ${input.template}; lớp: ${input.grade || 'chưa rõ'}; môn: ${input.subject || 'chưa rõ'}; tên tài liệu: ${input.sourceName || 'không có'}.
 Nội dung bài học:
@@ -250,6 +261,17 @@ ${input.text}`;
       await refund();
       await settle({ status: 'failed', error: `gemini_${failure.status}` });
       return json({ error: 'Dịch vụ AI đang gặp lỗi. Vui lòng thử lại sau.' }, 502);
+    }
+    if (wantLesson) {
+      const parsedLesson = parseLessonPayload(result.text);
+      if (parsedLesson.ok === false) {
+        await refund();
+        await settle({ status: 'failed', error: parsedLesson.reason });
+        return json({ error: 'AI trả về bài học không hợp lệ. Hãy thử lại hoặc dùng cách tạo từ giáo án.' }, 502);
+      }
+      const stageQuestions = parsedLesson.lesson.stages.reduce((sum, stage) => sum + stage.questions.length, 0);
+      await settle({ status: 'completed', questions: stageQuestions });
+      return json({ lesson: parsedLesson.lesson, provider: model, usage: quota });
     }
     let game: unknown;
     try {

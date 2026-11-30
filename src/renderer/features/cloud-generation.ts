@@ -46,6 +46,22 @@ async function cloudGenerateGame(request) {
 }
 
 /**
+ * #385d — xin một BÀI HỌC nhiều chặng (không phải một trò). Cùng kênh `cloudGenerate`, khác `kind`;
+ * gateway trả `{lesson}` là câu hỏi đã được kiểm, còn việc dựng trò chơi là của
+ * `gameLessonFromAi` (game-engine) — model không có quyền dựng schema game.
+ */
+async function cloudGenerateLesson(request) {
+  const payload = Object.assign({ kind: 'lesson' }, request || {});
+  const result = await cloudGenerateGame(payload);
+  if (!result || result.ok === false) return result || { ok: false, code: 'bad_response', message: 'Không gọi được Cloud AI.' };
+  const lesson = result.lesson;
+  if (!lesson || typeof lesson !== 'object' || !Array.isArray(lesson.stages)) {
+    return { ok: false, code: 'bad_lesson', message: 'Máy chủ trả về bài học không đọc được.', usage: result.usage };
+  }
+  return { ok: true, lesson, provider: result.provider, usage: result.usage };
+}
+
+/**
  * "Còn 3/5 lượt" — câu cho giáo viên đọc TRƯỚC khi bấm (#350).
  *
  * Gateway trả `usage` ở cả 200 lẫn 429, dùng đúng đơn vị (`unit`): gói trả phí bị trừ bằng

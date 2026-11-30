@@ -6312,3 +6312,37 @@ nói rõ** hơn là giả vờ khôi phục.
 
 **Điểm không bao giờ được lưu riêng.** Điểm trên bảng được vẽ lại từ `state.gameAnswers` (chính là
 `commitAnswerRecord` đã ghi), nên một ảnh chụp hỏng chỉ có thể làm sai VỊ TRÍ, không thể bịa ra điểm.
+
+### #386 — AI được soạn CÂU HỎI, không được dựng trò chơi; và một payload "gần đúng" phải bị TỪ CHỐI, không được sửa hộ
+
+**Bối cảnh:** #385 để lại phần "sinh cấu trúc bài học bằng model". Cám dỗ là cho model trả thẳng
+`EducationalGame` (hoặc cả `GameLesson`) rồi ghi xuống đĩa — nhanh, ít mã. Nhưng chính vì vậy mà một câu
+trả lời sai hình dạng sẽ trở thành dữ liệu, và lỗi sẽ hiện ra lúc giáo viên đang dạy, không phải lúc tạo.
+
+**Quyết định:**
+1. **Model trả câu hỏi, app dựng trò.** Payload của AI là
+   `{title, subject, grade, description, objectives[], stages[{title, objective, description,
+   durationMinutes, gameType, reason, questions[{prompt, options[], correctIndex, explanation}]}]}`.
+   `src/game-engine/game-lesson-from-ai.ts` biến câu hỏi thành đúng 5 schema đang có rồi tự kiểm bằng
+   `validateGameLesson`. Model không có quyền chạm vào schema trò chơi, nên không thể tạo ra một trò
+   chết lúc chạy.
+2. **Loại chặng hỏng, KHÔNG sửa hộ; và dưới 2 chặng dùng được thì cả bài học hỏng.** `gameType` ngoài
+   danh sách trắng, câu hỏi thiếu phương án, `correctIndex` trỏ ra ngoài ⇒ chặng bị bỏ. Sửa hộ ("đoán
+   loại gần nhất", "lấy phương án đầu") là bịa nội dung nhân danh AI, và giáo viên sẽ không biết chỗ
+   nào model sai. Trả một "bài học một chặng" còn tệ hơn: nó trông như đã thành công.
+3. **Hỏng thì hoàn lượt và nói rõ.** Gateway `refund()` + `settle({status:'failed'})` + 502 với câu
+   tiếng Việt; app không ghi gì và chỉ sang cách offline. Không có đường nào để một lần gọi hỏng vẫn trừ
+   lượt của giáo viên.
+4. **Đáp án đúng ánh xạ theo CHỮ của phương án, không theo chỉ số.** `correctIndex` của model đếm trên
+   mảng gốc; app bỏ phương án rỗng, nên lệch chỉ số không được phép biến đáp án đúng thành sai.
+5. **Kết quả AI vẫn là một bản nháp mở ở MỤC LỤC, chưa lưu.** Muốn giữ phải đi qua "Sửa bài học" →
+   "Lưu bài học", tức qua đúng `validateGameLesson` và màn duyệt của #385b. AI không có cửa nào ghi
+   thẳng vào kho.
+6. **Một câu prompt, hai gateway.** `server/lesson-prompt.ts` giữ prompt + bộ đọc, `server/index.ts`
+   (Express) và `worker/index.ts` (Workers) cùng `import` từ đó. Hai bản prompt là hai hành vi khác nhau
+   của cùng một sản phẩm.
+7. **Đo bằng payload dựng sẵn ở cổng.** Đường thật cần đăng nhập + lượt + mạng, nên cổng thay
+   `cloudGenerateLesson` bằng hai payload (tốt/hết lượt) và đo phần của app: dựng trò, tự kiểm, mở mục
+   lục **chưa lưu**, không ghi gì khi hỏng, nút trở lại bấm được.
+8. **Canary phải dựng lại từ `npm run build`.** `npm run build:tauri` chỉ chép `dist/src` đã có; sửa
+   mã rồi chỉ chạy `build:tauri` là đo nhầm binary cũ — lần canary đầu vì thế xanh oan.

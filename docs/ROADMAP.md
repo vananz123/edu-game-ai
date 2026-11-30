@@ -1,5 +1,19 @@
 # Roadmap
 
+
+## "Tạo bài học bằng AI" (#386) XONG phần mã — còn một lần gọi model THẬT để đo chất lượng câu hỏi
+
+- **Đã xong:** `server/lesson-prompt.ts` (prompt + bộ đọc dùng chung), nhánh `kind: 'lesson'` ở cả
+  `server/index.ts` và `worker/index.ts` (schema `stageCount 2..6`, refund + 502 khi payload hỏng),
+  `src-tauri/src/cloud.rs` mang `kind`/`stageCount` (chỉ gửi khi là bài học, kẹp 2–6),
+  `cloudGenerateLesson()` ở renderer, `game-engine/game-lesson-from-ai.ts` (câu hỏi → đúng 5 schema trò,
+  tự kiểm bằng `validateGameLesson`), nút "✨ Tạo bằng AI" trên trang Bài học trò chơi, cổng
+  `ui-lesson-games-check` **24/24** (canary mapper tắt ⇒ 23/24), unit **124/124**.
+- **Còn lại:** (a) `node scripts/deploy-worker.js` rồi gọi thật một lần `kind: 'lesson'` để đọc chất
+  lượng câu hỏi (chưa làm — cần đăng nhập + lượt), (b) trình soạn câu hỏi theo TỪNG CÂU của một chặng
+  (hiện chỉ sửa được ở mức chặng), (c) ô chữ ở 1920 và cửa sổ ≤600px, (d) theme tối cho sân chơi/LAN/
+  trình chiếu.
+
 ## Phát hành 0.5.2 — installer NSIS 15,65 MiB, bump version bắt được hai chỗ drift (2026-11-15)
 - **Đã xác minh:** `npm run build:tauri` → bundle nhúng **6160,9 KiB**, `dist-tauri` **201** tệp · `cargo tauri build` → release **3m52s**, NSIS **16.405.637 B (15,65 MiB)**, SHA-256 `298AA8FC…CAE363A` · `ProductVersion` của exe báo **0.5.2** · `npm test` **97/97** · `npm run check` sạch · `check:embedded` khớp 6160,9 KiB.
 - **Phạm vi:** `package.json`, `package-lock.json`, `server/index.ts` (`/health`), `Cargo.toml`, `Cargo.lock`, `tauri.conf.json` (chỉ `version`) — commit `2e46fa0`. `brand-assets.test.js` bắt hai chỗ dễ bỏ sót khi bump: version top-level riêng trong lockfile và literal trong `/health`.

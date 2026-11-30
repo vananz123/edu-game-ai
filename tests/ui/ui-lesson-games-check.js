@@ -101,6 +101,77 @@ const CREATE = String.raw`(async () => {
     listPage.page === 'lesson-games' && listPage.hasCreate === true && /Chưa có bài học trò chơi/u.test(listPage.empty),
     listPage.heading + ' · trống: ' + listPage.empty.slice(0, 40));
 
+  /* 1b. #385d — "Tạo bằng AI". Gateway thật cần đăng nhập + lượt + mạng, nên cổng THAY hàm gọi
+     (`cloudGenerateLesson`) bằng payload dựng sẵn: nó đo phần của app — dựng trò chơi từ câu hỏi AI,
+     tự kiểm, mở mục lục chưa lưu, và KHÔNG ghi gì khi AI/gateway hỏng. */
+  const aiOk = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.cloudGenerateLesson = async () => ({
+      ok: true,
+      lesson: {
+        title: 'Bài học từ AI', subject: 'Tự nhiên', grade: '4', description: 'AI soạn',
+        objectives: ['Hiểu quang hợp'],
+        stages: [
+          { title: 'Khởi động', objective: 'Nhớ thuật ngữ', description: '', durationMinutes: 5, gameType: 'quiz', reason: 'Hỏi nhanh',
+            questions: [
+              { prompt: 'Quang hợp tạo ra gì?', options: ['Chất hữu cơ', 'Đá', 'Sắt'], correctIndex: 0, explanation: 'Lá cây tạo chất hữu cơ.' },
+              { prompt: 'Quang hợp cần gì?', options: ['Ánh sáng', 'Bóng tối', 'Cát'], correctIndex: 0, explanation: 'Cần ánh sáng.' }
+            ] },
+          { title: 'Ghép cặp', objective: 'Nối thuật ngữ', description: '', durationMinutes: 5, gameType: 'matching', reason: 'Nối cặp',
+            questions: [
+              { prompt: 'Lục lạp là gì?', options: ['Bào quan chứa diệp lục', 'Rễ', 'Hoa'], correctIndex: 0, explanation: '' },
+              { prompt: 'Diệp lục làm gì?', options: ['Hấp thụ ánh sáng', 'Hút nước', 'Thở'], correctIndex: 0, explanation: '' }
+            ] }
+        ]
+      }
+    });
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(900);
+    document.querySelector('#lessonGamePasteTitle').value = 'Bài học từ AI';
+    document.querySelector('#lessonGamePasteText').value = window.__lessonText;
+    document.querySelector('#lessonGameFromAiBtn').click();
+    await sleep(1800);
+    const before = await desktop.call('listGameLessons');
+    return {
+      page: state.page,
+      stages: document.querySelectorAll('[data-lesson-stage-row]').length,
+      templates: lessonGamesState.open ? lessonGamesState.open.lesson.stages.map((stage) => stage.game.template) : [],
+      saved: (before || []).filter((x) => /Bài học từ AI/u.test(String(x.title || ''))).length,
+      title: (document.querySelector('#pageContent h3') || {}).textContent
+    };
+  })()`);
+  check('"Tạo bằng AI" ⇒ dựng trò chơi từ câu hỏi của AI và mở mục lục (CHƯA lưu vào kho)',
+    aiOk.page === 'lesson-game' && aiOk.stages === 2 && aiOk.saved === 0 &&
+      JSON.stringify(aiOk.templates) === JSON.stringify(['quiz', 'matching']),
+    aiOk.stages + ' chặng · ' + JSON.stringify(aiOk.templates) + ' · đã lưu=' + aiOk.saved + ' · "' + aiOk.title + '"');
+
+  const aiBad = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.cloudGenerateLesson = async () => ({ ok: false, code: 'quota', message: 'Bạn đã dùng hết lượt tạo game của tháng.' });
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(1000);
+    // Nội dung phải dán trước: nếu trống, app từ chối Ở MÁY (chưa gọi gateway) — cổng muốn đo
+    // nhánh gateway hỏng, nên phải đi qua bước kiểm nội dung trước.
+    document.querySelector('#lessonGamePasteText').value = window.__lessonText;
+    const button = document.querySelector('#lessonGameFromAiBtn');
+    button.click();
+    await sleep(1400);
+    const before = await desktop.call('listGameLessons');
+    const toastText = [...document.querySelectorAll('.toast')].map((el) => el.textContent).join(' | ');
+    return {
+      page: state.page,
+      saved: (before || []).filter((x) => /Bài học từ AI/u.test(String(x.title || ''))).length,
+      toastText,
+      buttonBack: button.textContent.trim(),
+      disabled: button.disabled
+    };
+  })()`);
+  check('AI/gateway hỏng ⇒ báo lỗi rõ, không tạo bài học nào và nút trở lại bấm được',
+    aiBad.page === 'lesson-games' && aiBad.saved === 0 && /hết lượt/u.test(aiBad.toastText) &&
+      aiBad.disabled === false && /Tạo bằng AI/u.test(aiBad.buttonBack),
+    'trang=' + aiBad.page + ' · đã lưu=' + aiBad.saved + ' · toast="' + aiBad.toastText.slice(0, 70) + '" · nút="' + aiBad.buttonBack + '"');
+  await c.evaluate(`window.cloudGenerateLesson = cloudGenerateLesson; 1`);
+
   // 2. Tạo bài học từ nội dung dán ⇒ mục lục nhiều chặng.
   const created = await c.evaluate(CREATE);
   if (created.error || !created.lessonId) {

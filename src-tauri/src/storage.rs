@@ -176,10 +176,12 @@ pub(crate) mod tests {
             "games", "sessions", "lesson_documents", "lesson_analyses", "game_recommendations",
             "game_projects", "lesson_chunks", "ai_generation_cache", "ai_tasks", "lesson_chats",
             "lesson_chat_messages",
+            // #385: "Bài học trò chơi" — nội dung và tiến trình ở hai bảng.
+            "game_lessons", "game_lesson_progress",
         ] {
             assert!(tables.iter().any(|name| name == table), "thiếu bảng {table}: {tables:?}");
         }
-        assert_eq!(tables.len(), 11, "schema 0.5.1 có đúng 11 bảng: {tables:?}");
+        assert_eq!(tables.len(), 13, "schema có đúng 13 bảng sau #385: {tables:?}");
     }
 
     #[test]

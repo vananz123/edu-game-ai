@@ -6,6 +6,60 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-11-30 — #386 "Tạo bài học bằng AI": model chỉ soạn CÂU HỎI, app dựng trò chơi
+
+- **Yêu cầu:** mục còn treo của #385 — sinh cấu trúc bài học bằng model (`kind: 'lesson'`), thay vì chỉ
+  có bộ thiết kế offline bóc cloze từ câu văn của giáo án.
+- **Ranh giới quyết định (điều quan trọng nhất của việc này):** AI **không được quyền dựng
+  `EducationalGame`**. Model trả `{title, subject, grade, description, objectives, stages[{title,
+  objective, description, durationMinutes, gameType, reason, questions[{prompt, options[],
+  correctIndex, explanation}]}]}`; `src/game-engine/game-lesson-from-ai.ts` biến câu hỏi đó thành đúng
+  schema của 5 trò đang có rồi tự kiểm bằng `validateGameLesson` — vẫn **một** luật kiểm, **một** đường
+  chơi, không schema game thứ hai.
+- **Hợp đồng mới, dùng chung hai gateway:** `server/lesson-prompt.ts` (không ném, không phụ thuộc
+  Express/Workers) chứa cả câu prompt lẫn bộ đọc `parseLessonPayload`. `server/index.ts` và
+  `worker/index.ts` chỉ thêm hai nhánh: `kind: z.enum(['game','lesson']).default('game')` +
+  `stageCount: 2..6`, và khi `kind === 'lesson'` thì gọi prompt/bộ đọc mới, trả `{lesson, provider,
+  usage}`.
+- **Luật kiểm ở phía máy chủ:** chặng có `gameType` ngoài danh sách trắng ⇒ **loại chặng** (không "đoán
+  gần nhất"); câu hỏi thiếu phương án / `correctIndex` trỏ ra ngoài ⇒ loại; còn **dưới 2 chặng dùng
+  được** ⇒ cả bài học hỏng (`not_enough_usable_stages`) và gateway `refund()` + `settle(failed)` + 502.
+  Trả một "bài học một chặng" sẽ khiến giáo viên tưởng AI làm đúng yêu cầu.
+- **Phía app:** `cloudGenerateLesson()` (cùng kênh, khác `kind`) → `gameLessonFromAi()` → mở thẳng **MỤC
+  LỤC**, **chưa ghi gì**; muốn giữ thì "Sửa bài học" → "Lưu bài học" (đúng luồng #385b đã có, nên kết quả
+  AI cũng qua `validateGameLesson` y như bài dựng offline). Hỏng ở bất kỳ bước nào ⇒ không ghi gì và câu
+  báo chỉ sang cách offline ("Tạo từ nội dung dán").
+- **Đáp án đúng tìm theo CHỮ, không theo chỉ số:** `correctIndex` của model đếm trên mảng gốc; app bỏ
+  phương án rỗng rồi ánh xạ lại ⇒ lệch chỉ số không thể biến đáp án đúng thành đáp án sai.
+- **Bốn lỗi tự bắt trong lúc làm:**
+  1. `CloudRequest` có hai trường mới ⇒ test Rust dựng struct bằng tay **không biên dịch** (E0063): sửa
+     cả test, và thêm test khẳng định request TRÒ CHƠI **không** gửi `kind` (gateway cũ không phải biết).
+  2. `parseLessonPayload('[]')` rơi vào nhánh "thiếu chặng" chứ không phải "sai hình dạng": nay từ chối
+     mảng ngay, để câu lỗi của gateway nói đúng chuyện.
+  3. `tests/unit/lesson-prompt.test.ts` trùng tên với `lesson-prompts.test.ts` có sẵn khi lọc theo tên —
+     không sai, nhưng phải chạy riêng để đọc đúng lỗi.
+  4. **Canary đầu tiên xanh oan:** tắt mapper rồi chỉ chạy `npm run build:tauri` — script này chép từ
+     `dist/src`, mà `dist/src` chỉ được `npm run build` sinh lại ⇒ binary vẫn chứa mã cũ. Canary đúng
+     phải `npm run build` **rồi** `build:tauri` **rồi** `cargo tauri build`; khi đó cổng đỏ đúng phép đo
+     ("0 chặng").
+- **Cổng `ui-lesson-games-check` 22 → 24/24:** thêm hai phép đo có thay `window.cloudGenerateLesson` (vì
+  đường thật cần đăng nhập + lượt + mạng): payload tốt ⇒ mục lục 2 chặng `['quiz','matching']`, **kho
+  vẫn 0**; payload lỗi (hết lượt) ⇒ toast nói rõ, **không tạo bài học nào**, nút trở lại bấm được. Canary
+  (mapper tắt) ⇒ **23/24**, đỏ đúng phép đo AI.
+- **Unit mới:** `tests/unit/lesson-prompt.test.ts` (7 nhóm: prompt có schema/số chặng/luật không bịa,
+  payload tốt, JSON hỏng, loại chặng hỏng, <2 chặng, tên + trần 6 chặng, kẹp thời lượng) và
+  `tests/unit/game-lesson-from-ai.test.ts` (6 nhóm: dựng hợp lệ qua `validateGameLesson`, đáp án theo
+  chữ, bỏ chặng hỏng, <2 chặng ⇒ null, đủ 5 loại trò, thời lượng). Bộ unit **122 → 124**.
+- **Kiểm lại:** `tsc` sạch · unit **124/124** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1285 hàm / 10339 chỗ gọi) · `check:embedded` **6 228,9 KiB** ·
+  `cargo test` **202/202** · `cargo tauri build` OK (installer 16 469 238 B) ·
+  `ui-lesson-games-check` **24/24** · `ui-answer-reveal-check` **13/13** · `ui-fill-blank-boxes-check`
+  **15/15** · `ui-dark-surface-check` **31/31**.
+- **Chưa kiểm:** một lần gọi model THẬT qua gateway đã triển khai (cần đăng nhập + lượt; cổng dùng
+  payload dựng sẵn). Chưa triển khai worker mới lên Cloudflare ở lượt này. Chưa ai soạn bài học bằng AI
+  trong tiết thật.
+- **Việc nên làm tiếp:** triển khai worker (`node scripts/deploy-worker.js`) rồi gọi thật một lần với
+  `kind: 'lesson'` để đo chất lượng câu hỏi; sau đó là trình soạn câu hỏi theo từng câu cho một chặng.
 
 ### 2026-11-30 — #385 "Bài học trò chơi": giáo án → nhiều chặng, mỗi chặng một trò có sẵn
 
@@ -89,6 +143,7 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   chặng trong UI (luật `validateGameLesson` + `convertStageGameType` đã có và đã kiểm); chưa có
   **phiên chơi được lưu** để "Tiếp tục" khôi phục đúng câu đang dở (hiện chặng chơi lại từ đầu); chưa
   đo LAN/trình chiếu của một chặng.
+
 ### 2026-11-26 — #384 ô chữ cho câu hỏi ĐIỀN TỪ (theo ảnh mẫu của chủ dự án)
 
 - **Yêu cầu:** chủ dự án đưa ảnh một trò chơi khác — đáp án vẽ thành **các ô vuông rời, mỗi ô một
@@ -175,53 +230,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Ảnh:** `tests/ui/shots/fill-blank-384-reveal.png` (mô hình thị giác xác nhận "không còn gì bị
   cắt/đè").
 - **Chưa đo:** bấm "Đáp án" bằng tay trước lớp thật; và trình chiếu ở 1920 / cửa sổ thấp.
-
-### 2026-11-26 — #383 giao diện tối: hết "chỗ trắng", bảng màu dịu lại, chữ đọc được
-
-- **Yêu cầu (nguyên văn):** "giao diện tối khá tệ, có nhiều chỗ bị trắng, và dùng màu không đẹp".
-- **Đo trước khi sửa (1366x768, quét cả 7 trang):** **63 phần tử nền sáng** — không rải rác, mà
-  thuộc đúng **bốn lớp component chưa bao giờ có bản tối**: `.btn-secondary` **16×** (nền #fff ⇒
-  nút trắng giữa nền tối), `.quick-action` **6×** (mỗi tấm 18 839px², cả cột "Dự án đang làm"
-  trắng), `.quick-icon`/`.quick-copy`, và `.d-badge-secondary` của daisyUI.
-- **Quét tiếp ra ba họ lớn hơn nữa:** `.wizard-item-*` ở bước 4 (**120 233px² mỗi thẻ**, năm
-  thẻ); `.field` ở bước "Cấu hình" (**7 ô nhập trắng** + nhãn `.field label` #3f4859 = **1,87:1**,
-  gần như không đọc được); trang Chỉnh sửa: `.editor-art-slots` **156 581px²** #fafbfe và ba ô chữ
-  câu hỏi ở **1,32:1** (mực #263047 trên nền trong suốt ⇒ nền tối). Thêm `.correct-select span`
-  ("Thời gian (giây)") 2,33:1 và `.tag` chip #f5f6fa.
-- **Bảng màu tối được làm dịu (đây là phần "màu không đẹp"):** nền `#0f1220 → #0d111c` (bớt tím,
-  phân tầng rõ hơn), `--panel #171b2e → #151a29`, `--line #2a3148 → #252d42`, mực `#e8eaf2 →
-  #e9edf8`, phụ chú `#a0a7bc → #a6b0c7` (chữ 11–12px ở theme tối là chỗ đọc mệt nhất), bốn tầng
-  `--surface-*` theo cùng thang.
-- **Một bug dữ liệu lộ ra trong ảnh:** thẻ trò chơi in ra chip đúng chữ **"null"** (một bản ghi cũ
-  lưu chuỗi `"null"` vào `subject`, và `value || fallback` không bắt được chuỗi khác rỗng). Thêm
-  `realText()` trong `shared.ts`: bốn chữ của sự thiếu (`null`/`undefined`/`none`/`n/a`) coi là
-  rỗng; áp cho môn học, lớp, bài học.
-- **Hai lần tự bắt lỗi của chính mình:**
-  1. `[data-theme="dark"] .field select { border-color: var(--line) }` (specificity 0,2,1) **thắng**
-     `dark:border-[#334155]` của markup ⇒ `ui-dark-theme-check` đỏ ngay (`#localModelSelect` đổi
-     viền). Đã bỏ `border-color` khỏi rule đó — đúng cái bẫy đã ghi sẵn trong `shell.css`.
-  2. Bảng dịch màu cũ **ghim** `--muted` về bảng sáng trong `.quick-action` để giữ nó là "hòn đảo
-     sáng" (#181). Khi tấm đó thành tối, chữ 12px ra `#5f6a7d` trên `#151a29` = **2,9:1**. Đã đảo
-     quyết định đó, kèm lý do và số đo.
-- **Cổng mới `tests/ui/ui-dark-surface-check.js` — 29/29 (sau đó 25/25 ở lần chạy thứ hai):** bật
-  theme tối rồi đi qua **13 bề mặt thật** (7 trang + 5 bước wizard + trình soạn + modal tài khoản +
-  hộp thoại `askText` của #381), đòi **0** phần tử nền sáng (luminance > 0,35, ≥ 800px²) và **0**
-  chữ dưới **4,5:1**. Nền được **tính alpha** trộn từ `<body>` xuống — đọc thẳng `backgroundColor`
-  từng báo nhầm 31 chỗ ở "Dự án của tôi" chỉ vì chip `rgba(255,255,255,.06)`. Cổng **từ chối chạy**
-  nếu không bật được theme tối, và kiểm lại theme sau mỗi bề mặt.
-- **Unit mới `tests/unit/real-text.test.ts`:** 4 chữ của sự thiếu + 5 giá trị thật (kể cả `0`) + ba
-  chỗ dùng trong thẻ. (Nó bắt luôn lỗi **trong lời chú thích** của tôi — cùng cái bẫy #381.)
-- **Sửa thêm một cổng phụ thuộc dữ liệu:** `ui-lesson-page-check` đỏ 2/21 khi kho giáo án **trống**
-  (nó cần danh sách dài để đo cuộn) ⇒ nay cổng **tự tạo 14 tài liệu tổng hợp** và tự dọn; 23/23,
-  chạy hai lần liên tiếp đều xanh, và `leftovers === 0`.
-- **Kết quả đo:** `tsc` sạch · unit **120/120** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 undefined (**1 207** hàm, **9 739** call site) · `check:embedded`
-  **6 217,2 KiB** · `cargo tauri build` OK · `ui-dark-surface-check` **29/29** ·
-  `ui-dark-theme-check` **toàn bộ qua** · `ui-account-check` **23/23** · `ui-lesson-page-check`
-  **23/23** · `ui-motion-check` **19/19**.
-- **Ảnh:** `tests/ui/shots/dark/*-after.png` (13 bề mặt) + `report.json`; theme **sáng** cũng chụp
-  lại hai bề mặt để chắc không bị lật nhầm (`library-light-after.png`,
-  `wizard-configure-light-after.png`).
-- **Chưa đo:** theme tối của **sân chơi** (`.modal[data-player-theme]` — nó có bảng màu theo "thế
-  giới" riêng, không thuộc theme app) và của bảng LAN/trình chiếu; chưa thử `prefers-color-scheme`
-  của Windows ở chế độ "Theo hệ thống".

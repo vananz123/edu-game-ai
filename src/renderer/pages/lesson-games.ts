@@ -70,8 +70,9 @@ function renderLessonGames() {
       </div>
       <textarea id="lessonGamePasteText" rows="6" placeholder="Dán nội dung bài học (mỗi đoạn một dòng hoặc theo tiêu đề mục)…"></textarea>
       <button class="btn btn-secondary btn-small" id="lessonGameFromTextBtn">Tạo bài học từ nội dung dán</button>
+      <button class="btn btn-primary btn-small" id="lessonGameFromAiBtn" title="Cần đăng nhập: AI soạn câu hỏi, app dựng trò chơi">✨ Tạo bằng AI</button>
     </details>
-    <p class="field-hint">Câu hỏi được bóc từ chính câu văn của giáo án — không thêm kiến thức ngoài tài liệu. Giáo viên sửa lại từng chặng sau khi tạo.</p>
+    <p class="field-hint">Cách dán và cách chọn giáo án chạy <strong>offline</strong>: câu hỏi được bóc từ chính câu văn của giáo án. “Tạo bằng AI” cần đăng nhập và dùng lượt tạo của kỳ; AI chỉ soạn câu hỏi, app dựng trò chơi, và giáo viên vẫn kiểm lại từng chặng trước khi lưu.</p>
   </div>`;
   let listHtml = '';
   if (loading) listHtml = '<div class="lib-empty">Đang tải danh sách bài học…</div>';
@@ -159,6 +160,22 @@ function wireLessonGames() {
         toast('Không tạo được bài học: ' + (error && error.message ? error.message : error));
         planButton.disabled = false;
         planButton.textContent = 'Tạo từ giáo án này';
+      }
+    });
+  const aiButton = $('#lessonGameFromAiBtn');
+  if (aiButton)
+    aiButton.addEventListener('click', async () => {
+      const title = ($('#lessonGamePasteTitle') || {}).value || '';
+      const text = ($('#lessonGamePasteText') || {}).value || '';
+      aiButton.disabled = true;
+      const label = aiButton.textContent;
+      aiButton.textContent = 'AI đang soạn…';
+      try {
+        await lessonGameCreateFromAi({ text, sourceName: title, stageCount: 4 });
+      } catch (error) {
+        toast('Không tạo được bằng AI: ' + (error && error.message ? error.message : error), 6000);
+        aiButton.disabled = false;
+        aiButton.textContent = label;
       }
     });
   const textButton = $('#lessonGameFromTextBtn');

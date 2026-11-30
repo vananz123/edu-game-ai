@@ -439,3 +439,47 @@ async function lessonGameSaveEdit() {
     return false;
   }
 }
+
+// --- #385d: tạo bài học bằng AI (cần đăng nhập) ------------------------------------------------
+//
+// AI chỉ trả CÂU HỎI; `gameLessonFromAi` dựng trò chơi theo đúng 5 schema đang có rồi tự kiểm bằng
+// `validateGameLesson`. Giáo viên luôn là người duyệt cuối: kết quả mở ra ở MỤC LỤC, chưa lưu gì;
+// muốn giữ thì bấm "Lưu bài học" trong trình soạn.
+//
+// Hỏng ở bất kỳ bước nào (chưa đăng nhập, hết lượt, AI trả rác) ⇒ KHÔNG ghi gì, và câu báo nói rõ
+// nên dùng cách nào tiếp: vẫn còn bộ thiết kế offline ngay trên trang.
+
+async function lessonGameCreateFromAi(input) {
+  const request = input || {};
+  const text = String(request.text || '').trim();
+  if (text.length < 40) throw new Error('Cần ít nhất 40 ký tự nội dung để AI soạn bài học.');
+  const result = await cloudGenerateLesson({
+    text,
+    sourceName: String(request.sourceName || ''),
+    subject: String(request.subject || ''),
+    grade: String(request.grade || ''),
+    stageCount: Math.max(2, Math.min(6, Number(request.stageCount) || 4)),
+    questionCount: 8,
+    template: 'quiz'
+  });
+  if (!result || result.ok === false) {
+    const message = result && result.message ? result.message : 'Không gọi được Cloud AI.';
+    throw new Error(message + ' (Có thể dùng “Tạo từ nội dung dán” — cách này chạy offline.)');
+  }
+  const built = gameLessonFromAi(result.lesson, {
+    sourceLessonId: request.sourceLessonId || null,
+    sourceName: request.sourceName || '',
+    now: new Date().toISOString()
+  });
+  if (!built.lesson || (built.problems && built.problems.length)) {
+    const problems = built.problems && built.problems.length ? built.problems.join(' ') : 'AI trả về bài học không dùng được.';
+    throw new Error(problems + ' Hãy thử lại hoặc dùng cách tạo offline.');
+  }
+  lessonGamesState.open = { lesson: built.lesson, progress: null };
+  lessonGamesState.editing = null;
+  lessonGamesState.editProblems = [];
+  state.pageParent = 'lesson-games';
+  navigate('lesson-game');
+  toast('AI đã soạn ' + built.lesson.stages.length + ' chặng. Kiểm tra rồi bấm “Sửa bài học” để lưu.');
+  return built.lesson;
+}

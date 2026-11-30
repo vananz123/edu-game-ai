@@ -1,0 +1,20 @@
+#386 Tạo bài học bằng AI: model soạn câu hỏi, app dựng trò chơi
+
+- server/lesson-prompt.ts (mới): một câu prompt + bộ đọc dùng chung cho CẢ hai gateway
+  (Express và Cloudflare Workers). Chặng sai loại trò / câu hỏi thiếu phương án bị LOẠI
+  (không sửa hộ); dưới 2 chặng dùng được thì cả bài học hỏng.
+- server/index.ts, worker/index.ts: nhánh kind='lesson' + stageCount 2..6, trả {lesson}
+  hoặc refund + 502 kèm câu tiếng Việt.
+- src-tauri/src/cloud.rs: mang kind/stageCount (chỉ gửi khi là bài học, kẹp 2-6); test mới
+  khẳng định request một trò KHÔNG đổi thân.
+- src/game-engine/game-lesson-from-ai.ts (mới): payload AI (câu hỏi) → đúng 5 schema trò
+  đang có, tự kiểm bằng validateGameLesson; đáp án đúng ánh xạ theo CHỮ.
+- renderer: cloudGenerateLesson() + nút "✨ Tạo bằng AI" → mở MỤC LỤC chưa lưu; hỏng thì
+  không ghi gì và chỉ sang cách offline.
+- cổng ui-lesson-games-check 22 → 24/24 (hai phép đo có thay hàm gọi gateway): payload tốt
+  ⇒ 2 chặng ['quiz','matching'] và kho vẫn 0; payload lỗi ⇒ toast, không tạo gì, nút bấm
+  lại được. Canary tắt mapper ⇒ 23/24.
+- unit 122 → 124 (lesson-prompt 7 nhóm, game-lesson-from-ai 6 nhóm); cargo test 202/202
+  (thêm bảng game_lessons/game_lesson_progress vào test schema).
+- docs: STATUS (#386 mới nhất, #383 → docs/handoff/status/2026-11-26.md), DECISIONS #386,
+  ROADMAP.

@@ -36,6 +36,12 @@ pub struct CloudRequest {
     /// cùng thân request, nên lần thử lại vẫn là cùng một lần bấm với gateway.
     #[serde(default)]
     pub idempotency_key: Option<String>,
+    /// #385d: `game` (mặc định) hoặc `lesson` — một BÀI HỌC nhiều chặng thay vì một trò.
+    #[serde(default)]
+    pub kind: String,
+    /// Số chặng mong muốn khi `kind = lesson` (2–6).
+    #[serde(default)]
+    pub stage_count: u32,
 }
 
 fn default_question_count() -> u32 {
@@ -122,6 +128,14 @@ pub fn request_body(request: &CloudRequest) -> serde_json::Value {
         "grade": request.grade,
         "subject": request.subject,
     });
+    // #385d: chỉ gửi `kind`/`stageCount` khi là bài học — request một trò giữ đúng thân cũ, để
+    // gateway cũ và test hợp đồng không phải biết tới trường mới.
+    if request.kind == "lesson" {
+        body["kind"] = serde_json::Value::String("lesson".to_string());
+        if request.stage_count >= 2 {
+            body["stageCount"] = serde_json::Value::from(request.stage_count.min(6));
+        }
+    }
     // Chỉ gửi khi có: một trường rỗng sẽ bị gateway coi là "có khoá nhưng sai dạng".
     if let Some(key) = request.idempotency_key.as_deref().map(str::trim).filter(|k| !k.is_empty()) {
         body["idempotencyKey"] = serde_json::Value::String(key.to_string());
@@ -394,7 +408,28 @@ mod tests {
             grade: "3".to_string(),
             subject: "Toán".to_string(),
             idempotency_key: None,
+            kind: String::new(),
+            stage_count: 0,
         }
+    }
+
+    /// #385d: một request BÀI HỌC phải mang `kind`+`stageCount`; một request trò chơi phải KHÔNG mang,
+    /// để gateway cũ và hợp đồng cũ không phải biết tới trường mới.
+    #[test]
+    fn a_lesson_request_carries_its_kind_and_stage_count_only_when_asked() {
+        let mut game = request("Nội dung bài học đủ dài để qua bước kiểm.");
+        assert!(request_body(&game).get("kind").is_none(), "trò chơi không gửi kind");
+        game.kind = "lesson".to_string();
+        game.stage_count = 4;
+        let body = request_body(&game);
+        assert_eq!(body.get("kind").and_then(|v| v.as_str()), Some("lesson"));
+        assert_eq!(body.get("stageCount").and_then(|v| v.as_u64()), Some(4));
+        game.stage_count = 99;
+        assert_eq!(
+            request_body(&game).get("stageCount").and_then(|v| v.as_u64()),
+            Some(6),
+            "số chặng bị kẹp trong 2–6"
+        );
     }
 
     #[test]
