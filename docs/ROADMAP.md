@@ -901,4 +901,7 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
-  làm: AI sinh cấu trúc qua model, phiên chơi lưu để "Tiếp tục" đúng câu đang dở.
+- [x] **#385c — "Tiếp tục" đúng chỗ**: đóng giữa chừng lưu ảnh chụp `{gameIndex, answers}` trong TIẾN
+  TRÌNH (không phải nội dung), "Tiếp tục" đặt lại đúng câu + sổ đáp án (chỉ quiz/tình huống; ba trò
+  còn lại chơi lại từ đầu, có ghi lý do). Cổng `ui-lesson-games-check` **22/22**. Còn lại: AI sinh cấu
+  trúc qua model.

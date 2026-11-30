@@ -189,6 +189,23 @@ async function lessonGameStartStage(stageId) {
   await lessonGamePinProgress(open.lesson.id, progress);
   lessonGamesState.running = { lessonId: open.lesson.id, stageId: stage.id, gameId: String(stage.game && stage.game.id || ''), title: stage.title };
   const started = playGame(stage.game, { fullscreen: false });
+  if (started) {
+    /* #385c — "Tiếp tục": quay lại đúng câu đã dừng với đúng sổ điểm đã có. `playGame` luôn mở từ
+       câu 1, nên chỗ này là nơi duy nhất đặt lại vị trí; điểm trên bảng được vẽ lại từ chính
+       `state.gameAnswers` ⇒ không có đường tính điểm thứ hai. */
+    const resume = open.progress && open.progress.stages && open.progress.stages[stageId]
+      ? open.progress.stages[stageId].resume
+      : null;
+    const template = String((stage.game && stage.game.template) || '');
+    if (resume && Array.isArray(resume.answers) && resume.answers.length &&
+      (template === 'quiz' || template === 'scenario')) {
+      state.gameAnswers = JSON.parse(JSON.stringify(resume.answers));
+      state.gameIndex = Math.min(Math.max(0, Number(resume.gameIndex) || 0), (stage.game.questions || []).length - 1);
+      renderQuestion();
+      syncScoreChip();
+      toast('Tiếp tục chặng ở câu ' + (state.gameIndex + 1) + '.');
+    }
+  }
   if (!started) {
     lessonGamesState.running = null;
     toast('Chặng này chưa chạy được: nội dung trò chơi chưa hợp lệ. Hãy mở trình soạn để sửa.');
@@ -233,7 +250,23 @@ function lessonStageInterrupted() {
   const stageProgress = open.progress && open.progress.stages ? open.progress.stages[running.stageId] : null;
   if (!stageProgress || stageProgress.status === 'completed') return;
   const now = new Date().toISOString();
-  const progress = recordStageProgress(open.progress, open.lesson.id, running.stageId, { kind: 'interrupted' }, now);
+  let progress = recordStageProgress(open.progress, open.lesson.id, running.stageId, { kind: 'interrupted' }, now);
+  /* #385c: chụp lại chỗ đang chơi để "Tiếp tục" mở đúng câu ấy. Chỉ trò dạng danh sách câu hỏi
+     (quiz/tình huống) mới khôi phục được vị trí; với ghép cặp/kho báu/đường đua thì chặng chơi lại
+     từ đầu — một ảnh chụp nửa vời của ba trò đó sẽ làm giáo viên tưởng đã quay lại đúng chỗ. */
+  const template = String((state.currentGame && state.currentGame.template) || '');
+  if ((template === 'quiz' || template === 'scenario') && Array.isArray(state.gameAnswers)) {
+    const snapshot = {
+      gameIndex: Math.max(0, Number(state.gameIndex) || 0),
+      answers: JSON.parse(JSON.stringify(state.gameAnswers)),
+      updatedAt: now
+    };
+    const stageEntry = Object.assign({}, progress.stages[running.stageId], { resume: snapshot, updatedAt: now });
+    progress = Object.assign({}, progress, {
+      stages: Object.assign({}, progress.stages, { [running.stageId]: stageEntry }),
+      updatedAt: now
+    });
+  }
   void lessonGamePinProgress(open.lesson.id, progress);
   // Mục lục đang mở phải nói đúng NGAY: đóng sân chơi không kéo theo một lần vẽ nào khác.
   if (state.page === 'lesson-game') render();

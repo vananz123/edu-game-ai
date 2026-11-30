@@ -6297,3 +6297,18 @@ nói rõ thiếu gì. Đây là hành vi đúng: im lặng tạo nội dung gi�
 **Một bài học đã lưu thì danh sách phải đọc lại từ đĩa ngay**, không "đánh dấu để lúc sau đọc": một
 lượt đọc cũ đang chạy có thể kết thúc sau khi lưu và ghi đè bằng kết quả rỗng, rồi cờ `loaded` khoá
 luôn kết quả sai đó (cổng bắt được: kho có bài mà danh sách hiện 0 thẻ).
+
+### #385c — "Tiếp tục" khôi phục VỊ TRÍ, không khôi phục máy trạng thái của trò
+
+**Quyết định:** chỗ đang chơi được chụp lại là `{gameIndex, answers}` trong **tiến trình** của chặng
+(bảng `game_lesson_progress`), và khi tiếp tục thì `playGame()` vẫn chạy như mọi lần — sau đó bài học
+đặt lại `state.gameAnswers`/`state.gameIndex` rồi vẽ lại câu. Không có nhánh chơi thứ hai, không có
+"trạng thái trò chơi được serialize".
+
+**Chỉ ba (hai) trò dạng danh sách câu hỏi mới khôi phục được vị trí.** Ghép cặp / kho báu / đường đua
+giữ trạng thái trong chính bảng/cặp đã kéo và tiến trình lượt đội; một ảnh chụp nửa vời của chúng sẽ
+khiến giáo viên tưởng phải quay lại đúng chỗ nhưng thực tế là một ván mới. Thà **chơi lại từ đầu và
+nói rõ** hơn là giả vờ khôi phục.
+
+**Điểm không bao giờ được lưu riêng.** Điểm trên bảng được vẽ lại từ `state.gameAnswers` (chính là
+`commitAnswerRecord` đã ghi), nên một ảnh chụp hỏng chỉ có thể làm sai VỊ TRÍ, không thể bịa ra điểm.

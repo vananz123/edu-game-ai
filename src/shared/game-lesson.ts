@@ -71,6 +71,15 @@ export interface LessonStageProgress {
   /** Điểm của lượt gần nhất, nếu trò có bảng điểm. */
   lastPoints?: number;
   lastMaxPoints?: number;
+  /**
+   * #385c — ảnh chụp chỗ đang chơi để nút "Tiếp tục" quay lại ĐÚNG câu đã dừng, không chơi lại từ
+   * đầu. Đây là TIẾN TRÌNH (ghi ở bảng tiến trình), tuyệt đối không phải nội dung bài học.
+   */
+  resume?: {
+    gameIndex: number;
+    answers: unknown[];
+    updatedAt: string;
+  };
   updatedAt: string;
 }
 

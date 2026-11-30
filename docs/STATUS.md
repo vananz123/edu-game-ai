@@ -77,6 +77,13 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   thấy nút nằm dưới đáy khung.
 - **Cổng `ui-lesson-games-check` lên 20/20** (thêm 6 phép đo của trình soạn, gồm cả nhánh **bị chặn
   khi lưu** và "Huỷ không lưu"). Ảnh: `tests/ui/shots/lesson-games-editor-385.png`.
+- **#385c — "Tiếp tục" quay lại ĐÚNG câu đã dừng.** Khi đóng sân chơi giữa chừng, tiến trình lưu thêm
+  một ảnh chụp `resume: {gameIndex, answers}` (nằm trong **tiến trình**, không phải nội dung bài học);
+  bấm "Tiếp tục" thì `lessonGameStartStage` đặt lại `state.gameAnswers` + `state.gameIndex` rồi vẽ lại
+  câu, và bảng điểm được vẽ lại từ chính số đáp án đó — không có đường tính điểm thứ hai. Chỉ áp cho
+  trò dạng danh sách câu hỏi (`quiz`/`scenario`); ghép cặp/kho báu/đường đua chơi lại từ đầu vì một
+  ảnh chụp nửa vời của ba trò đó sẽ khiến giáo viên tưởng đã quay lại đúng chỗ. Cổng lên **22/22**
+  (2 phép đo mới: ảnh chụp khớp câu + số đáp án; sau khi "Tiếp tục" vẫn đúng câu và đúng sổ).
 - **Chưa làm (và nói rõ):** **AI sinh cấu trúc bài học** — bộ thiết kế hiện chạy offline và bóc câu từ
   tài liệu, chưa gọi model; chưa có **trình soạn bài học** để sửa tên/mục tiêu/đổi loại trò/thêm-xoá-sắp
   chặng trong UI (luật `validateGameLesson` + `convertStageGameType` đã có và đã kiểm); chưa có

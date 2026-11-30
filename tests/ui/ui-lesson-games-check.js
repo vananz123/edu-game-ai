@@ -145,6 +145,51 @@ const CREATE = String.raw`(async () => {
     /Đã gián đoạn/u.test(String(interrupted.status)) && /Tiếp tục/u.test(String(interrupted.action)),
     interrupted.status + ' / ' + interrupted.action);
 
+  /* 4b. #385c — "Tiếp tục" phải quay lại ĐÚNG câu đã dừng, không chơi lại từ đầu. Chặng cuối vừa bị
+     đóng ở bước trên là một trò dạng danh sách câu hỏi (quiz/kho báu/đường đua) — dùng chặng 1 (quiz)
+     cho chắc: trả lời 2 câu, đóng, rồi bấm "Tiếp tục" và đọc số câu trên màn chơi. */
+  const resume = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const rows = [...document.querySelectorAll('[data-lesson-stage-row]')];
+    const quizRow = rows.find((row) => /Đấu trường/u.test(row.textContent));
+    if (!quizRow) return { error: 'không thấy chặng quiz' };
+    const stageId = quizRow.dataset.lessonStageRow;
+    document.querySelector('[data-lesson-stage="' + stageId + '"]').click();
+    await sleep(1500);
+    const answered = [];
+    for (let i = 0; i < 2; i += 1) {
+      const question = state.currentGame.questions[state.gameIndex];
+      if (!question) break;
+      const button = document.querySelector('[data-answer="' + question.correctOptionId + '"]');
+      if (!button) break;
+      button.click();
+      await sleep(420);
+      answered.push(question.id);
+      const next = document.querySelector('#nextQuestionBtn');
+      if (next && !next.classList.contains('hidden')) { next.click(); await sleep(420); }
+    }
+    const beforeClose = { index: state.gameIndex, answers: state.gameAnswers.length, points: state.gameAnswers.reduce((sum, a) => sum + (a.points || 0), 0) };
+    document.querySelector('[data-play-close]').click();
+    await sleep(900);
+    const stored = lessonGamesState.open.progress.stages[stageId];
+    const reopened = document.querySelector('[data-lesson-stage="' + stageId + '"]');
+    reopened.click();
+    await sleep(1500);
+    const after = { index: state.gameIndex, answers: state.gameAnswers.length,
+      counter: (document.querySelector('.stage-chip') || {}).textContent || '' };
+    document.querySelector('[data-play-close]').click();
+    await sleep(700);
+    return { stageId, answered, beforeClose, stored: stored ? stored.resume : null, after };
+  })()`);
+  check('đóng giữa chừng ⇒ tiến trình lưu ảnh chụp chỗ đang chơi (câu + sổ đáp án)',
+    Boolean(resume.stored) && resume.stored.gameIndex === resume.beforeClose.index &&
+      resume.stored.answers.length === resume.beforeClose.answers,
+    resume.stored ? 'câu ' + (resume.stored.gameIndex + 1) + ' · ' + resume.stored.answers.length + ' đáp án' : JSON.stringify(resume));
+  check('bấm "Tiếp tục" ⇒ mở ĐÚNG câu đã dừng, sổ đáp án còn nguyên (không chơi lại từ đầu)',
+    resume.after.index === resume.beforeClose.index && resume.after.answers === resume.beforeClose.answers,
+    'trước: câu ' + (resume.beforeClose.index + 1) + '/' + resume.beforeClose.answers + ' đáp án · sau: câu ' +
+      (resume.after.index + 1) + '/' + resume.after.answers + ' đáp án · chip "' + String(resume.after.counter).replace(/\s+/gu, ' ').trim() + '"');
+
   // 5. Chơi XONG một chặng: trả lời hết câu hỏi của chặng đầu (trò quiz).
   const finish = await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
