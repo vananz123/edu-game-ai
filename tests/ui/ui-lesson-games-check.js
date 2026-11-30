@@ -101,6 +101,43 @@ const CREATE = String.raw`(async () => {
     listPage.page === 'lesson-games' && listPage.hasCreate === true && /Chưa có bài học trò chơi/u.test(listPage.empty),
     listPage.heading + ' · trống: ' + listPage.empty.slice(0, 40));
 
+  /* 1a. #385d — nút AI phải THẤY ĐƯỢC ngay ở trạng thái mặc định của trang.
+     Lần đầu nút này nằm trong <details> đang đóng ("Hoặc dán thẳng nội dung bài học"), nên mọi phép
+     đo bằng DOM vẫn xanh trong khi giáo viên không có đường nào tìm ra nó. Đo bằng HÌNH: có hộp, nằm
+     trong khung nhìn, và không bị tổ tiên nào ẩn.
+     Cùng lý do, nút phải nói rõ nó làm gì: chữ có "AI", không phải một biểu tượng trơ. */
+  const aiVisible = await c.evaluate(String.raw`(() => {
+    const button = document.querySelector('#lessonGameFromAiBtn');
+    if (!button) return { found: false };
+    const rect = button.getBoundingClientRect();
+    const hiddenAncestor = (() => {
+      let node = button;
+      while (node && node !== document.body) {
+        const style = getComputedStyle(node);
+        if (node.tagName === 'DETAILS' && !node.open) return 'details đóng';
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return node.tagName.toLowerCase();
+        node = node.parentElement;
+      }
+      return '';
+    })();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return {
+      found: true,
+      text: button.textContent.trim(),
+      w: Math.round(rect.width),
+      h: Math.round(rect.height),
+      inView: rect.top >= 0 && rect.bottom <= window.innerHeight && rect.left >= 0,
+      hiddenAncestor,
+      onTop: Boolean(hit && (hit === button || button.contains(hit))),
+      page: state.page
+    };
+  })()`);
+  check('nút "✨ Tạo bằng AI" thấy được ngay khi mở trang (không phải mở khối dán) và bấm trúng được',
+    aiVisible.found && aiVisible.page === 'lesson-games' && /AI/u.test(aiVisible.text) &&
+      aiVisible.w >= 80 && aiVisible.h >= 24 && aiVisible.inView && !aiVisible.hiddenAncestor && aiVisible.onTop,
+    (aiVisible.text || 'không có nút') + ' · ' + aiVisible.w + '×' + aiVisible.h + 'px · trong khung=' + aiVisible.inView +
+      ' · ẩn bởi=' + (aiVisible.hiddenAncestor || 'không') + ' · bấm trúng=' + aiVisible.onTop);
+
   /* 1b. #385d — "Tạo bằng AI". Gateway thật cần đăng nhập + lượt + mạng, nên cổng THAY hàm gọi
      (`cloudGenerateLesson`) bằng payload dựng sẵn: nó đo phần của app — dựng trò chơi từ câu hỏi AI,
      tự kiểm, mở mục lục chưa lưu, và KHÔNG ghi gì khi AI/gateway hỏng. */
@@ -129,11 +166,14 @@ const CREATE = String.raw`(async () => {
     await sleep(900);
     document.querySelector('#lessonGamePasteTitle').value = 'Bài học từ AI';
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
-    document.querySelector('#lessonGameFromAiBtn').click();
+    const aiButtonEl = document.querySelector('#lessonGameFromAiBtn');
+    const insideDetails = Boolean(aiButtonEl.closest('details'));
+    aiButtonEl.click();
     await sleep(1800);
     const before = await desktop.call('listGameLessons');
     return {
       page: state.page,
+      insideDetails,
       stages: document.querySelectorAll('[data-lesson-stage-row]').length,
       templates: lessonGamesState.open ? lessonGamesState.open.lesson.stages.map((stage) => stage.game.template) : [],
       saved: (before || []).filter((x) => /Bài học từ AI/u.test(String(x.title || ''))).length,
@@ -141,7 +181,7 @@ const CREATE = String.raw`(async () => {
     };
   })()`);
   check('"Tạo bằng AI" ⇒ dựng trò chơi từ câu hỏi của AI và mở mục lục (CHƯA lưu vào kho)',
-    aiOk.page === 'lesson-game' && aiOk.stages === 2 && aiOk.saved === 0 &&
+    aiOk.page === 'lesson-game' && aiOk.insideDetails === false && aiOk.stages === 2 && aiOk.saved === 0 &&
       JSON.stringify(aiOk.templates) === JSON.stringify(['quiz', 'matching']),
     aiOk.stages + ' chặng · ' + JSON.stringify(aiOk.templates) + ' · đã lưu=' + aiOk.saved + ' · "' + aiOk.title + '"');
 

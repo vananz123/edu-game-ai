@@ -6344,5 +6344,10 @@ trả lời sai hình dạng sẽ trở thành dữ liệu, và lỗi sẽ hiệ
 7. **Đo bằng payload dựng sẵn ở cổng.** Đường thật cần đăng nhập + lượt + mạng, nên cổng thay
    `cloudGenerateLesson` bằng hai payload (tốt/hết lượt) và đo phần của app: dựng trò, tự kiểm, mở mục
    lục **chưa lưu**, không ghi gì khi hỏng, nút trở lại bấm được.
-8. **Canary phải dựng lại từ `npm run build`.** `npm run build:tauri` chỉ chép `dist/src` đã có; sửa
+8. **Một nút bấm được KHÔNG có nghĩa là một nút THẤY được.** Lần đầu nút AI nằm trong `<details>` đang
+   đóng, và cổng vẫn xanh vì nó gán giá trị vào ô ẩn rồi `.click()` bằng DOM. Từ nay phép đo "tính năng
+   có lối vào" phải đo **hình**: hộp ≥ ngưỡng, nằm trong khung nhìn, không tổ tiên nào ẩn, và
+   `elementFromPoint` trả về chính nó (không bị phần tử khác phủ). Đo bằng DOM chỉ chứng minh mã chạy,
+   không chứng minh người dùng với tới.
+9. **Canary phải dựng lại từ `npm run build`.** `npm run build:tauri` chỉ chép `dist/src` đã có; sửa
    mã rồi chỉ chạy `build:tauri` là đo nhầm binary cũ — lần canary đầu vì thế xanh oan.

@@ -42,7 +42,15 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
      `dist/src`, mà `dist/src` chỉ được `npm run build` sinh lại ⇒ binary vẫn chứa mã cũ. Canary đúng
      phải `npm run build` **rồi** `build:tauri` **rồi** `cargo tauri build`; khi đó cổng đỏ đúng phép đo
      ("0 chặng").
-- **Cổng `ui-lesson-games-check` 22 → 24/24:** thêm hai phép đo có thay `window.cloudGenerateLesson` (vì
+- **Lỗi thứ năm, do ẢNH CHỤP bắt (cổng đã xanh oan):** nút "✨ Tạo bằng AI" được đặt trong
+  `<details>` **đang đóng** ("Hoặc dán thẳng nội dung bài học") ⇒ giáo viên không có đường nào tìm ra
+  tính năng, trong khi cổng vẫn 24/24 vì nó **gán giá trị vào `<textarea>` ẩn rồi bấm nút bằng DOM**.
+  Nay nút nằm ở hàng LUÔN THẤY cạnh "Tạo từ giáo án này", và nguồn chữ là: phần dán nếu đã có chữ, không
+  thì **giáo án đang chọn** (`getLessonDocument`); không có nguồn nào thì nói thẳng cần gì và KHÔNG gọi
+  máy chủ. Cổng thêm phép đo **bằng hình** (hộp ≥80×24, trong khung nhìn, không tổ tiên nào ẩn, bấm
+  trúng `elementFromPoint`), và phép đo này **đã chứng minh biết đỏ**: bọc lại nút trong `<details>` đóng
+  ⇒ `hiddenAncestor="details đóng"`, `onTop=false` ⇒ đỏ.
+- **Cổng `ui-lesson-games-check` 22 → 25/25:** thêm hai phép đo có thay `window.cloudGenerateLesson` (vì
   đường thật cần đăng nhập + lượt + mạng): payload tốt ⇒ mục lục 2 chặng `['quiz','matching']`, **kho
   vẫn 0**; payload lỗi (hết lượt) ⇒ toast nói rõ, **không tạo bài học nào**, nút trở lại bấm được. Canary
   (mapper tắt) ⇒ **23/24**, đỏ đúng phép đo AI.
@@ -55,11 +63,13 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   `cargo test` **202/202** · `cargo tauri build` OK (installer 16 469 238 B) ·
   `ui-lesson-games-check` **24/24** · `ui-answer-reveal-check` **13/13** · `ui-fill-blank-boxes-check`
   **15/15** · `ui-dark-surface-check` **31/31**.
-- **Chưa kiểm:** một lần gọi model THẬT qua gateway đã triển khai (cần đăng nhập + lượt; cổng dùng
-  payload dựng sẵn). Chưa triển khai worker mới lên Cloudflare ở lượt này. Chưa ai soạn bài học bằng AI
-  trong tiết thật.
-- **Việc nên làm tiếp:** triển khai worker (`node scripts/deploy-worker.js`) rồi gọi thật một lần với
-  `kind: 'lesson'` để đo chất lượng câu hỏi; sau đó là trình soạn câu hỏi theo từng câu cho một chặng.
+- **Đã triển khai:** `node scripts/deploy-worker.js` (upload 200, 816 589 B, hai secret 200) ·
+  `smoke-gateway --expect-version 0.5.7` **4/4** · `POST /v1/generate` với `kind: "lesson"` không token
+  ⇒ **401** (không có đường nào sinh bài học mà không đăng nhập).
+- **Chưa kiểm:** một lần gọi model THẬT có token (cần tài khoản + lượt; cổng dùng payload dựng sẵn) —
+  chưa ai soạn bài học bằng AI trong tiết thật, nên chất lượng câu hỏi của model chưa được đo.
+- **Việc nên làm tiếp:** gọi thật một lần với `kind: 'lesson'` để đọc chất lượng câu hỏi; sau đó là
+  trình soạn câu hỏi theo từng câu cho một chặng.
 
 ### 2026-11-30 — #385 "Bài học trò chơi": giáo án → nhiều chặng, mỗi chặng một trò có sẵn
 

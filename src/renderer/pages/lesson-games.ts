@@ -62,6 +62,7 @@ function renderLessonGames() {
         <select id="lessonGamePlanSelect">${plans.length ? options : '<option value="">Chưa có giáo án nào</option>'}</select>
       </label>
       <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn"${plans.length ? '' : ' disabled'}>Tạo từ giáo án này</button>
+      <button class="btn btn-secondary btn-small" id="lessonGameFromAiBtn" title="AI soạn câu hỏi, app dựng trò chơi; cần đăng nhập và dùng lượt tạo của kỳ">✨ Tạo bằng AI</button>
     </div>
     <details class="lesson-game-create-paste">
       <summary>Hoặc dán thẳng nội dung bài học</summary>
@@ -70,9 +71,8 @@ function renderLessonGames() {
       </div>
       <textarea id="lessonGamePasteText" rows="6" placeholder="Dán nội dung bài học (mỗi đoạn một dòng hoặc theo tiêu đề mục)…"></textarea>
       <button class="btn btn-secondary btn-small" id="lessonGameFromTextBtn">Tạo bài học từ nội dung dán</button>
-      <button class="btn btn-primary btn-small" id="lessonGameFromAiBtn" title="Cần đăng nhập: AI soạn câu hỏi, app dựng trò chơi">✨ Tạo bằng AI</button>
     </details>
-    <p class="field-hint">Cách dán và cách chọn giáo án chạy <strong>offline</strong>: câu hỏi được bóc từ chính câu văn của giáo án. “Tạo bằng AI” cần đăng nhập và dùng lượt tạo của kỳ; AI chỉ soạn câu hỏi, app dựng trò chơi, và giáo viên vẫn kiểm lại từng chặng trước khi lưu.</p>
+    <p class="field-hint">“Tạo từ giáo án này” và “Tạo bài học từ nội dung dán” chạy <strong>offline</strong>: câu hỏi được bóc từ chính câu văn của giáo án. “✨ Tạo bằng AI” soạn câu hỏi từ nội dung đang chọn (giáo án đã lưu, hoặc phần dán nếu có) — cần đăng nhập và dùng lượt tạo của kỳ; app dựng trò chơi từ câu hỏi đó, và giáo viên vẫn kiểm lại từng chặng trước khi lưu.</p>
   </div>`;
   let listHtml = '';
   if (loading) listHtml = '<div class="lib-empty">Đang tải danh sách bài học…</div>';
@@ -162,16 +162,36 @@ function wireLessonGames() {
         planButton.textContent = 'Tạo từ giáo án này';
       }
     });
+  // Nút AI nằm ở hàng LUÔN THẤY (không giấu trong khối dán): nguồn chữ là phần dán nếu đã có chữ,
+  // không thì giáo án đang chọn. Không có nguồn nào thì nói thẳng cần gì, không gọi máy chủ.
   const aiButton = $('#lessonGameFromAiBtn');
   if (aiButton)
     aiButton.addEventListener('click', async () => {
-      const title = ($('#lessonGamePasteTitle') || {}).value || '';
-      const text = ($('#lessonGamePasteText') || {}).value || '';
+      let title = ($('#lessonGamePasteTitle') || {}).value || '';
+      let text = ($('#lessonGamePasteText') || {}).value || '';
+      let sourceLessonId = null;
+      if (String(text).trim().length < 40 && planSelect && planSelect.value) {
+        try {
+          const document = await desktop.call('getLessonDocument', planSelect.value);
+          if (document) {
+            text = String(document.text || '');
+            title = title || String(document.name || '');
+            sourceLessonId = document.id || null;
+          }
+        } catch (error) {
+          toast('Không đọc được giáo án đang chọn: ' + (error && error.message ? error.message : error));
+          return;
+        }
+      }
+      if (String(text).trim().length < 40) {
+        toast('Hãy chọn một giáo án đã lưu, hoặc dán nội dung bài học, rồi bấm “Tạo bằng AI”.');
+        return;
+      }
       aiButton.disabled = true;
       const label = aiButton.textContent;
       aiButton.textContent = 'AI đang soạn…';
       try {
-        await lessonGameCreateFromAi({ text, sourceName: title, stageCount: 4 });
+        await lessonGameCreateFromAi({ text, sourceName: title, sourceLessonId, stageCount: 4 });
       } catch (error) {
         toast('Không tạo được bằng AI: ' + (error && error.message ? error.message : error), 6000);
         aiButton.disabled = false;
