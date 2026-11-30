@@ -1528,25 +1528,35 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
    Ô dùng `--line` cho viền và `--panel` cho nền (đúng bảng màu của theme, nên tự tối theo
    #383); ô ĐÃ GÕ lấy `--text` cho mực chữ. Cỡ ô theo `clamp` để hàng ô không vỡ ở màn hẹp và
    cũng không thành một dải khổng lồ khi trình chiếu. */
+/* #384b: chủ dự án nhìn bản đầu và nói "ô chữ nhỏ quá, to thêm hình vuông như trong mẫu".
+   Số đo cũ: 24–34px ngang × 32–44px cao, chữ 15–21px. Ô vuông 30×40 trông như một ô nhập liệu
+   chứ không phải "ô chữ của trò chơi" — ảnh mẫu dùng ô gần vuông và cao hơn cả dòng chữ câu hỏi.
+   Số đo mới: 40–58px × 46–64px, chữ 22–32px, viền 3px, bo 12px ⇒ ô CAO HƠN dòng chữ và VUÔNG
+   hơn (tỉ lệ 1,1 thay vì 0,75).
+   Hàng ô vẫn phải vừa cột câu hỏi ở 1024px: 4 từ × 6 chữ = 24 ô là mức tối đa của cổng, và ở
+   1024px bề rộng cột ~640px nên hàng 24 ô tự xuống dòng (flex-wrap) chứ không tràn ngang. */
 .letter-boxes {
   display: flex;
   flex-wrap: wrap;
-  gap: clamp(10px, 1.4vw, 18px);
+  gap: clamp(12px, 1.6vw, 22px);
   align-items: center;
   justify-content: center;
-  margin: 4px 0 18px;
+  margin: 2px 0 20px;
 }
-.letter-box-word { display: inline-flex; gap: clamp(3px, 0.4vw, 6px); }
+.letter-box-word { display: inline-flex; gap: clamp(5px, 0.6vw, 9px); }
 .letter-box {
-  width: clamp(24px, 2.2vw, 34px);
-  height: clamp(32px, 2.9vw, 44px);
+  width: clamp(40px, 3.6vw, 58px);
+  height: clamp(46px, 4.1vw, 64px);
   display: grid;
   place-items: center;
-  border: 2px solid var(--line);
-  border-radius: 8px;
+  /* Viền ô RỖNG phải đọc được từ cuối lớp: `--line` của bảng màu sáng chỉ 1,15:1 trên nền thẻ
+     (ảnh chụp lại cho thấy ba ô trống gần như biến mất). Trộn 40% mực vào viền ⇒ ~2,9:1 mà vẫn
+     là màu dịu, không thành khung đen. */
+  border: 3px solid color-mix(in srgb, var(--text) 40%, var(--line));
+  border-radius: 12px;
   background: var(--panel);
   color: var(--text);
-  font-size: clamp(15px, 1.5vw, 21px);
+  font-size: clamp(22px, 2vw, 32px);
   font-weight: 800;
   line-height: 1;
   text-transform: lowercase;

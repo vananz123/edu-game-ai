@@ -52,6 +52,22 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Chưa đo:** theme tối của chính hàng ô (sân chơi cố ý giữ bảng màu sáng cho trình chiếu, nên ô
   cũng sáng — đã đo computed style, chưa xem ảnh); hàng ô trên máy chiếu 1920 và trên cửa sổ thấp
   ≤600px; chưa ai gõ thật một câu điền từ trên lớp.
+- **#384b — chủ dự án nhìn bản đầu: "ô chữ nhỏ quá, to thêm hình vuông như trong mẫu".** Ô cũ
+  **30×40** (clamp 24–34 × 32–44, chữ 15–21px, viền 2px, bo 8px) — tỉ lệ 0,75 nên trông như ô nhập
+  liệu chứ không phải ô chữ trò chơi. Ô mới **49×56px** ở 1366 (clamp 40–58 × 46–64), chữ 22–32px,
+  viền 3px, bo 12px ⇒ **cao hơn dòng chữ câu hỏi** và gần vuông (tỉ lệ 1,14); khoảng giữa hai từ
+  **22px** > giữa hai chữ **8px**. Ở 1024px còn **40×46**, không tràn ngang.
+- **Một lỗi đo tự bắt được:** viền ô rỗng dùng `--line` chỉ **1,2:1** trên nền thẻ — ảnh chụp cho
+  thấy ba ô trống gần như biến mất. Đổi sang `color-mix(in srgb, var(--text) 40%, var(--line))` ⇒
+  **2,85:1**. Lần đo đầu của cổng báo **20,92:1** vì `color-mix` tính ra dạng `color(srgb …)` và
+  regex số đọc thành 0..1 — đã đổi sang **tô màu ra canvas rồi đọc điểm ảnh**, nên con số không
+  còn phụ thuộc cú pháp màu.
+- **Cổng lên 15/15** với ba phép đo mới (cỡ ô ≥38×44 và cao ≥ rộng; viền ô rỗng ≥2,2:1; 1024px
+  không tràn ngang). **Chứng minh đỏ được:** chèn style ép ô về 24×32 và viền `--line` ⇒ **12/15**.
+  Hàng ô vẫn vừa sân chơi ở 1366×768: đáy `.game-stage` **697px** trên khung **700px**, không
+  cuộn dọc.
+- **Chưa đo:** hàng ô trên máy chiếu 1920 và trên cửa sổ thấp ≤600px; chưa ai gõ thật một câu điền
+  từ trên lớp; theme tối của chính hàng ô.
 
 ### 2026-11-26 — #383 giao diện tối: hết "chỗ trắng", bảng màu dịu lại, chữ đọc được
 

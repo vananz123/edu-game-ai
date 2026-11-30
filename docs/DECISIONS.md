@@ -6212,5 +6212,14 @@ vuông rời (mỗi ô một chữ, nhóm theo từ), và hỏi có làm tương
    còn dấu tách rời thì thành ô thừa. Ô chữ là chỗ dễ lộ chuyện này nhất.
 
 **Hệ quả:** một bề mặt thị giác mới phải có cổng đo được *hình dạng* (số ô, khoảng cách giữa từ >
-giữa chữ, cỡ ô đều nhau), không chỉ "có phần tử". Và cổng #383 phải **tự dựng** trạng thái nó đo
+giữa chữ, cỡ ô đều nhau), không chỉ "có phần tử".
+**Hệ quả (bổ sung sau khi chủ dự án xem bản đầu — "ô chữ nhỏ quá, to thêm hình vuông như trong
+mẫu"):** một ô chữ của trò chơi phải **cao hơn dòng chữ câu hỏi và gần vuông**, không phải một ô
+nhập liệu thu nhỏ — bản đầu 30×40 (tỉ lệ 0,75) đã sai đúng chỗ đó, bản mới 49×56 (tỉ lệ 1,14).
+Và **viền của một ô RỖNG cũng là nội dung**: nó nói "chỗ này sẽ có một chữ", nên nó phải đạt
+≥2,2:1 trên nền thẻ (đo được 1,2:1 với `--line` ⇒ ô trống biến mất trên ảnh chụp). Cả hai điều
+này phải là **ngưỡng số trong cổng**, nếu không lần sau ai đó thu nhỏ lại mà không ai biết.
+Bài học đo lường: `color-mix()` tính ra `color(srgb …)`; đọc màu bằng regex số cho ra 20,92:1 một
+cách vô nghĩa — muốn đo độ tương phản của một màu bất kỳ thì **tô ra canvas 1×1 rồi đọc điểm ảnh**.
+ Và cổng #383 phải **tự dựng** trạng thái nó đo
 (tự đổi mẫu trò chơi sang Ghép cặp) — chính vì trước đó nó đo may rủi mà một nhãn 1,7:1 đã lọt.

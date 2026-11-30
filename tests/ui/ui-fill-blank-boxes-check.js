@@ -62,6 +62,38 @@ const SHAPE = String.raw`(() => {
     size: rect(boxes[0]),
     uniform: boxes.every((b) => Math.abs(rect(b).w - rect(boxes[0]).w) < 1 && Math.abs(rect(b).h - rect(boxes[0]).h) < 1),
     letterGap, wordGap,
+    boxW: Math.round(rect(boxes[0]).w),
+    boxH: Math.round(rect(boxes[0]).h),
+    // Viền ô RỖNG so với nền của chính ô (ô nằm trên nền thẻ sáng): đo độ tương phản thật, vì
+    // bản đầu dùng --line (1,15:1) và ba ô trống gần như biến mất trên ảnh chụp. KHÔNG dùng
+    // dấu huyền trong khối String.raw: nó đóng template literal (bẫy đã ghi trong AGENTS).
+    borderContrast: (() => {
+      /* Màu viền của bản mới là color-mix(...), và trình duyệt trả về dạng color(srgb ...)
+         — đọc bằng regex số thì ra 0..1, luminance ~0, và phép so sánh "đạt" một cách vô nghĩa
+         (lần đầu đo được 20,92:1 trong khi mắt thấy viền xám nhạt). Nên tô màu ra canvas rồi đọc
+         điểm ảnh: đúng giá trị RGB cuối cùng, không phụ thuộc cú pháp màu. Không dùng dấu huyền
+         trong khối String.raw (nó đóng template literal). */
+      const rgba = (color) => {
+        const cv = document.createElement('canvas');
+        cv.width = 1; cv.height = 1;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#010203';
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const d = ctx.getImageData(0, 0, 1, 1).data;
+        return [d[0], d[1], d[2]];
+      };
+      const lum = (color) => {
+        const rgb = rgba(color);
+        const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+      };
+      const cs = getComputedStyle(boxes[0]);
+      const border = lum(cs.borderTopColor);
+      const bg = lum(cs.backgroundColor);
+      const hi = Math.max(border, bg), lo = Math.min(border, bg);
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
+    })(),
     over: host.classList.contains('is-over'),
     revealed: host.classList.contains('is-revealed'),
     stage: document.querySelector('.game-stage') ? true : false,
@@ -104,6 +136,27 @@ const typeText = (value) => String.raw`(() => {
   check('lúc chưa gõ, mọi ô rỗng (không lộ chữ nào của đáp án)',
     Boolean(empty) && empty.filled === 0 && empty.texts.every((t) => t === ''),
     empty ? JSON.stringify(empty.texts) : '');
+
+  // #384b — chủ dự án: "ô chữ nhỏ quá, to thêm hình vuông như trong mẫu". Cỡ cũ 30x40. Cổng giữ
+  // một ngưỡng CỤ THỂ để lần sau không ai thu nhỏ lại mà không biết: cao ≥ 44px (cao hơn dòng chữ
+  // câu hỏi) và rộng ≥ 38px (gần vuông), và viền ô rỗng phải đọc được (≥ 2,2:1).
+  check('ô chữ đủ to để đọc từ cuối lớp: ≥ 38px ngang × ≥ 44px cao, gần vuông',
+    Boolean(empty) && empty.boxW >= 38 && empty.boxH >= 44 && empty.boxH >= empty.boxW,
+    empty ? Math.round(empty.boxW) + 'x' + Math.round(empty.boxH) + 'px' : '');
+  check('viền ô RỖNG đọc được trên nền thẻ (≥ 2,2:1, không phải --line 1,15:1)',
+    Boolean(empty) && empty.borderContrast >= 2.2,
+    empty ? empty.borderContrast + ':1' : '');
+
+  // Hàng ô không được tràn ngang ở màn hẹp (máy chiếu 1024x768 là cỡ thấp nhất còn dùng được).
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
+  await c.settle(500);
+  const narrow = await c.evaluate(SHAPE);
+  const narrowOverflow = await c.evaluate(`document.documentElement.scrollWidth > innerWidth + 1`);
+  check('1024px: hàng ô không tràn ngang, ô vẫn ≥ 38px',
+    Boolean(narrow) && narrowOverflow === false && narrow.boxW >= 38,
+    narrow ? Math.round(narrow.boxW) + 'x' + Math.round(narrow.boxH) + 'px · tràn ngang=' + narrowOverflow : '');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await c.settle(400);
 
   // Gõ 5 chữ đầu: đổ đúng 5 ô, giữ 3 ô rỗng, không dựng lại sân khấu.
   const stageBefore = await c.evaluate(`(() => { const s = document.querySelector('.game-stage'); s.dataset.probe = 'same-node'; return s.dataset.probe; })()`);

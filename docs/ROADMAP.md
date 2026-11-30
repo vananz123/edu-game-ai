@@ -879,4 +879,8 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   (không dựng lại sân khấu) và lộ đáp án trong ô sau khi chốt. Cổng mới `ui-fill-blank-boxes-check`
   **12/12** (đã chứng minh đỏ được: 9/12 khi vô hiệu hoá hàm điền), unit **121/121**. Cổng tối bắt
   thêm một nhãn 1,7:1 ở bảng Ghép cặp của #383 ⇒ `ui-dark-surface-check` **31/31** trên 14 bề mặt.
-  Chưa đo: hàng ô ở 1920 / cửa sổ thấp, và theme tối của chính hàng ô.
+  **Bản b (theo phản hồi "ô chữ nhỏ quá, to thêm hình vuông như trong mẫu"):** ô 30×40 → **49×56**
+  (clamp 40–58 × 46–64, chữ 22–32px, viền 3px, bo 12px) và viền ô rỗng từ `--line` (1,2:1) sang
+  trộn 40% mực (**2,85:1**) — cổng **15/15** với ba ngưỡng số mới (cỡ ô, tương phản viền, 1024px
+  không tràn ngang), đã chứng minh đỏ được (**12/15**). Chưa đo: hàng ô ở 1920 / cửa sổ thấp, và
+  theme tối của chính hàng ô.
