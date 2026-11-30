@@ -137,11 +137,14 @@ check('thư viện: cùng bảng, cùng cột và cùng index với library-sche
   ].map(index => index.replace(/\s+/g, '').replace(/^(\w+)ON/, '$1 ON ')));
 });
 
-check('sidecar: đủ 9 bảng, cột, index và khoá ngoại trong schema SQL', () => {
+check('sidecar: đủ 11 bảng, cột, index và khoá ngoại trong schema SQL', () => {
   const fromSql = signature(storeInSql);
   assert.deepEqual(Object.keys(fromSql.tables).sort(), [
     'ai_generation_cache',
     'ai_tasks',
+    // #385 — "Bài học trò chơi": nội dung và tiến trình ở hai bảng khác nhau.
+    'game_lesson_progress',
+    'game_lessons',
     'game_projects',
     'game_recommendations',
     'lesson_analyses',
@@ -155,7 +158,13 @@ check('sidecar: đủ 9 bảng, cột, index và khoá ngoại trong schema SQL'
   const foreignKeys = Object.values(fromSql.tables)
     .flat()
     .filter(entry => entry.startsWith('FOREIGN KEY'));
-  assert.equal(foreignKeys.length, 4, `khoá ngoại: ${foreignKeys.join(' · ')}`);
+  // Bốn khoá ngoại cũ + khoá của `game_lesson_progress` → `game_lessons` (#385), để xoá một bài
+  // học là tiến trình của nó đi theo chứ không để lại dòng mồ côi.
+  assert.equal(foreignKeys.length, 5, `khoá ngoại: ${foreignKeys.join(' · ')}`);
+  assert.ok(
+    fromSql.tables.game_lesson_progress.some(entry => entry.startsWith('FOREIGN KEY')),
+    'game_lesson_progress phải có khoá ngoại tới game_lessons'
+  );
 });
 
 check('sidecar: hai cột được migration bằng ALTER TABLE trong Rust cũng có trong DDL', () => {

@@ -1,0 +1,593 @@
+# TASK: IMPLEMENT FEATURE "BÀI HỌC TRÒ CHƠI" – EDUGAME STUDIO
+
+## 1. Mục tiêu
+
+Hãy triển khai một tính năng mới có tên **Bài học trò chơi** trong EduGame Studio.
+
+Đây là tính năng cho phép giáo viên chuyển một giáo án thành một bài học tương tác gồm nhiều chặng. Mỗi chặng là một trò chơi sử dụng game engine và các trò chơi hiện có trong EduGame Studio.
+
+Thay vì quy trình hiện tại:
+
+Giáo án → AI tạo nội dung → 1 trò chơi.
+
+Tính năng mới sẽ hoạt động theo quy trình:
+
+Giáo án → AI phân tích giáo án → Thiết kế cấu trúc bài học → Tạo nhiều chặng → Mỗi chặng sử dụng một game có sẵn → Giáo viên điều hướng và tổ chức bài học.
+
+**AI KHÔNG tạo game engine mới, KHÔNG viết game mới, KHÔNG phát triển cơ chế gameplay mới.**
+
+AI chỉ chịu trách nhiệm phân tích giáo án, xây dựng cấu trúc bài học, phân bổ kiến thức và tạo nội dung tương thích với những trò chơi đã có.
+
+---
+
+## 2. Yêu cầu bắt buộc trước khi triển khai
+
+Trước khi viết code, hãy khảo sát toàn bộ kiến trúc hiện tại của EduGame Studio.
+
+Xác định:
+
+- Kiến trúc ứng dụng Tauri hiện tại.
+- Framework frontend và cấu trúc component.
+- Cách lưu trữ dữ liệu dự án.
+- Cấu trúc và schema dữ liệu của từng game.
+- Các game engine hiện đang được hỗ trợ.
+- Cách khởi tạo, chạy, kết thúc và thoát từng game.
+- Cách game nhận nội dung và cấu hình.
+- Các cơ chế lưu project, library và game hiện có.
+- Hệ thống AI hiện tại, prompt, model, pipeline và cơ chế validate.
+- Các component giao diện có thể tái sử dụng.
+- Các vấn đề tương thích có thể phát sinh khi kết hợp nhiều game.
+- Cách quản lý trạng thái game hiện có.
+
+Không xây dựng hệ thống song song nếu có thể tận dụng hệ thống hiện tại.
+
+Không sửa đổi hoặc viết lại toàn bộ kiến trúc game hiện tại chỉ để phục vụ tính năng này.
+
+Sau khi khảo sát, hãy xác định phương án tích hợp tối thiểu nhưng có khả năng mở rộng.
+
+Không dừng lại ở việc đưa ra kế hoạch. Sau khi khảo sát, hãy bắt đầu triển khai tính năng.
+
+---
+
+## 3. Khái niệm Bài học trò chơi
+
+Một Bài học trò chơi là một thực thể độc lập, được tạo từ một giáo án và bao gồm:
+
+- Thông tin bài học.
+- Mục tiêu tổng thể.
+- Mô tả bài học.
+- Tổng thời lượng dự kiến.
+- Mục lục bài học.
+- Danh sách các chặng.
+- Mục tiêu của từng chặng.
+- Nội dung từng chặng.
+- Game engine tương ứng của từng chặng.
+- Cấu hình từng chặng.
+- Trạng thái tiến trình của từng chặng.
+- Thông tin phiên chơi nếu cần thiết.
+
+Một bài học có thể có 2, 3, 4 hoặc nhiều chặng tùy nội dung giáo án.
+
+Không bắt buộc số chặng cố định.
+
+Không bắt buộc mỗi bài học phải sử dụng tất cả game hiện có.
+
+AI phải lựa chọn số chặng và game dựa trên nội dung, mục tiêu học tập và sự phù hợp của hoạt động.
+
+---
+
+## 4. Pipeline AI tạo Bài học trò chơi
+
+Tận dụng hệ thống AI và xử lý giáo án hiện có.
+
+### Bước 1: Nhận giáo án
+
+Giáo viên có thể sử dụng:
+
+- Giáo án đã lưu trong hệ thống.
+- Giáo án mới nhập.
+- Tài liệu được hỗ trợ bởi hệ thống hiện tại.
+
+Không xây dựng một hệ thống nhập giáo án mới nếu chức năng hiện tại đã đáp ứng.
+
+### Bước 2: Phân tích giáo án
+
+AI cần xác định:
+
+- Tên bài học.
+- Môn học, lớp nếu có.
+- Mục tiêu kiến thức.
+- Mục tiêu kỹ năng.
+- Các mạch kiến thức chính.
+- Trình tự nội dung.
+- Các nội dung có thể chuyển thành hoạt động tương tác.
+- Nội dung phù hợp với từng game.
+- Mức độ kiến thức.
+- Thời lượng dự kiến.
+
+AI phải bảo toàn tính chính xác của kiến thức từ tài liệu nguồn.
+
+Không tạo câu hỏi dựa trên kiến thức không liên quan tới bài học.
+
+### Bước 3: Thiết kế cấu trúc bài học
+
+AI xây dựng một bài học có nhiều chặng.
+
+Mỗi chặng cần có:
+
+- Stage ID.
+- Thứ tự.
+- Tên chặng.
+- Mục tiêu.
+- Mô tả.
+- Thời lượng dự kiến.
+- GameType.
+- Nội dung tương thích với game.
+- Cấu hình game nếu cần.
+- Giải thích ngắn về sự phù hợp của game với nội dung.
+
+AI có thể thiết kế các chặng theo mạch:
+
+- Khởi động.
+- Khám phá.
+- Luyện tập.
+- Vận dụng.
+- Củng cố.
+
+Tuy nhiên, đây không phải cấu trúc bắt buộc.
+
+AI có quyền kết hợp, bỏ qua hoặc thay đổi các giai đoạn dựa trên giáo án.
+
+Không chia giáo án máy móc theo số mục hoặc tiêu đề.
+
+Không tạo chặng chỉ để tăng số lượng game.
+
+### Bước 4: Tạo nội dung cho từng chặng
+
+AI phải tạo nội dung phù hợp với game engine được chọn.
+
+Ví dụ:
+
+- Đấu trường kiến thức: câu hỏi, đáp án, giải thích và dữ liệu tương thích với schema game hiện tại.
+- Ghép mảnh kiến thức: các cặp nội dung, dữ liệu ghép, câu hỏi và dữ liệu tương thích với game hiện tại.
+- Thử thách tình huống: tình huống, các lựa chọn, đáp án đúng, giải thích và dữ liệu tương thích với game hiện tại.
+- Các game khác: sử dụng schema thực tế của game đó.
+
+Không được tự ý thay đổi schema của game hiện tại để đáp ứng output AI.
+
+Nếu một game có nhiều chế độ chơi, chỉ sử dụng các chế độ đã tồn tại và được hỗ trợ.
+
+### Bước 5: Validate
+
+Trước khi lưu bài học, phải kiểm tra:
+
+- Schema tổng thể.
+- Stage ID.
+- GameType hợp lệ.
+- Nội dung bắt buộc.
+- Số lượng câu hỏi hoặc dữ liệu cần thiết.
+- Đáp án hợp lệ.
+- Cấu trúc nội dung phù hợp với game engine.
+- Các dữ liệu không bị thiếu.
+- Không có chặng bị trùng lặp vô nghĩa.
+- Không có gameType không được hệ thống hỗ trợ.
+
+Nếu dữ liệu AI không hợp lệ, hãy xử lý lỗi hoặc yêu cầu AI sửa dữ liệu dựa trên validator hiện có.
+
+Không để dữ liệu lỗi làm crash ứng dụng.
+
+---
+
+## 5. Mục lục bài học
+
+Mỗi Bài học trò chơi phải có mục lục riêng.
+
+Mục lục là giao diện trung tâm để giáo viên quản lý và điều hướng các chặng.
+
+Mục lục phải hiển thị:
+
+- Tên bài học.
+- Mô tả bài học.
+- Mục tiêu tổng thể.
+- Tổng thời lượng dự kiến.
+- Số chặng.
+- Danh sách chặng.
+- Tên từng chặng.
+- Mục tiêu từng chặng.
+- Game được sử dụng.
+- Thời lượng dự kiến.
+- Trạng thái chặng.
+
+Các trạng thái chặng gồm:
+
+- Chưa bắt đầu.
+- Đang chơi.
+- Đã hoàn thành.
+- Đã gián đoạn nếu game hỗ trợ lưu phiên chơi.
+
+Mục lục cần có giao diện rõ ràng, dễ sử dụng trong môi trường giảng dạy.
+
+Giáo viên có thể chọn chặng trực tiếp từ mục lục.
+
+Mục lục không chỉ là giao diện trang trí. Tất cả các thao tác chọn chặng phải thực sự hoạt động.
+
+---
+
+## 6. Điều hướng tự do giữa các chặng
+
+Đây là yêu cầu cốt lõi.
+
+**Giáo viên có thể bắt đầu bất kỳ chặng nào trong bài học mà không cần hoàn thành các chặng trước đó.**
+
+Không triển khai cơ chế khóa chặng theo thứ tự.
+
+Ví dụ:
+
+- Giáo viên có thể bắt đầu chặng 3 mà chưa chơi chặng 1 và 2.
+- Giáo viên có thể bắt đầu chặng cuối cùng ngay lập tức.
+- Giáo viên có thể chơi lại chặng đã hoàn thành.
+- Giáo viên có thể quay lại mục lục bất kỳ lúc nào khi game hỗ trợ thoát.
+- Giáo viên có thể lựa chọn một chặng khác sau khi hoàn thành chặng hiện tại.
+
+Trạng thái hoàn thành của chặng chỉ phục vụ theo dõi tiến trình, không được dùng để hạn chế quyền khởi chạy chặng.
+
+Không có cơ chế mở khóa chặng bắt buộc.
+
+### UI điều hướng
+
+Mỗi chặng trong mục lục phải có thao tác phù hợp:
+
+- Bắt đầu.
+- Tiếp tục nếu có phiên chơi được hỗ trợ.
+- Chơi lại nếu đã hoàn thành.
+
+Khi một chặng được chọn:
+
+1. Controller xác định gameType.
+2. Lấy nội dung của chặng.
+3. Lấy cấu hình tương ứng.
+4. Khởi chạy game engine hiện tại.
+5. Game chạy như một game độc lập.
+6. Khi game hoàn thành, trả trạng thái về Controller.
+7. Controller cập nhật tiến trình chặng.
+8. Hiển thị kết quả chặng.
+9. Giáo viên có thể tiếp tục chặng tiếp theo, quay về mục lục hoặc chọn chặng khác.
+
+Không tự động chuyển chặng khi game kết thúc.
+
+Giáo viên phải chủ động quyết định tiếp tục.
+
+---
+
+## 7. Game Lesson Controller
+
+Xây dựng lớp điều phối Bài học trò chơi, tận dụng kiến trúc hiện có.
+
+Controller chịu trách nhiệm:
+
+- Quản lý bài học đang chạy.
+- Quản lý stage hiện tại.
+- Khởi chạy stage bất kỳ.
+- Truyền dữ liệu cho game engine.
+- Truyền cấu hình game.
+- Nhận trạng thái hoàn thành từ game.
+- Nhận kết quả game nếu hệ thống hỗ trợ.
+- Cập nhật trạng thái chặng.
+- Quay về mục lục.
+- Cho phép chọn chặng khác.
+- Hiển thị màn hình chuyển tiếp.
+- Đề xuất chặng tiếp theo.
+- Quản lý phiên chơi nếu cần.
+- Không để các game engine phụ thuộc trực tiếp vào nhau.
+
+Controller không được tự viết lại gameplay.
+
+Controller chỉ điều phối các game hiện có.
+
+### Nguyên tắc kiến trúc
+
+Game A không cần biết Game B hoạt động như thế nào.
+
+Mỗi game chỉ cần có cách khởi tạo với dữ liệu tương ứng và cách thông báo trạng thái kết thúc theo cơ chế hiện tại hoặc một adapter tương thích.
+
+Controller sẽ chịu trách nhiệm điều phối.
+
+Nếu game hiện tại chưa có interface chung, hãy xây dựng adapter hoặc lớp tương thích tối thiểu. Không viết lại toàn bộ game engine.
+
+---
+
+## 8. Trải nghiệm chạy bài học
+
+### Màn hình mục lục
+
+Khi mở một Bài học trò chơi, giáo viên nhìn thấy:
+
+- Tên bài học.
+- Mô tả.
+- Mục tiêu.
+- Thời lượng tổng.
+- Danh sách các chặng.
+- Trạng thái chặng.
+- Nút bắt đầu từng chặng.
+
+Có thể bổ sung bản đồ hành trình, biểu tượng, hiệu ứng nhẹ nhưng phải ưu tiên tính rõ ràng và dễ thao tác.
+
+Không sử dụng UI quá phức tạp.
+
+Không bắt buộc sử dụng Three.js cho mục lục hoặc Controller.
+
+### Khi bắt đầu chặng
+
+- Chuyển vào game tương ứng.
+- Game sử dụng giao diện hiện có.
+- Không hiển thị những dữ liệu không cần thiết.
+- Không làm thay đổi trải nghiệm của game đơn hiện tại.
+- Có cách quay về mục lục phù hợp.
+
+### Khi hoàn thành chặng
+
+Hiển thị:
+
+- Tên chặng vừa hoàn thành.
+- Kết quả nếu game hỗ trợ.
+- Thông báo hoàn thành.
+- Nút tiếp tục chặng đề xuất.
+- Nút quay về mục lục.
+- Nút chơi lại nếu phù hợp.
+
+Không ép giáo viên phải chơi chặng tiếp theo.
+
+---
+
+## 9. Chỉnh sửa bài học trước khi lưu
+
+Sau khi AI tạo cấu trúc, giáo viên phải được xem và chỉnh sửa bài học trước khi xác nhận lưu.
+
+Các thao tác cần hỗ trợ:
+
+- Sửa tên bài học.
+- Sửa mô tả.
+- Sửa mục tiêu tổng thể.
+- Sửa tên chặng.
+- Sửa mục tiêu chặng.
+- Sửa thời lượng.
+- Đổi gameType sang game khác được hỗ trợ.
+- Sửa nội dung chặng.
+- Thêm chặng.
+- Xóa chặng.
+- Sắp xếp lại chặng.
+- Xem trước nội dung.
+- Xác nhận lưu.
+
+Nếu giáo viên đổi gameType của một chặng, nội dung phải được xử lý theo schema game mới.
+
+Không giữ dữ liệu cũ không tương thích.
+
+Không cho phép lưu chặng có cấu hình hoặc nội dung không hợp lệ.
+
+Giáo viên phải có quyền kiểm soát cuối cùng trước khi bài học được lưu.
+
+---
+
+## 10. Mục lưu trữ Bài học trò chơi
+
+Tạo một mục riêng trong ứng dụng có tên:
+
+**Bài học trò chơi**
+
+Mục này dùng để lưu và quản lý các bài học nhiều chặng đã tạo.
+
+Không gộp chung với Thư viện trò chơi.
+
+Không thay đổi ý nghĩa của Dự án của tôi, Giáo án hoặc Thư viện trò chơi hiện tại.
+
+Mỗi bài học cần được lưu độc lập với game đơn.
+
+Các thao tác cần hỗ trợ:
+
+- Tạo bài học.
+- Mở bài học.
+- Chạy bài học.
+- Chỉnh sửa bài học.
+- Xóa bài học.
+- Đổi tên.
+- Hiển thị thông tin bài học.
+- Hiển thị số chặng.
+- Hiển thị thời lượng dự kiến.
+- Hiển thị ngày tạo hoặc cập nhật nếu hệ thống hỗ trợ.
+
+Tận dụng hệ thống lưu trữ hiện tại của ứng dụng.
+
+Ưu tiên offline-first.
+
+Không bắt buộc Supabase hoặc cloud để tính năng này hoạt động.
+
+---
+
+## 11. Cấu trúc dữ liệu
+
+Thiết kế schema phù hợp với kiến trúc hiện tại.
+
+Có thể tham khảo cấu trúc khái niệm:
+
+{
+  "id": "lesson-game-id",
+  "title": "Tên bài học",
+  "description": "Mô tả bài học",
+  "objectives": [],
+  "sourceLessonId": null,
+  "totalDuration": 30,
+  "stages": [
+    {
+      "id": "stage-01",
+      "order": 1,
+      "title": "Khởi động",
+      "objective": "Mục tiêu chặng",
+      "description": "Mô tả chặng",
+      "duration": 5,
+      "gameType": "knowledge_arena",
+      "content": {},
+      "settings": {},
+      "status": "not_started"
+    }
+  ],
+  "createdAt": "",
+  "updatedAt": ""
+}
+
+Đây chỉ là cấu trúc tham khảo.
+
+Hãy sử dụng schema, naming convention và hệ thống dữ liệu phù hợp với dự án hiện tại.
+
+Không sao chép schema này một cách máy móc nếu dự án đã có cấu trúc phù hợp hơn.
+
+Phân biệt:
+
+1. Cấu hình bài học.
+2. Nội dung từng chặng.
+3. Trạng thái tiến trình của phiên chơi.
+
+Không làm thay đổi nội dung gốc của bài học khi cập nhật tiến trình chơi.
+
+---
+
+## 12. UI/UX
+
+Thiết kế phù hợp với EduGame Studio hiện tại.
+
+Yêu cầu:
+
+- Giao diện hiện đại.
+- Nhất quán với design system hiện có.
+- Dễ sử dụng cho giáo viên.
+- Không quá nhiều thao tác.
+- Không làm giao diện quá phức tạp.
+- Hạn chế modal lồng nhau.
+- Có loading khi AI xử lý.
+- Có thông báo lỗi rõ ràng.
+- Có xác nhận khi xóa.
+- Có trạng thái trống khi chưa có bài học.
+- Có khả năng sử dụng trên màn hình desktop và laptop.
+- Ưu tiên khả năng hiển thị khi trình chiếu.
+- Không tự ý thay đổi toàn bộ giao diện ứng dụng.
+
+Không sử dụng placeholder cho các tính năng bắt buộc.
+
+Không tạo các nút chỉ mang tính trang trí.
+
+Mọi nút và thao tác trong phạm vi tính năng đều phải hoạt động thực sự.
+
+---
+
+## 13. Hiệu suất và AI
+
+EduGame Studio hướng đến ứng dụng offline-first và sử dụng AI local khi có thể.
+
+Do đó:
+
+- Tận dụng pipeline AI hiện tại.
+- Tận dụng preprocessing và cache nếu có.
+- Không gọi AI nhiều lần không cần thiết.
+- Không gọi AI riêng cho từng chặng nếu có thể tạo nội dung tổng thể trong một lần xử lý phù hợp.
+- Với giáo án lớn, có thể chia xử lý thành các bước có kiểm soát.
+- Không tạo nội dung game bằng các model quá lớn không cần thiết.
+- Không làm UI bị block trong quá trình xử lý.
+- Hỗ trợ cancel hoặc xử lý trạng thái AI theo cơ chế hiện tại.
+- Kiểm tra dữ liệu đầu ra trước khi sử dụng.
+
+Ưu tiên tối ưu số lần gọi AI, nhưng không đánh đổi chất lượng cấu trúc bài học và tính hợp lệ của dữ liệu.
+
+---
+
+## 14. Không được làm
+
+- Không tạo game engine mới.
+- Không tạo gameplay mới.
+- Không viết lại các game hiện có.
+- Không phá vỡ tính năng tạo game đơn.
+- Không thay đổi schema game một cách tùy tiện.
+- Không tạo một hệ thống lưu trữ song song không cần thiết.
+- Không khóa chặng theo thứ tự.
+- Không bắt buộc hoàn thành chặng trước.
+- Không tự động chuyển chặng.
+- Không làm mất dữ liệu game hoặc project hiện tại.
+- Không triển khai cloud nếu không cần thiết.
+- Không thêm dependency nặng nếu không có lý do.
+- Không thêm Three.js chỉ để tạo mục lục.
+- Không thay đổi các tính năng ngoài phạm vi mà không có lý do kỹ thuật rõ ràng.
+
+---
+
+## 15. Kiểm thử
+
+Sau khi triển khai, hãy kiểm tra:
+
+### AI
+
+- AI có thể tạo bài học từ giáo án.
+- AI có thể tạo nhiều chặng.
+- GameType hợp lệ.
+- Nội dung tương thích với game.
+- Dữ liệu không bị lỗi schema.
+- AI không tạo game engine mới.
+- AI không chia chặng máy móc.
+
+### Điều hướng
+
+- Bắt đầu chặng 1.
+- Bắt đầu chặng 2 mà chưa chơi chặng 1.
+- Bắt đầu chặng cuối.
+- Chơi lại chặng đã hoàn thành.
+- Quay về mục lục.
+- Chọn chặng khác.
+- Hoàn thành một chặng và cập nhật trạng thái.
+- Không tự động chuyển chặng.
+- Không khóa chặng.
+
+### Lưu trữ
+
+- Tạo bài học.
+- Lưu bài học.
+- Mở lại bài học.
+- Chỉnh sửa.
+- Xóa.
+- Kiểm tra dữ liệu sau khi khởi động lại ứng dụng.
+- Đảm bảo tiến trình chơi không làm hỏng nội dung gốc.
+
+### Tương thích
+
+- Game đơn vẫn hoạt động bình thường.
+- Thư viện trò chơi vẫn hoạt động.
+- Giáo án vẫn hoạt động.
+- Dự án hiện tại không bị ảnh hưởng.
+- Không có lỗi runtime nghiêm trọng.
+- Không có lỗi TypeScript.
+- Không có lỗi build nếu môi trường cho phép.
+
+---
+
+## 16. Kết quả triển khai
+
+Sau khi hoàn thành:
+
+1. Tóm tắt kiến trúc đã khảo sát.
+2. Tóm tắt kiến trúc tính năng mới.
+3. Liệt kê các file đã thêm.
+4. Liệt kê các file đã sửa.
+5. Giải thích Game Lesson Controller hoạt động như thế nào.
+6. Giải thích pipeline AI.
+7. Giải thích schema lưu dữ liệu.
+8. Liệt kê các game đã tích hợp.
+9. Liệt kê những tính năng đã hoàn thành.
+10. Liệt kê những phần chưa hoàn thành và lý do.
+11. Báo cáo kết quả kiểm tra TypeScript, build và test nếu có.
+
+Hãy triển khai tính năng hoàn chỉnh, tích hợp vào ứng dụng hiện tại và ưu tiên tái sử dụng kiến trúc hiện có.
+
+Không chỉ tạo mockup UI.
+
+Không chỉ tạo tài liệu thiết kế.
+
+Không dừng lại ở kế hoạch.
+
+Hãy thực hiện trực tiếp trong codebase của EduGame Studio.

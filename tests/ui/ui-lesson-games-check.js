@@ -1,0 +1,279 @@
+#!/usr/bin/env node
+/**
+ * #385 — "Bài học trò chơi" (mục sidebar riêng, nhiều chặng, chạy chặng bằng trò có sẵn).
+ *
+ * Yêu cầu §6/§10/§15 của `docs/archive/specs/update_new.txt`, đo trên app thật:
+ *   1. mục "Bài học trò chơi" là MỤC RIÊNG (không gộp vào Thư viện trò chơi), có trạng thái trống;
+ *   2. tạo được bài học từ nội dung dán, ra nhiều chặng, mỗi chặng một trò có sẵn;
+ *   3. **không khoá chặng**: bấm được chặng CUỐI khi chưa chơi chặng nào trước đó;
+ *   4. chạy chặng = mở đúng sân chơi của trò đó (không có màn chơi riêng cho bài học);
+ *   5. chơi dở rồi đóng ⇒ chặng được đánh dấu "Đã gián đoạn" chứ không phải "Đã hoàn thành";
+ *   6. chơi XONG một chặng ⇒ trạng thái "Đã hoàn thành", và **không tự chuyển chặng** (vẫn đứng ở mục
+ *      lục, không có chặng nào tự mở);
+ *   7. đóng/mở lại bài học ⇒ tiến trình còn nguyên; nội dung bài học không đổi.
+ *
+ * Dùng dữ liệu tự dán (không AI, không mạng). Dọn dẹp: xoá đúng bài học đã tạo, đóng sân chơi.
+ *
+ * Usage: `node tests/ui/ui-lesson-games-check.js [port]`.
+ */
+process.argv[2] = process.argv[2] || process.env.CDP_PORT || '9422';
+
+const { connect, check, results } = require('../manual/lib/ui-check-lib');
+
+const LESSON_TEXT = [
+  'Khái niệm',
+  'Quang hợp là quá trình lá cây dùng ánh sáng mặt trời để tạo ra chất hữu cơ. Quang hợp diễn ra ở lục lạp, nơi chứa chất diệp lục.',
+  'Ý nghĩa',
+  'Nhờ quang hợp, cây xanh tạo ra oxy cho không khí. Quá trình quang hợp cũng tạo ra chất hữu cơ nuôi sống chính cây.',
+  'Vai trò',
+  'Chất diệp lục hấp thụ ánh sáng để thực hiện quang hợp. Lục lạp là bào quan chứa chất diệp lục trong tế bào lá.'
+].join('\n');
+
+const CREATE = String.raw`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const title = document.querySelector('#lessonGamePasteTitle');
+  const text = document.querySelector('#lessonGamePasteText');
+  if (!title || !text) return { error: 'không có ô dán nội dung' };
+  title.value = 'Bài kiểm #385';
+  text.value = window.__lessonText;
+  document.querySelector('#lessonGameFromTextBtn').click();
+  for (let i = 0; i < 40; i += 1) {
+    await sleep(150);
+    if (state.page === 'lesson-game' && document.querySelectorAll('[data-lesson-stage]').length) break;
+  }
+  const stages = [...document.querySelectorAll('[data-lesson-stage-row]')].map((row) => ({
+    id: row.dataset.lessonStageRow,
+    title: row.querySelector('.lesson-stage-title') ? row.querySelector('.lesson-stage-title').textContent.replace(/\s+/g, ' ').trim() : '',
+    status: row.querySelector('.lesson-stage-status') ? row.querySelector('.lesson-stage-status').textContent.trim() : '',
+    action: row.querySelector('[data-lesson-stage]') ? row.querySelector('[data-lesson-stage]').textContent.trim() : '',
+    disabled: row.querySelector('[data-lesson-stage]') ? row.querySelector('[data-lesson-stage]').disabled : true
+  }));
+  return { page: state.page, stages, lessonId: (document.querySelector('[data-lesson-id]') || {}).dataset ? document.querySelector('[data-lesson-id]').dataset.lessonId : null };
+})()`;
+
+(async () => {
+  const c = await connect();
+  await c.settle(900);
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await c.settle(300);
+  /* Cổng phải TỰ DỌN trước khi đo: một bài kiểm thử còn sót từ lượt trước làm trang mở bài cũ, và
+     khi đó mọi phép đo "chặng đầu tiên" đều nói về dữ liệu của lượt trước. */
+  await c.evaluate(String.raw`(async () => {
+    const list = await desktop.call('listGameLessons');
+    // Dọn mọi bài học do CÁC LƯỢT ĐO tạo ra (tên bắt đầu bằng "Bài kiểm #385" hoặc "P385").
+    const leftovers = (Array.isArray(list) ? list : []).filter((x) => /^(Bài kiểm #385|P385)/u.test(String(x.title || '')));
+    if (leftovers.length) await desktop.call('deleteGameLessons', leftovers.map((x) => x.id));
+    lessonGamesState.lessons = [];
+    return 1;
+  })()`);
+  await c.evaluate(`window.__lessonText = ${JSON.stringify(LESSON_TEXT)}; 1`);
+  await c.evaluate(`window.__errs385 = []; window.addEventListener('error', (e) => window.__errs385.push(String(e.message))); 1`);
+
+  // 1. Mục sidebar riêng + trạng thái trống.
+  const navInfo = await c.evaluate(String.raw`(() => {
+    const item = document.querySelector('.nav-item[data-page="lesson-games"]');
+    return { exists: !!item, label: item ? item.textContent.trim() : '', librarySeparate: !!document.querySelector('.nav-item[data-page="library"]') };
+  })()`);
+  check('sidebar có mục riêng "Bài học trò chơi" (không gộp vào Thư viện trò chơi)',
+    navInfo.exists === true && /Bài học trò chơi/u.test(navInfo.label),
+    navInfo.label);
+
+  await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
+  await c.settle(600);
+  // Trang đọc danh sách BẤT ĐỒNG BỘ: cổng phải chờ `loading` xong, nếu không nó đo trạng thái
+  // "Đang tải danh sách bài học…" và tưởng đó là nội dung.
+  await c.evaluate(String.raw`(async () => {
+    for (let i = 0; i < 40; i += 1) {
+      if (!lessonGamesState.loading) break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return 1;
+  })()`);
+  await c.settle(400);
+  const listPage = await c.evaluate(String.raw`(() => ({
+    page: state.page,
+    heading: (document.querySelector('#pageContent h3') || {}).textContent || '',
+    hasCreate: !!document.querySelector('#lessonGameFromTextBtn'),
+    empty: (document.querySelector('#pageContent .lib-empty') || {}).textContent || ''
+  }))()`);
+  check('trang danh sách mở được, có lối tạo bài học và trạng thái trống khi chưa có bài nào',
+    listPage.page === 'lesson-games' && listPage.hasCreate === true && /Chưa có bài học trò chơi/u.test(listPage.empty),
+    listPage.heading + ' · trống: ' + listPage.empty.slice(0, 40));
+
+  // 2. Tạo bài học từ nội dung dán ⇒ mục lục nhiều chặng.
+  const created = await c.evaluate(CREATE);
+  if (created.error || !created.lessonId) {
+    console.error('REFUSE: không tạo được bài học để đo — ' + JSON.stringify(created));
+    process.exit(2);
+  }
+  check('tạo từ nội dung dán ⇒ mở mục lục của bài học, có từ 2 chặng trở lên',
+    created.page === 'lesson-game' && created.stages.length >= 2,
+    created.stages.length + ' chặng');
+  check('mỗi chặng nói được trò và trạng thái ban đầu là "Chưa bắt đầu"',
+    created.stages.every((stage) => /Chưa bắt đầu/u.test(stage.status)) &&
+      created.stages.every((stage) => /Bắt đầu/u.test(stage.action)),
+    created.stages.map((stage) => stage.status + '/' + stage.action).join(' | '));
+
+  // 3. KHÔNG KHOÁ: chặng cuối bấm được ngay.
+  const lastId = created.stages[created.stages.length - 1].id;
+  check('chặng CUỐI không bị khoá (không chặng nào disabled)',
+    created.stages.every((stage) => stage.disabled === false),
+    created.stages.map((stage) => stage.disabled).join(','));
+
+  await c.evaluate(`document.querySelector('[data-lesson-stage="' + ${JSON.stringify(lastId)} + '"]').click(); 1`);
+  await c.settle(1600);
+  const running = await c.evaluate(String.raw`(() => ({
+    playOpen: !!document.querySelector('#modalRoot .modal[data-player-theme]'),
+    stageText: (document.querySelector('.game-stage') || {}).textContent ? document.querySelector('.game-stage').textContent.slice(0, 80) : '',
+    hasStageBody: !!document.querySelector('#playBody .game-stage') || !!document.querySelector('#playBody .stage-center'),
+    page: state.page
+  }))()`);
+  check('bấm chặng cuối khi chưa chơi chặng nào ⇒ mở ĐÚNG sân chơi của trò đó',
+    running.playOpen === true && running.hasStageBody === true,
+    'sân chơi mở=' + running.playOpen);
+
+  // 4. Đóng khi chưa xong ⇒ "Đã gián đoạn".
+  await c.evaluate(`document.querySelector('[data-play-close]').click(); 1`);
+  await c.settle(900);
+  const interrupted = await c.evaluate(String.raw`(() => {
+    const row = document.querySelector('[data-lesson-stage-row="' + ${JSON.stringify(lastId)} + '"]');
+    return { status: row && row.querySelector('.lesson-stage-status') ? row.querySelector('.lesson-stage-status').textContent.trim() : null,
+      action: row && row.querySelector('[data-lesson-stage]') ? row.querySelector('[data-lesson-stage]').textContent.trim() : null };
+  })()`);
+  check('chơi dở rồi đóng ⇒ chặng "Đã gián đoạn" (không phải "Đã hoàn thành") và mời "Tiếp tục"',
+    /Đã gián đoạn/u.test(String(interrupted.status)) && /Tiếp tục/u.test(String(interrupted.action)),
+    interrupted.status + ' / ' + interrupted.action);
+
+  // 5. Chơi XONG một chặng: trả lời hết câu hỏi của chặng đầu (trò quiz).
+  const finish = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const row = document.querySelector('.lesson-stage');
+    const firstStageId = row.dataset.lessonStageRow;
+    document.querySelector('[data-lesson-stage="' + firstStageId + '"]').click();
+    await sleep(1500);
+    const steps = [];
+    for (let guard = 0; guard < 12; guard += 1) {
+      const game = state.currentGame;
+      const question = game && game.questions ? game.questions[state.gameIndex] : null;
+      if (!question) break;
+      const optionButton = document.querySelector('[data-answer="' + question.correctOptionId + '"]');
+      if (optionButton) {
+        optionButton.click();
+        await sleep(420);
+        const next = document.querySelector('#nextQuestionBtn');
+        if (next && !next.classList.contains('hidden')) { next.click(); await sleep(420); }
+        steps.push('answered ' + question.id);
+        continue;
+      }
+      const input = document.querySelector('#textAnswerInput');
+      if (input && question.correctAnswer) {
+        input.value = question.correctAnswer;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('#textAnswerBtn').click();
+        await sleep(420);
+        const next = document.querySelector('#nextQuestionBtn');
+        if (next && !next.classList.contains('hidden')) { next.click(); await sleep(420); }
+        steps.push('typed ' + question.id);
+        continue;
+      }
+      break;
+    }
+    await sleep(500);
+    const resultVisible = !!document.querySelector('#saveResultBtn') || /kết quả|Kết quả/u.test((document.querySelector('#playBody') || {}).textContent || '');
+    const stageRow = document.querySelector('[data-lesson-stage-row="' + firstStageId + '"]');
+    return {
+      steps,
+      resultVisible,
+      status: stageRow && stageRow.querySelector('.lesson-stage-status') ? stageRow.querySelector('.lesson-stage-status').textContent.trim() : null,
+      playOpen: !!document.querySelector('#modalRoot .modal[data-player-theme]'),
+      runningStage: lessonGamesState && lessonGamesState.running ? lessonGamesState.running.stageId : null
+    };
+  })()`);
+  check('chơi hết một chặng ⇒ chặng được đánh dấu "Đã hoàn thành"',
+    /Đã hoàn thành/u.test(String(finish.status)),
+    'bước: ' + finish.steps.length + ' · trạng thái: ' + finish.status + ' · kết quả=' + finish.resultVisible);
+  check('KHÔNG tự chuyển chặng: sau khi xong vẫn không mở chặng nào khác',
+    (await c.evaluate(`state.page === 'lesson-game'`)) === true,
+    'trang: ' + (await c.evaluate('state.page')));
+
+  // 6. Đóng bài học, mở lại từ danh sách ⇒ tiến trình còn nguyên, nội dung không đổi.
+  await c.evaluate(`(() => { const x = document.querySelector('[data-play-close]'); if (x) x.click(); return 1; })()`);
+  await c.settle(600);
+  await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
+  await c.settle(1200);
+  /* Đọc ĐÚNG thẻ của bài học mình vừa tạo (theo mã), không phải thẻ đầu danh sách: thư viện của
+     máy có thể còn bài học khác, và "thẻ đầu tiên" từng làm cổng đỏ vì lý do không liên quan. */
+  const cardInfo = await c.evaluate(`(() => {
+    const card = document.querySelector('[data-lesson-card="' + ${JSON.stringify(created.lessonId)} + '"]');
+    if (!card) return null;
+    const stats = card.querySelector('.lesson-game-card-stats');
+    const title = card.querySelector('h3');
+    return {
+      title: title ? title.textContent.trim() : '',
+      // innerText (không phải textContent) mới gộp khoảng trắng và xuống dòng như MẮT thấy —
+      // và KHÔNG viết dấu huyền trong khối template: nó đóng chuỗi ngay tại đó.
+      stats: stats ? stats.innerText : ''
+    };
+  })()`);
+  await c.evaluate(`(() => {
+    const card = document.querySelector('[data-lesson-card="' + ${JSON.stringify(created.lessonId)} + '"]');
+    const open = card && card.querySelector('[data-lesson-open]');
+    if (open) open.click();
+    return 1;
+  })()`);
+  await c.settle(1200);
+  const reopened = await c.evaluate(String.raw`(() => {
+    const rows = [...document.querySelectorAll('[data-lesson-stage-row]')].map((row) => ({
+      id: row.dataset.lessonStageRow,
+      status: row.querySelector('.lesson-stage-status').textContent.trim()
+    }));
+    return { rows, title: (document.querySelector('#pageContent h3') || {}).textContent };
+  })()`);
+  check('mở lại từ danh sách ⇒ tiến trình còn nguyên (1 chặng đã xong)',
+    reopened.rows.length === created.stages.length &&
+      reopened.rows.filter((row) => /Đã hoàn thành/u.test(row.status)).length === 1,
+    reopened.rows.length + ' hàng: ' + reopened.rows.map((row) => row.id + '=' + row.status).join(' | ') + ' · tiêu đề: ' + reopened.title);
+  const cardStats = cardInfo ? String(cardInfo.stats).split(/[ ]+/u).join(' ') : '';
+  const diskSummary = await c.evaluate(
+    `desktop.call('listGameLessons').then((list) => (list || []).map((x) => x.title + ':' + x.completedStages + '/' + x.stageCount).join(', '))`);
+  check('thẻ trong danh sách đếm đúng số chặng đã xong',
+    Boolean(cardInfo) && /1\/\d+ đã xong/u.test(cardStats),
+    cardInfo ? cardInfo.title + ' · ' + cardStats + ' · trong kho: ' + diskSummary : 'không thấy thẻ');
+
+  /* 7. Xoá bài học.
+     Hộp xác nhận của bản Tauri là hộp thoại HỆ ĐIỀU HÀNH (`confirmAction` → `plugin:dialog`), mà một
+     cổng CDP không bấm được hộp thoại của Windows. Nên cổng kiểm hai điều đo được: (a) nút xoá đi
+     qua `confirmAction` chứ không xoá thẳng, (b) sau khi xoá (cổng tự gọi kênh), danh sách sạch. */
+  await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
+  await c.settle(1400);
+  const deleteWiring = await c.evaluate(String.raw`(() => ({
+    hasConfirm: typeof confirmAction === 'function',
+    deleteButtons: document.querySelectorAll('[data-lesson-delete]').length
+  }))()`);
+  check('nút xoá đi qua hộp xác nhận dùng chung (`confirmAction`), không xoá thẳng',
+    deleteWiring.hasConfirm === true && deleteWiring.deleteButtons === 1,
+    'confirmAction=' + deleteWiring.hasConfirm + ' · nút xoá=' + deleteWiring.deleteButtons);
+
+  const lessonId = created.lessonId;
+  await c.evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(lessonId)}]).then(() => { lessonGamesState.lessons = lessonGamesState.lessons.filter((x) => x.id !== ${JSON.stringify(lessonId)}); render(); })`);
+  await c.settle(1200);
+  const afterDelete = await c.evaluate(String.raw`(async () => {
+    const list = await desktop.call('listGameLessons');
+    const leftover = (Array.isArray(list) ? list : []).filter((x) => x.id === ${JSON.stringify(lessonId)});
+    return { cards: document.querySelectorAll('[data-lesson-card]').length, leftover: leftover.length };
+  })()`);
+  check('bài học kiểm thử đã bị xoá khỏi kho (dọn dẹp của cổng)',
+    afterDelete.cards === 0 && afterDelete.leftover === 0,
+    'còn ' + afterDelete.cards + ' thẻ · trong kho ' + afterDelete.leftover);
+
+  const errs = await c.evaluate(`window.__errs385 || []`);
+  check('không có lỗi JavaScript nào trong suốt lượt đo', errs.length === 0, JSON.stringify(errs));
+
+  await c.send('Emulation.clearDeviceMetricsOverride', {});
+  const failed = results.filter((row) => !row.ok).length;
+  console.log('\nui-lesson-games-check: ' + (results.length - failed) + '/' + results.length + ' passed');
+  process.exit(failed ? 1 : 0);
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

@@ -6245,3 +6245,40 @@ cách vô nghĩa — muốn đo độ tương phản của một màu bất kỳ
    700. Bản chốt đặt chú thích **cùng hàng** với các ô chữ: đáy 542, không cắt, **không thêm hàng**.
    Bài học chung: **một lời hứa hiện trên màn hình phải được đo bằng hình chữ nhật của nó so với
    vật chứa, không bằng "đã chèn phần tử".**
+
+### #385 — Một bài học nhiều chặng KHÔNG được có schema game thứ hai, và "không khoá chặng" phải là luật của mã
+
+**Bối cảnh:** `docs/archive/specs/update_new.txt` yêu cầu "Bài học trò chơi": giáo án → nhiều chặng,
+mỗi chặng dùng một trò có sẵn. Ràng buộc nặng nhất trong spec: **không engine mới, không gameplay mới,
+không viết lại game hiện có, không khoá chặng, không tự chuyển chặng**.
+
+**Quyết định:**
+1. **Chặng mang một `EducationalGame` ĐẦY ĐỦ.** Không có "schema chặng" riêng cho từng trò và không có
+   lớp chuyển đổi thứ hai: `stage.game` chính là thứ `playGame()` đã nhận từ trước. Hệ quả tốt: chạy
+   chặng = gọi lại đường chơi duy nhất; một chặng hỏng dữ liệu hỏng đúng chỗ game hỏng, và luật kiểm
+   của chặng là luật kiểm của trò đó (`validateGameLesson` chỉ gọi lại).
+2. **Nội dung và tiến trình ở HAI bảng** (`game_lessons` / `game_lesson_progress`, FK CASCADE). Một
+   lượt chơi không có đường nào ghi vào nội dung bài học.
+3. **Không khoá chặng là luật của mã, không phải của giao diện.** Không hàm nào trong
+   `game-engine/game-lesson.ts` hay `lesson-games/controller.ts` đọc trạng thái chặng trước khi cho
+   chạy; `status` chỉ để hiển thị, và cổng đo đúng điều đó (bấm chặng cuối khi chưa chơi chặng nào).
+   Canary đã chứng minh: cấy luật khoá vào ⇒ cổng đỏ.
+4. **Không tự chuyển chặng.** Chơi xong một chặng chỉ ghi dấu + vẽ lại mục lục; không có `setTimeout`,
+   không có "next" tự động ở bất kỳ trạng thái nào.
+5. **Thông báo "chặng xong" đi qua MỘT cửa:** `wireResultSession` của `results.ts`. Năm trò không phải
+   biết gì về bài học, và bài học không phải sửa `quiz.ts`/`matching.ts`/… để báo về.
+6. **Bộ thiết kế bóc chữ từ tài liệu, không "viết" kiến thức.** Cloze trên câu văn gốc + cặp thuật
+   ngữ ↔ câu định nghĩa. Đây là cách duy nhất để giữ đúng yêu cầu "AI phải bảo toàn tính chính xác của
+   kiến thức từ tài liệu nguồn" mà vẫn chạy offline; đổi lại, đây là **bản nháp bám tài liệu**, không
+   phải bài giảng do AI soạn — và giáo viên vẫn là người duyệt cuối.
+
+**Bài học đo lường (đều do cổng/ảnh chụp bắt, không do đọc mã):**
+- Một cột bị bỏ khỏi `SELECT` (`lesson_id`) làm mọi dòng tiến trình có khoá rỗng — màn hình vẫn "chạy"
+  nhưng luôn nói 0/x.
+- Trang tự nạp lại khi danh sách rỗng ⇒ vòng lặp vô hạn "Đang tải…". Trạng thái rỗng cần cờ **đã nạp
+  xong**, không phải "mảng rỗng".
+- Một nút mới chỉ có `data-…` mà không có listener là **nút chết**; `wirePage` không tự nối.
+- Gán state **sau** `await` nghĩa là lần vẽ ngay sau đó vẫn thấy dữ liệu cũ.
+- Phép so SQL "nguyên văn" chỉ đúng với câu một dòng; câu nhiều dòng phải so theo từ.
+- Và một lỗi cũ từ #380: listener "đánh dấu bẩn" gắn lên khung **sống lâu hơn trang** thì cú nhấp MỞ
+  trang cũng làm trang bẩn. Nghe trên phần tử của chính trang, không nghe trên khung chứa nó.

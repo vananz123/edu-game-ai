@@ -35,6 +35,8 @@ const SLOTS = [
   // `parseGameConfig`/`parseGameDraft` của nó — cùng bộ Zod mà Electron chạy.
   { slot: 'EGCONTRACTS', entry: 'src/services/lesson/lesson-contracts.ts' },
   { slot: 'EGPROJECTS', entry: 'src/services/storage/project-ops.ts' },
+  // #385: "Bài học trò chơi" — nội dung + tiến trình, cùng đường V8 như `project:*`.
+  { slot: 'EGLESSONGAMES', entry: 'src/services/storage/lesson-game-ops.ts' },
   // Gói `.egame`: bộ đọc/ghi của Electron (`game-package.ts`) với `normalizeGame`
   // và bốn bộ kiểm thể loại đi kèm. Rust mở hộp thoại và đọc/ghi tệp; slot này
   // chỉ thấy chuỗi.

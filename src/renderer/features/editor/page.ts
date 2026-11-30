@@ -510,9 +510,15 @@ root.addEventListener('click', event => {
     const hint = $('[data-editor-save-hint]', bar);
     if (hint) hint.textContent = 'Có thay đổi chưa lưu';
   };
-  root.addEventListener('input', markDirty);
-  root.addEventListener('change', markDirty);
-  root.addEventListener('click', event => {
+  /* Nghe trên CHÍNH trang soạn, không phải `#pageContent`: `#pageContent` là khung sống lâu hơn
+     trang, nên cú nhấp MỞ trình soạn thảo (nút "Sửa" trong thẻ thư viện) vẫn đang lan xuống khi
+     listener vừa được gắn — và đánh dấu trang "có thay đổi chưa lưu" dù giáo viên chưa sửa gì. Hệ quả
+     đo được: mở một trò rồi bấm quay lại là bị hỏi "Rời trình chỉnh sửa?" (cổng `ui-page-trail-check`
+     34/38 từ #380 tới giờ). */
+  const dirtyScope = root.querySelector('.editor-page') || root;
+  dirtyScope.addEventListener('input', markDirty);
+  dirtyScope.addEventListener('change', markDirty);
+  dirtyScope.addEventListener('click', event => {
     const target = event.target;
     // Adding/removing/reordering rows is a change too; the buttons that only *save*
     // are excluded so the hint does not flip right before the page closes.

@@ -88,6 +88,12 @@ const DESKTOP_CALLS = Object.freeze({
   listProjects: { channel: 'project:list', group: 'data', kind: 'value', optional: false },
   deleteProject: { channel: 'project:delete', group: 'data', kind: 'value', optional: false },
   deleteProjects: { channel: 'project:delete-many', group: 'data', kind: 'value', optional: false },
+  // #385 — "Bài học trò chơi": nội dung bài học nhiều chặng + tiến trình chơi (hai bảng).
+  saveGameLesson: { channel: 'lesson-game:save', group: 'data', kind: 'value', optional: false },
+  listGameLessons: { channel: 'lesson-game:list', group: 'data', kind: 'value', optional: false },
+  getGameLesson: { channel: 'lesson-game:get', group: 'data', kind: 'value', optional: false },
+  deleteGameLessons: { channel: 'lesson-game:delete', group: 'data', kind: 'value', optional: false },
+  saveLessonProgress: { channel: 'lesson-game:save-progress', group: 'data', kind: 'value', optional: false },
 
   // ── files: nhập/xuất tệp, tài liệu, câu hỏi, ảnh minh hoạ ────────────────
   importDocument: { channel: 'files:import-document', group: 'files', kind: 'value', optional: false },
@@ -206,6 +212,8 @@ const DESKTOP_ARGC = Object.freeze({
   saveLessonDocument: 1,
   saveLessonAnalysis: 1,
   saveProjectDraft: 1,
+  saveGameLesson: 1,
+  saveLessonProgress: 1,
   saveSettings: 1,
   exportGame: 1,
   importIllustration: 1,

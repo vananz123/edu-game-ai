@@ -324,8 +324,23 @@ pub(crate) fn is_known_sql(sql: &str) -> bool {
         "DELETE FROM games WHERE id = @id",
         "DELETE FROM game_projects WHERE id = @id",
         "DELETE FROM sessions WHERE id = @id",
+        // #385 — nhóm `lesson-game:*` (Bài học trò chơi). Hai bảng: nội dung và tiến trình.
+        "SELECT id, title, subject, grade, stage_count, total_minutes, data_json, created_at, updated_at FROM game_lessons ORDER BY updated_at DESC",
+        "SELECT id, created_at, data_json FROM game_lessons WHERE id = @id",
+        "SELECT lesson_id, data_json FROM game_lesson_progress",
+        "DELETE FROM game_lessons WHERE id = @id",
     ];
-    KNOWN.contains(&sql) || known_write(sql)
+    if KNOWN.contains(&sql) {
+        return true;
+    }
+    /* Câu đọc viết nhiều dòng trong TypeScript (`SELECT … FROM …` xuống dòng theo cột) nên phép so
+       nguyên văn trượt; so theo TỪ, cùng cách `known_write` đã làm. Vẫn là phép so NGUYÊN VĂN sau khi
+       gộp khoảng trắng — không phải khớp mẫu, nên không mở đường cho câu lạ. */
+    let squashed = sql.split_whitespace().collect::<Vec<_>>().join(" ");
+    KNOWN
+        .iter()
+        .any(|known| known.split_whitespace().collect::<Vec<_>>().join(" ") == squashed)
+        || known_write(sql)
 }
 
 /// Câu ghi vốn viết nhiều dòng trong mã nguồn: so theo từng từ để thụt lề không
@@ -337,6 +352,8 @@ fn known_write(sql: &str) -> bool {
         "INSERT INTO sessions (id,created_at,data_json) VALUES (@id,@created_at,@data_json) ON CONFLICT(id) DO UPDATE SET data_json=excluded.data_json",
         "INSERT INTO game_projects (id,game_id,status,step,data_json,schema_version,created_at,updated_at) VALUES (@id,@game_id,@status,@step,@data_json,@schema_version,@created_at,@updated_at) ON CONFLICT(id) DO UPDATE SET game_id=excluded.game_id, status=excluded.status, step=excluded.step, data_json=excluded.data_json, schema_version=excluded.schema_version, updated_at=excluded.updated_at",
         "DELETE FROM sessions WHERE id <> @id AND id NOT IN ( SELECT id FROM sessions WHERE id <> @id ORDER BY created_at DESC LIMIT 999 )",
+        "INSERT INTO game_lessons (id,title,subject,grade,stage_count,total_minutes,data_json,schema_version,created_at,updated_at) VALUES (@id,@title,@subject,@grade,@stage_count,@total_minutes,@data_json,@schema_version,@created_at,@updated_at) ON CONFLICT(id) DO UPDATE SET title=excluded.title, subject=excluded.subject, grade=excluded.grade, stage_count=excluded.stage_count, total_minutes=excluded.total_minutes, data_json=excluded.data_json, schema_version=excluded.schema_version, updated_at=excluded.updated_at",
+        "INSERT INTO game_lesson_progress (lesson_id,data_json,updated_at) VALUES (@lesson_id,@data_json,@updated_at) ON CONFLICT(lesson_id) DO UPDATE SET data_json=excluded.data_json, updated_at=excluded.updated_at",
     ];
     let squashed = sql.split_whitespace().collect::<Vec<_>>().join(" ");
     KNOWN_WRITES.contains(&squashed.as_str())

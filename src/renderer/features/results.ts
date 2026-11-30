@@ -168,6 +168,10 @@ function animateResultScore(summary) {
 }
 
 function wireResultSession(game, summary, details, defaultName) {
+  /* #385: mọi trò đều đi qua đây khi màn kết quả hiện ra — nên đây là chỗ DUY NHẤT báo "chặng đã
+     xong" cho lớp điều phối Bài học trò chơi. Không trò nào phải biết về bài học, và bài học không
+     phải sửa gameplay của trò nào. */
+  if (typeof lessonStageFinished === 'function') lessonStageFinished(game, summary);
   celebrateGameResults(summary);
   animateResultScore(summary);
   const button = document.getElementById('saveResultBtn');

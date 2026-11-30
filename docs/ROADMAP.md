@@ -891,3 +891,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   bị cắt 8px, `flex-basis:100%` làm sân chơi cao thêm 40px). Cổng mới `ui-answer-reveal-check`
   **13/13**, đã chứng minh đỏ được (**5/12**). `ui-answer-mode-check` **219/219**,
   `ui-fullscreen-check` **20/20**. Chưa đo: bấm bằng tay trước lớp, trình chiếu 1920.
+
+- [x] **#385 "Bài học trò chơi"** (`docs/archive/specs/update_new.txt`): mục sidebar riêng; mỗi chặng
+  mang một `EducationalGame` đầy đủ nên "chạy chặng" = `playGame(stage.game)`; nội dung và tiến trình ở
+  hai bảng (`game_lessons` / `game_lesson_progress`, FK CASCADE); bộ thiết kế **offline** bóc cloze từ
+  chính câu văn giáo án (2–5 chặng); không khoá chặng, không tự chuyển chặng (chứng minh bằng canary).
+  Cổng mới `ui-lesson-games-check` **14/14**, unit **122/122** (façade 107 → 112 lời gọi). Sửa kèm lỗi
+  cũ từ #380: mở trình soạn là "bẩn" ⇒ `ui-page-trail-check` **34/38 → 38/38**. Chưa làm: AI sinh cấu
+  trúc bài học qua model, trình soạn bài học trong UI, phiên chơi lưu để "Tiếp tục" đúng câu đang dở.

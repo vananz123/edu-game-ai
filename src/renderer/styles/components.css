@@ -1589,3 +1589,86 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
 /* Ba nút trong một hàng (Trả lời · Gợi ý · Đáp án) phải xuống dòng gọn ở màn hẹp thay vì ép ô
    nhập lại thành một ô 60px. */
 .text-answer-box { flex-wrap: wrap; }
+
+/* === #385 — "Bài học trò chơi" (danh sách + mục lục) =============================
+   Mục lục là giao diện trung tâm để giáo viên điều hướng bài học, nên nó là một dãy hàng đọc được
+   nhanh: số thứ tự, tên chặng + trạng thái + điểm, trò và thời lượng, rồi một nút chạy. Màu trạng
+   thái lấy từ bảng màu sẵn có (xanh = xong, tím = đang chơi, hổ phách = gián đoạn), không thêm màu
+   mới để theme tối vẫn đúng. */
+.lesson-games-page .lesson-game-create { margin: 0 0 16px; }
+.lesson-game-create-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.lesson-game-create-select { min-width: 260px; }
+.lesson-game-create-paste { margin-top: 12px; }
+.lesson-game-create-paste summary { cursor: pointer; font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+.lesson-game-create-paste textarea {
+  width: 100%;
+  margin: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.lesson-game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.lesson-game-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lesson-game-card h3 { margin: 0; font-size: 15px; color: var(--text); }
+.lesson-game-card-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lesson-game-card-stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+.lesson-game-card-stats strong { color: var(--text); }
+.lesson-game-card-actions { display: flex; gap: 8px; margin-top: auto; }
+.lesson-game-head { margin-bottom: 14px; }
+.lesson-game-desc { margin: 0 0 8px; color: var(--text); font-size: 13px; }
+.lesson-game-objectives { margin: 0 0 8px; padding-left: 20px; font-size: 13px; color: var(--text); }
+.lesson-stage-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lesson-stage {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+}
+.lesson-stage-order {
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--purple) 16%, var(--panel));
+  color: var(--text);
+  font-weight: 800;
+  font-size: 13px;
+}
+.lesson-stage-body { flex: 1; min-width: 0; }
+.lesson-stage-title { font-weight: 700; font-size: 14px; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lesson-stage-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lesson-stage-objective { font-size: 12px; color: var(--text); margin-top: 4px; }
+.lesson-stage-reason { font-size: 12px; color: var(--muted); margin-top: 2px; font-style: italic; }
+.lesson-stage-score { font-size: 12px; font-weight: 700; color: var(--muted); }
+.lesson-stage-actions { flex: 0 0 auto; }
+.lesson-stage-status {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--panel);
+}
+.lesson-stage-status.is-completed { color: #0f7b4f; border-color: #0f7b4f55; background: #0f7b4f14; }
+.lesson-stage-status.is-playing { color: var(--purple); border-color: color-mix(in srgb, var(--purple) 45%, transparent); background: color-mix(in srgb, var(--purple) 12%, var(--panel)); }
+.lesson-stage-status.is-interrupted { color: #9a6b00; border-color: #9a6b0055; background: #9a6b0014; }
+html[data-theme="dark"] .lesson-stage-status.is-completed { color: #6ee7b0; }
+html[data-theme="dark"] .lesson-stage-status.is-interrupted { color: #f3c168; }

@@ -151,6 +151,7 @@
   /* @slot EGCONTRACTS */
   /* @slot EGOPS */
   /* @slot EGPROJECTS */
+  /* @slot EGLESSONGAMES */
   /* @slot EGPACKAGES */
 
   // `require` mà slot nhập tài liệu (EGFILES) còn với tới sau khi đã thay thư
@@ -226,6 +227,7 @@
 
   var ops = available.EGOPS;
   var projects = available.EGPROJECTS;
+  var lessonGames = available.EGLESSONGAMES;
   var packages = available.EGPACKAGES;
   var files = available.EGFILES;
   var lessons = available.EGLESSON;
@@ -334,6 +336,13 @@
     'project:list': async function () { return projects.listProjects(store); },
     'project:delete': async function (projectId) { return projects.deleteProject(store, projectId); },
     'project:delete-many': async function (projectIds) { return projects.deleteProjects(store, projectIds); },
+    // Nhóm `lesson-game:*`: bài học nhiều chặng. Nội dung và tiến trình ở hai bảng khác nhau,
+    // nên chơi xong một chặng không thể sửa nội dung bài học (#385).
+    'lesson-game:save': async function (lesson) { return lessonGames.saveGameLesson(store, lesson, __eg_now); },
+    'lesson-game:list': async function () { return lessonGames.listGameLessons(store); },
+    'lesson-game:get': async function (lessonId) { return lessonGames.getGameLesson(store, lessonId); },
+    'lesson-game:delete': async function (lessonIds) { return lessonGames.deleteGameLessons(store, lessonIds); },
+    'lesson-game:save-progress': async function (progress) { return lessonGames.saveLessonProgress(store, progress, __eg_now); },
     // Bản nháp còn nhắc tới ảnh nào — cùng câu đọc với `library:image-refs`, tách
     // tên để cổng kiểm tra biết kênh nào dọn ảnh sau một lệnh xoá dự án.
     'project:image-refs': async function () {

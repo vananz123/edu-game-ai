@@ -92,6 +92,7 @@
         <button class="nav-item active flex items-center gap-[10px] py-2 px-[10px] rounded-lg text-left font-semibold bg-transparent text-[#4b5566] transition duration-150 hover:bg-[#f6f6ff] hover:text-[#4f46e5] [&.active]:bg-brand-soft [&.active]:text-[#4f46e5] max-compact:justify-center max-compact:px-0" data-page="library"><span class="nav-icon" data-icon="library" data-icon-size="16"></span><span class="max-compact:hidden">Thư viện trò chơi</span><span class="nav-count ml-auto bg-white border border-[#e3e3fb] rounded-md px-[7px] py-[2px] text-[12px] max-compact:hidden" id="navGameCount">1</span></button>
         <button class="nav-item flex items-center gap-[10px] py-2 px-[10px] rounded-lg text-left font-semibold bg-transparent text-[#4b5566] transition duration-150 hover:bg-[#f6f6ff] hover:text-[#4f46e5] [&.active]:bg-brand-soft [&.active]:text-[#4f46e5] max-compact:justify-center max-compact:px-0" data-page="create-wizard" title="Nhập giáo án để AI local phân tích và gợi ý trò chơi"><span class="nav-icon" data-icon="wand-sparkles" data-icon-size="16"></span><span class="max-compact:hidden">Tạo từ giáo án</span></button>
         <button class="nav-item flex items-center gap-[10px] py-2 px-[10px] rounded-lg text-left font-semibold bg-transparent text-[#4b5566] transition duration-150 hover:bg-[#f6f6ff] hover:text-[#4f46e5] [&.active]:bg-brand-soft [&.active]:text-[#4f46e5] max-compact:justify-center max-compact:px-0" data-page="create" title="Tôi đã biết muốn tạo trò chơi nào"><span class="nav-icon" data-icon="shapes" data-icon-size="16"></span><span class="max-compact:hidden">Tạo trò chơi</span></button>
+        <button class="nav-item flex items-center gap-[10px] py-2 px-[10px] rounded-lg text-left font-semibold bg-transparent text-[#4b5566] transition duration-150 hover:bg-[#f6f6ff] hover:text-[#4f46e5] [&.active]:bg-brand-soft [&.active]:text-[#4f46e5] max-compact:justify-center max-compact:px-0" data-page="lesson-games" title="Bài học nhiều chặng: mỗi chặng là một trò chơi có sẵn"><span class="nav-icon" data-icon="layers" data-icon-size="16"></span><span class="max-compact:hidden">Bài học trò chơi</span></button>
         <button class="nav-item flex items-center gap-[10px] py-2 px-[10px] rounded-lg text-left font-semibold bg-transparent text-[#4b5566] transition duration-150 hover:bg-[#f6f6ff] hover:text-[#4f46e5] [&.active]:bg-brand-soft [&.active]:text-[#4f46e5] max-compact:justify-center max-compact:px-0" data-page="lesson-plans"><span class="nav-icon" data-icon="file-text" data-icon-size="16"></span><span class="max-compact:hidden">Giáo án</span></button>
         <button class="nav-item flex items-center gap-[10px] py-2 px-[10px] rounded-lg text-left font-semibold bg-transparent text-[#4b5566] transition duration-150 hover:bg-[#f6f6ff] hover:text-[#4f46e5] [&.active]:bg-brand-soft [&.active]:text-[#4f46e5] max-compact:justify-center max-compact:px-0" data-page="my-projects"><span class="nav-icon" data-icon="folder-open" data-icon-size="16"></span><span class="max-compact:hidden">Dự án của tôi</span></button>
         <button class="nav-item flex items-center gap-[10px] py-2 px-[10px] rounded-lg text-left font-semibold bg-transparent text-[#4b5566] transition duration-150 hover:bg-[#f6f6ff] hover:text-[#4f46e5] [&.active]:bg-brand-soft [&.active]:text-[#4f46e5] max-compact:justify-center max-compact:px-0" data-page="sessions"><span class="nav-icon" data-icon="circle-fading-arrow-up" data-icon-size="16"></span><span class="max-compact:hidden">Lịch sử kết quả</span></button>
@@ -175,6 +176,8 @@
   <script defer src="renderer/features/lesson-chat.js"></script>
   <script defer src="renderer/pages/lesson-plans.js"></script>
   <script defer src="renderer/pages/my-projects.js"></script>
+  <script defer src="renderer/features/lesson-games/controller.js"></script>
+  <script defer src="renderer/pages/lesson-games.js"></script>
   <!-- State dùng chung của wizard, tách theo khu vực (DECISIONS #150). Nạp đúng
        thứ tự cũ: một số hằng số cấp cao được tính ngay lúc nạp, nên đảo thứ tự
        có thể gây "Cannot access … before initialization" (xem
@@ -241,6 +244,9 @@
        lock, practice penalty, explanation gate, and the once-only score record.
        Must load before every features/games/*.js that calls it. -->
   <script defer src="game-engine/answer-flow.js"></script>
+  <!-- #385: "Bài học trò chơi" — luật dữ liệu + bộ thiết kế chạy offline (bóc câu từ giáo án). -->
+  <script defer src="game-engine/game-lesson.js"></script>
+  <script defer src="game-engine/game-lesson-design.js"></script>
   <!-- House Building Mode (DECISIONS #140): pure construction/streak economy,
        loaded before games/house.js which drives the 3D house from it. -->
   <script defer src="game-engine/house-build.js"></script>

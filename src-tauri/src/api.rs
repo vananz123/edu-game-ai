@@ -44,6 +44,13 @@ pub fn hand_written(command: &str) -> Option<(&'static str, &'static str)> {
         "list_projects" => ("project:list", "list_projects"),
         "delete_project" => ("project:delete", "delete_project"),
         "delete_projects" => ("project:delete-many", "delete_projects"),
+        // #385 — "Bài học trò chơi": năm kênh, sinh bởi `library_channel!` bên dưới,
+        // cùng engine V8 (`lesson-game-ops.ts`) và cùng `edugame.sqlite`.
+        "save_game_lesson" => ("lesson-game:save", "save_game_lesson"),
+        "list_game_lessons" => ("lesson-game:list", "list_game_lessons"),
+        "get_game_lesson" => ("lesson-game:get", "get_game_lesson"),
+        "delete_game_lessons" => ("lesson-game:delete", "delete_game_lessons"),
+        "save_lesson_progress" => ("lesson-game:save-progress", "save_lesson_progress"),
         // Gói `.egame`: luật trong V8 (`game-package.ts`), hộp thoại và tệp ở
         // `package.rs`. Hàm nhận thêm `AppHandle` để mở hộp thoại của tiến trình.
         "export_game" => ("files:export-game", "export_game"),
@@ -196,6 +203,11 @@ const INVOKE_CHANNELS: &[&str] = &[
     "project:list",
     "project:delete",
     "project:delete-many",
+    "lesson-game:save",
+    "lesson-game:list",
+    "lesson-game:get",
+    "lesson-game:delete",
+    "lesson-game:save-progress",
     "files:import-document",
     "files:import-document-from-path",
     "files:import-questions",
@@ -405,6 +417,12 @@ async fn dispatch(app: &AppHandle, channel: &str, args: &[Value]) -> Result<Valu
         | "project:list"
         | "project:delete"
         | "project:delete-many" => crate::library::run(app, channel, &args),
+        // #385 — cùng đường, cùng luồng engine: luật nằm ở `lesson-game-ops.ts`.
+        "lesson-game:save"
+        | "lesson-game:list"
+        | "lesson-game:get"
+        | "lesson-game:delete"
+        | "lesson-game:save-progress" => crate::library::run(app, channel, &args),
         // Hai kênh gói: tham số đầu là trò chơi (chỉ kênh xuất dùng), phần còn
         // lại nằm ở `package.rs`.
         "files:export-game" => match args.first() {
@@ -615,8 +633,15 @@ library_channel! {
     save_project_draft(project: serde_json::Value) => "project:save-draft",
     get_project(project_id: String) => "project:get",
     delete_project(project_id: String) => "project:delete",
-    delete_projects(project_ids: Vec<String>) => "project:delete-many";
+    delete_projects(project_ids: Vec<String>) => "project:delete-many",
+    // #385 — "Bài học trò chơi". Tham số đúng như `desktop.call(...)` gửi: một bài học, một mã,
+    // một mảng mã, một tiến trình. Luật kiểm nằm ở `lesson-game-ops.ts`.
+    save_game_lesson(lesson: serde_json::Value) => "lesson-game:save",
+    get_game_lesson(lesson_id: String) => "lesson-game:get",
+    delete_game_lessons(lesson_ids: Vec<String>) => "lesson-game:delete",
+    save_lesson_progress(progress: serde_json::Value) => "lesson-game:save-progress";
     list_projects() => "project:list",
+    list_game_lessons() => "lesson-game:list",
 }
 
 /// Hai kênh gói nhận tham số đúng như hook của `preload.ts` gửi

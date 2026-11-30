@@ -111,3 +111,27 @@ CREATE TABLE IF NOT EXISTS lesson_chat_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_lesson_chat_messages_chat ON lesson_chat_messages(chat_id, position);
 CREATE INDEX IF NOT EXISTS idx_lesson_chats_updated ON lesson_chats(updated_at DESC);
+
+-- #385 — "Bài học trò chơi": nội dung bài học nhiều chặng.
+-- Nội dung và tiến trình nằm ở HAI bảng: chơi xong một chặng chỉ ghi vào bảng tiến trình, nên
+-- không có đường nào để một lượt chơi sửa nội dung bài học (spec §11). `stage_count`/`total_minutes`
+-- là bản sao để trang danh sách không phải parse `data_json` của mọi dòng.
+CREATE TABLE IF NOT EXISTS game_lessons (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  grade TEXT NOT NULL,
+  stage_count INTEGER NOT NULL,
+  total_minutes INTEGER NOT NULL,
+  data_json TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_game_lessons_updated_at ON game_lessons(updated_at DESC);
+CREATE TABLE IF NOT EXISTS game_lesson_progress (
+  lesson_id TEXT PRIMARY KEY,
+  data_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (lesson_id) REFERENCES game_lessons(id) ON DELETE CASCADE
+);

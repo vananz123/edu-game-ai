@@ -109,6 +109,12 @@ pub fn run() {
             api::list_projects,
             api::delete_project,
             api::delete_projects,
+            // #385 — "Bài học trò chơi": năm lệnh sinh bởi `library_channel!`.
+            api::save_game_lesson,
+            api::list_game_lessons,
+            api::get_game_lesson,
+            api::delete_game_lessons,
+            api::save_lesson_progress,
             api::import_document,
             api::import_document_from_path,
             api::import_questions,

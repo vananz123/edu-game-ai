@@ -171,6 +171,9 @@ function wirePage() {
   wireGameMenus();
   // #182: the chat frame lives inside this page; its fields are bound after insertion.
   if (state.page === 'lesson-plans' && typeof wireLessonChat === 'function') wireLessonChat();
+  // #385: nút của danh sách/mục lục bài học trò chơi được nối sau khi markup đã vào trang.
+  if (state.page === 'lesson-games' && typeof wireLessonGames === 'function') wireLessonGames();
+  if (state.page === 'lesson-game' && typeof wireLessonGamePage === 'function') wireLessonGamePage();
   $('#pageContent').querySelectorAll('[data-page]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.page)));
   $('#pageContent').querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', () => {
     // #120: picking a feature from a card menu closes it first, so the action (play,

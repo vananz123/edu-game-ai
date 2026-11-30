@@ -147,6 +147,9 @@ function closePlaySurface() {
     answerExplanationStopGuard();
     state.answerExplanationShown = null;
     $('#modalRoot').innerHTML = '';
+    /* #385: nếu sân chơi này đang chạy một CHẶNG của Bài học trò chơi thì đóng giữa chừng phải được
+       ghi là "gián đoạn" — mục lục không được nói "đang chơi" cho một chặng đã bị đóng. */
+    if (typeof lessonStageInterrupted === 'function') lessonStageInterrupted();
 }
 document.addEventListener('click', (e) => {
     const fsBtn = e.target && e.target.closest ? e.target.closest('[data-play-fullscreen]') : null;

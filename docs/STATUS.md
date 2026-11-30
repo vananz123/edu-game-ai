@@ -7,6 +7,65 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### 2026-11-30 — #385 "Bài học trò chơi": giáo án → nhiều chặng, mỗi chặng một trò có sẵn
+
+- **Yêu cầu:** `docs/archive/specs/update_new.txt` — mục sidebar riêng, AI/thiết kế chia giáo án thành
+  nhiều chặng dùng **chỉ** các trò đang có, mục lục điều hướng, **không khoá chặng**, **không tự
+  chuyển chặng**, nội dung ≠ tiến trình, offline-first, không engine mới.
+- **Đã có sẵn và tái dùng (khảo sát §2):** 5 template trò (`quiz`, `scenario`, `matching`,
+  `treasure-hunt`, `race`) + một cửa vào duy nhất `playGame(game)`; thư viện SQLite qua cầu V8 nhúng
+  (`library-ops`/`project-ops` + `template.js` + `embedded.rs::is_known_sql`); façade 112 lời gọi
+  (trước #385: 107); `confirmAction`/`askText` (#380/#381); result screen một cửa
+  (`wireResultSession`).
+- **Thiết kế chốt:** mỗi chặng mang một `EducationalGame` ĐẦY ĐỦ (`stage.game`) ⇒ "chạy chặng" chỉ là
+  `playGame(stage.game)`, không có đường chơi thứ hai và không có schema game mới. Nội dung bài học ở
+  bảng `game_lessons`, tiến trình ở `game_lesson_progress` (FK CASCADE) ⇒ chơi xong một chặng không
+  thể sửa nội dung.
+- **Bộ thiết kế offline (`game-engine/game-lesson-design.ts`):** bóc **cloze từ chính câu văn của
+  giáo án** (không "viết ra" kiến thức mới — ràng buộc "bảo toàn tính chính xác của tài liệu"), ghép
+  cặp thuật ngữ ↔ câu gốc, kho báu, điền từ, đường đua; 2–5 chặng tuỳ lượng câu bóc được, không chia
+  máy móc theo số tiêu đề. Đếm thuật ngữ bằng **cửa sổ trượt** (regex tham lam chỉ ra 1 thuật ngữ cho
+  cả giáo án) và bỏ cụm con của cụm đã chọn (nếu không "chất diệp" thành đáp án thứ hai).
+- **Lớp điều phối (`renderer/features/lesson-games/controller.ts`):** mở/ghi tiến trình/tạo từ giáo án
+  đã lưu hoặc chữ dán; `lessonStageFinished` được gọi từ **một chỗ duy nhất** trong
+  `wireResultSession` (các trò không biết gì về bài học); đóng sân chơi giữa chừng ⇒ "Đã gián đoạn";
+  **không hàm nào kiểm tra chặng trước**.
+- **Năm lỗi tự bắt trong lúc đo (cả năm đều do cổng hoặc ảnh chụp bắt):**
+  1. `PROGRESS_SELECT_ALL_SQL` đọc `data_json` mà quên cột `lesson_id` ⇒ khoá tiến trình là chuỗi rỗng,
+     thẻ luôn "0/x đã xong".
+  2. Danh sách tự nạp lại mỗi lần rỗng ⇒ vòng lặp vô hạn "Đang tải…" (thêm cờ `loaded`).
+  3. Nút "Mở bài học" **không được nối sự kiện** (`wirePage` chỉ nối `[data-action]`) ⇒ bấm không làm
+     gì; mục lục 0 hàng.
+  4. `lessonGamePinProgress` chỉ gán `open.progress` SAU `await` ⇒ mục lục vẽ lại vẫn nói "Đang chơi".
+  5. Hai câu SQL mới viết nhiều dòng nên phép so **nguyên văn** của `is_known_sql` trượt ⇒
+     `SQL không thuộc nhóm thư viện`; nay so theo TỪ như `known_write`.
+- **Một lỗi cũ được sửa nhân tiện (từ #380, đã đỏ từ đó):** `wireEditorPage` gắn listener "đánh dấu bẩn"
+  lên `#pageContent` — khung sống lâu hơn trang — nên cú nhấp **mở** trình soạn vẫn đang lan xuống khi
+  listener vừa gắn ⇒ mở trò ra là "có thay đổi chưa lưu", bấm quay lại bị hỏi hộp thoại native.
+  `ui-page-trail-check` **34/38 → 38/38**.
+- **Cổng mới `tests/ui/ui-lesson-games-check.js` — 14/14:** mục sidebar riêng; trạng thái trống; tạo
+  từ nội dung dán ra **5 chặng**; mọi chặng "Chưa bắt đầu" và **không chặng nào disabled**; bấm **chặng
+  CUỐI** khi chưa chơi chặng nào ⇒ mở đúng sân chơi; đóng giữa chừng ⇒ "Đã gián đoạn" + "Tiếp tục";
+  chơi hết một chặng ⇒ "Đã hoàn thành"; **không tự chuyển chặng**; mở lại từ danh sách ⇒ tiến trình
+  còn nguyên (1/5); thẻ đếm "1/5 đã xong"; xoá đi qua `confirmAction`; dọn sạch kho sau khi đo.
+  **Đã chứng minh cổng biết đỏ:** cấy luật "chặng trước chưa xong thì không cho chạy" ⇒ cổng đỏ đúng
+  phép đo "bấm chặng cuối".
+- **Unit `tests/unit/game-lesson.test.ts` — 8 nhóm:** chuẩn hoá (sắp lại `order`, cấp mã chặng sau khi
+  sắp), luật kiểm (trùng mã chặng, thiếu cặp, lệch `gameType`, đáp án không nằm trong phương án), tiến
+  trình không sửa nội dung, đề xuất chặng kế (không khoá), tóm tắt, bộ thiết kế **không bịa** (mọi đáp
+  án đúng phải có trong tài liệu nguồn) và tất định, giáo án quá ngắn, đổi loại trò. Bộ unit
+  **121 → 122**.
+- **Kiểm lại:** `tsc` sạch · unit **122/122** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1264 hàm / 10149 chỗ gọi) · `check:embedded` **6 228,9 KiB** ·
+  `cargo tauri build` OK · `ui-lesson-games-check` **14/14** · `ui-dark-surface-check` **31/31** ·
+  `ui-answer-mode-check` **219/219** · `ui-page-trail-check` **38/38** · `ui-motion-check` **19/19** ·
+  `ui-fill-blank-boxes-check` **15/15** · `ui-answer-reveal-check` **13/13** · `ui-confirm-cancel-check`
+  **8/8** (façade 107 → **112** lời gọi, cập nhật `desktop-facade.test.ts`).
+- **Chưa làm (và nói rõ):** **AI sinh cấu trúc bài học** — bộ thiết kế hiện chạy offline và bóc câu từ
+  tài liệu, chưa gọi model; chưa có **trình soạn bài học** để sửa tên/mục tiêu/đổi loại trò/thêm-xoá-sắp
+  chặng trong UI (luật `validateGameLesson` + `convertStageGameType` đã có và đã kiểm); chưa có
+  **phiên chơi được lưu** để "Tiếp tục" khôi phục đúng câu đang dở (hiện chặng chơi lại từ đầu); chưa
+  đo LAN/trình chiếu của một chặng.
 ### 2026-11-26 — #384 ô chữ cho câu hỏi ĐIỀN TỪ (theo ảnh mẫu của chủ dự án)
 
 - **Yêu cầu:** chủ dự án đưa ảnh một trò chơi khác — đáp án vẽ thành **các ô vuông rời, mỗi ô một
@@ -143,33 +202,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Chưa đo:** theme tối của **sân chơi** (`.modal[data-player-theme]` — nó có bảng màu theo "thế
   giới" riêng, không thuộc theme app) và của bảng LAN/trình chiếu; chưa thử `prefers-color-scheme`
   của Windows ở chế độ "Theo hệ thống".
-
-### 2026-11-26 — #382 phát hành v0.5.7
-
-- **Vì sao có bản này:** #378–#381 sửa bốn lỗi người dùng báo trực tiếp (lời mời khung chat rỗng,
-  kích thước ô đáp án khi trả lời, "Huỷ" vẫn xoá, `prompt()` treo renderer) — bản cài 0.5.6 vẫn
-  mang cả bốn.
-- **Năm nguồn phiên bản + hai gateway cùng nhảy lên 0.5.7:** `package.json` / `package-lock.json`,
-  `src-tauri/Cargo.toml` (+ `Cargo.lock` của chính package), `src-tauri/tauri.conf.json`,
-  `GET /health` của `server/index.ts`, `DEFAULT_VERSION` của `worker/index.ts`; test
-  `worker-gateway` theo 0.5.7.
-- **Worker deploy lại TRƯỚC khi dựng bộ cài:** bundle **811 000 B**, etag `b2d75b89d20d…`,
-  `smoke:gateway --expect-version 0.5.7 --pilot` **4/4** (*version=0.5.7*).
-- **Chuỗi dựng:** `tsc` sạch · unit **119/119** · `npm run build` · `check:embedded` khớp
-  (**6 217,2 KiB**) · `check:pilot` **hai dòng OK** (*"gateway đang chạy là edugame-ai-gateway
-  0.5.7 (200)"*, URL trong 57 973 KiB exe) · `cargo tauri build`.
-- **Bộ cài:** `EduGame Studio (Tauri)_0.5.7_x64-setup.exe` — **16 413 665 B**, SHA-256
-  `2d427e178c31e01745e5646e8e342df3bccb809643a4dd58d8eeeca5767f3283`.
-- **Chưa làm được:** kiểm bằng cách **cài thật** (`/S`). Ba lần thử đều treo: tiến trình cài còn
-  sống (~16 MB) mà không tạo thư mục đích, registry vẫn `DisplayVersion 0.5.6` ở
-  `D:\Temp\eg-install-check`. Đã kill và **không** ghi nhận bản này là "đã cài thử". Bản 0.5.6
-  từng cài được bằng đúng lệnh đó, nên nghi vấn nằm ở bước WebView2 bootstrapper của NSIS trên máy
-  này, không ở nội dung bộ cài — nhưng **chưa chứng minh**.
-- **Tag:** `v0.5.7` (annotated) và commit `cbf4785` đã đẩy lên `origin/main`.
-- **⭐ CHƯA tạo được GitHub release:** `POST /releases` ⇒ **403** *"Resource not
-  accessible by personal access token"*, header `x-accepted-github-permissions:
-  contents=write` — `GH_TOKEN` trong `.env` là token fine-grained **không có quyền
-  Contents: write**. Nội dung release đã soạn sẵn ở `docs/releases/v0.5.7.md` để dán
-  vào trang tạo release, hoặc để một token có `contents=write` đăng bằng API.
-- **Đường phát đã kiểm:** `GET /health` = 0.5.7 · `check:pilot` OK · asset sẵn sàng ở
-  `src-tauri/target/release/bundle/nsis/EduGame Studio (Tauri)_0.5.7_x64-setup.exe`.

@@ -13,6 +13,8 @@ const PAGE_TRAIL_TITLES = {
   library: 'Thư viện trò chơi',
   'create-wizard': 'Tạo trò chơi từ giáo án',
   create: 'Tạo trò chơi',
+  'lesson-games': 'Bài học trò chơi',
+  'lesson-game': 'Mục lục bài học',
   'lesson-plans': 'Giáo án',
   'my-projects': 'Dự án của tôi',
   sessions: 'Lịch sử kết quả',
@@ -22,7 +24,7 @@ const PAGE_TRAIL_TITLES = {
 };
 
 /** Trang con → trang cha mặc định, dùng khi không biết đã mở từ đâu. */
-const PAGE_TRAIL_PARENTS = { editor: 'library' };
+const PAGE_TRAIL_PARENTS = { editor: 'library', 'lesson-game': 'lesson-games' };
 
 /** Tên của một trang, cho breadcrumb và cho nhãn nút quay lại. */
 function pageTrailTitle(page, childTitle) {
