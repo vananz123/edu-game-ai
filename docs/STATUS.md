@@ -7,6 +7,52 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### 2026-11-26 — #384 ô chữ cho câu hỏi ĐIỀN TỪ (theo ảnh mẫu của chủ dự án)
+
+- **Yêu cầu:** chủ dự án đưa ảnh một trò chơi khác — đáp án vẽ thành **các ô vuông rời, mỗi ô một
+  chữ, nhóm theo từ** (4-3-4-6), bên dưới là ô nhập + "Kiểm tra" + "Gợi ý 0/3" + "Đáp án" — và hỏi
+  "phần trả lời câu hỏi theo dạng điền từ, có thể làm tương tự thế này không".
+- **Cái đã có:** app đã có hai kiểu câu trả lời chữ (`fill-in-blank`, `short-answer`) với ô nhập,
+  nút "Trả lời" và nút "💡 Gợi ý" — thiếu đúng phần **hình dạng đáp án**.
+- **Đã làm:** `src/renderer/shared/letter-boxes.ts` (hàm thuần) vẽ ô theo **đáp án**, nhóm theo từ;
+  `quiz.ts` chèn hàng ô **chỉ cho `fill-in-blank`** và **đổ chữ theo từng lần gõ, tại chỗ**
+  (`input` → `fillLetterBoxes`, không dựng lại sân khấu — đúng bài học nháy của #377). Chốt câu
+  xong thì các ô **hiện đáp án đúng** (`revealLetterBoxes`, `is-revealed`), nên một câu sai vẫn dạy
+  được điều đúng thay vì chỉ báo đỏ.
+- **Ba quyết định, mỗi cái có số:**
+  1. **Chỉ `fill-in-blank`, không `short-answer`**: hàng ô *nói ra độ dài đáp án* — với dạng "từ
+     khóa" đó là một phần câu đố; với câu trả lời ngắn 5 từ thì nó vừa xấu vừa cho không đáp án.
+  2. **Giới hạn 4 từ / 24 chữ**: quá mức đó (đo trên ảnh mẫu) hàng ô không còn là gợi ý mà là bức
+     tường chữ.
+  3. **Không thêm nút "Đáp án"** như ảnh mẫu: app đã có luật "sai thì đáp án đúng được đánh dấu",
+     và một nút tự lộ đáp án giữa câu sẽ phá cách tính điểm.
+- **Đếm chữ theo điểm mã** (`Array.from`), không dùng `.length`: "hợp" là 3 ô chứ không phải 4 (dấu
+  là một chữ), và đáp án nhiều phương án ("a; b") vẽ theo phương án **ngắn nhất**.
+- **Cổng mới `tests/ui/ui-fill-blank-boxes-check.js` — 12/12**, dựng trò trong bộ nhớ rồi đo trên
+  màn chơi thật: 2 từ / 8 ô cùng cỡ, khoảng **giữa hai từ 18px > giữa hai chữ 5px**, chia ô 5+3,
+  gõ "quang" ⇒ đúng 5 ô có chữ, **cùng một phần tử `.game-stage`** sau khi gõ và hàng ô **không
+  đổi hình chữ nhật** (top 531,99 → 531,99; cao 39,60 → 39,60), gõ dài hơn số ô ⇒ `is-over` mà cỡ
+  ô không đổi, chốt câu ⇒ ô hiện `quanghợp`, `short-answer` **không** có ô, đáp án 6 từ **không**
+  có ô, 0 lỗi JS. **Đã chứng minh cổng biết đỏ:** gán `fillLetterBoxes = () => {}` ⇒ **9/12**.
+- **Cổng tối bắt được một lỗi thật của #383:** bảng Ghép cặp trong trình soạn giữ nhãn "Chế độ
+  luyện tập — hiển thị gợi ý, không trừ điểm" ở mực `#3f4859` của bản sáng trên `--surface-2` tối =
+  **1,7:1** (#383 sửa `.correct-select span`, mà nhãn là `label`). Bề mặt này trước đây được đo *may
+  rủi*, tuỳ trò nào đứng đầu thư viện — nay cổng **tự đổi mẫu sang Ghép cặp** rồi mới đo, và đặt
+  lại cờ "bẩn" để không chạm hộp thoại rời trang native. `ui-dark-surface-check` **31/31** trên
+  **14 bề mặt**.
+- **Unit:** `tests/unit/letter-boxes.test.ts` — dấu tiếng Việt là một ô, phương án ngắn nhất, biên
+  24 chữ / 4 từ, HTML đúng số ô + `aria-hidden`, và ba chỗ nối với `quiz.ts`. Bộ unit **121/121**.
+- **Kiểm lại:** `npx tsc` sạch · unit **121/121** · `npm run check` sạch (81 tệp UI không lỗi cú
+  pháp) · `verify:css` **66/66** · `check:renderer-globals` không hàm thiếu (1214 hàm / 9770 chỗ
+  gọi) · `check:embedded` **6 217,2 KiB** · `cargo tauri build` OK · `ui-answer-mode-check`
+  **219/219** · `ui-play-surface-check` **812/812** · `ui-dark-surface-check` **31/31**.
+- **Đo bằng mắt:** `tests/ui/shots/fill-blank-384-typed.png` (đang gõ "quang", 5 ô có chữ, 3 ô
+  rỗng) và `tests/ui/shots/fill-blank-384-revealed.png` (ô hiện đáp án) — ảnh đầu được một mô hình
+  thị giác xác nhận "khớp kiểu ô của ảnh mẫu, bố cục sạch".
+- **Chưa đo:** theme tối của chính hàng ô (sân chơi cố ý giữ bảng màu sáng cho trình chiếu, nên ô
+  cũng sáng — đã đo computed style, chưa xem ảnh); hàng ô trên máy chiếu 1920 và trên cửa sổ thấp
+  ≤600px; chưa ai gõ thật một câu điền từ trên lớp.
+
 ### 2026-11-26 — #383 giao diện tối: hết "chỗ trắng", bảng màu dịu lại, chữ đọc được
 
 - **Yêu cầu (nguyên văn):** "giao diện tối khá tệ, có nhiều chỗ bị trắng, và dùng màu không đẹp".
@@ -86,40 +132,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   vào trang tạo release, hoặc để một token có `contents=write` đăng bằng API.
 - **Đường phát đã kiểm:** `GET /health` = 0.5.7 · `check:pilot` OK · asset sẵn sàng ở
   `src-tauri/target/release/bundle/nsis/EduGame Studio (Tauri)_0.5.7_x64-setup.exe`.
-
-### 2026-11-26 — #381 rà các API Tauri đã đổi chữ ký: `prompt()` làm treo renderer
-
-- **Yêu cầu:** sau #380, rà tiếp các API Tauri khác có thể đã đổi chữ ký (alert/prompt, clipboard,
-  hộp chọn tệp) để không còn chỗ nào "im lặng sai".
-- **Cách rà (ba lớp, đo được):**
-  1. **Hợp đồng facade** so với cách renderer thật sự gọi: **107** mục (94 `value` + 3 `send` + 10
-     `stream`), renderer gọi **90** hàm và nghe **đủ 10** kênh stream, **0** tên sai/thiếu. Kênh
-     nào đó sai sẽ **hét lên** ("không có trong hợp đồng"), nên lớp này không có rủi ro im lặng.
-  2. **API trình duyệt** có mặt trong renderer: `confirm` 10 chỗ (đã sửa #380), `prompt` **1 chỗ**,
-     `alert` **0**, clipboard **0**, `window.open` **0**, `execCommand('copy')` **0**.
-  3. **Đo hình dạng thật trong bản đóng gói:** `confirm` = plugin bất đồng bộ (đã sửa), `alert` =
-     `function(e){n("plugin:dialog|message",…)}` (bắn-rồi-quên, **0** chỗ dùng), `prompt` **vẫn là
-     bản native** (`function prompt() { [native code] }`).
-- **Lỗi tìm được:** gọi `prompt()` trong bản Tauri **chặn luôn renderer** — một `Runtime.evaluate`
-  gọi nó **không bao giờ trả về** (đo được: lệnh treo hết timeout, không có cả sự kiện
-  `Page.javascriptDialogOpening`, tức hộp thoại nằm ngoài mọi thứ app điều khiển được). Chỗ dùng
-  duy nhất là nút **"✎ Đổi tên người chơi"** ở màn kết quả.
-- **Sửa:** thêm `askText()` vào `src/renderer/shared/dialog-confirm.ts` — hộp thoại **trong app**
-  (cùng bộ class `.modal*`), `Esc`/bấm nền là huỷ, `Enter` là lưu, trả Promise<string|null>. Nó
-  gắn vào `document.body` chứ **không** ghi vào `#modalRoot`, vì ở đó đang là màn kết quả mà giáo
-  viên cần thấy phía sau. `results.ts` đổi sang `await askText({...})` với nhãn/ghợi ý rõ ràng
-  ("Tên này được lưu cùng kết quả trong Lịch sử kết quả").
-- **Cổng mới `tests/ui/ui-results-rename-check.js` 9/9** — chơi thật một trò **1 câu** tới màn kết
-  quả, rồi: bấm nút ⇒ hộp thoại hiện (và **không** nằm trong `#modalRoot`, `prompt()` gọi **0**
-  lần); gõ tên + `Enter` ⇒ trạng thái "✓ Đã lưu kết quả cho “Cổng 381 (tên thử)”."; mở lại + `Esc`
-  ⇒ đóng và **không** lưu gì thêm; không lỗi JS; cổng tự xoá lượt chơi nó tạo.
-- **Unit `dialog-confirm` mở rộng:** đòi **0** lời gọi `prompt(`/`alert(` trần trong toàn bộ
-  `src/renderer`, đòi `askText` có lớp phủ riêng + đóng bằng `Esc` + được `await` ở `results.ts`.
-  (Chính bài kiểm này bắt lỗi **trong lời chú thích** của tôi: chữ `` `prompt()` `` trong comment
-  làm cổng đỏ — đã đổi cách viết, không nới luật.)
-- **Kết quả đo:** `tsc` sạch · unit **119/119** · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 undefined (**1 206** hàm, **9 735** call site) · `cargo tauri build` OK ·
-  `ui-results-rename-check` **9/9**.
-- **Ảnh:** `tests/ui/shots/results-rename-381.png`.
-- **Chưa đo:** hộp chọn tệp của Tauri (đi qua Rust command, không phải API bị shim) — chỉ suy ra từ
-  hợp đồng facade; `window.print` (0 chỗ dùng).

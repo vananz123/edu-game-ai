@@ -6188,3 +6188,29 @@ Giáo viên: "thiết kế lại giao diện phần chỉnh sửa trò chơi và
 - **Cổng theme phải đi qua nhiều BỀ MẶT, không chỉ nhiều trang.** Năm bước wizard và trình soạn là
   nơi ba họ lớn nhất sống; bước wizard lại có thể bị **khoá** — cổng in lý do bỏ qua và vẫn kiểm
   tổng, chứ không im lặng cho xanh.
+
+### #384 — Một bài kiểm thị giác về "độ dài đáp án" phải nói rõ nó chỉ áp cho kiểu câu nào
+
+**Bối cảnh:** chủ dự án đưa ảnh một trò chơi khác, nơi đáp án của câu điền từ được vẽ thành các ô
+vuông rời (mỗi ô một chữ, nhóm theo từ), và hỏi có làm tương tự được không.
+
+**Quyết định:**
+1. **Hàng ô chữ chỉ dành cho `fill-in-blank`.** Hàng ô *nói ra độ dài đáp án* — đó là một phần
+   của câu đố "từ khóa", và là lý do nó tồn tại. Với `short-answer` (một câu ngắn tới 5 từ) cùng
+   cách vẽ chỉ làm câu trả lời xấu đi và cho không một phần đáp án. Một đặc điểm thị giác mới vì
+   thế phải trả lời được "nó thuộc kiểu câu nào", không phải "nó đẹp".
+2. **Giới hạn cứng 4 từ / 24 chữ.** Quá mức đó, hàng ô không còn là gợi ý mà là một bức tường, và
+   với đáp án dài thì nó cho không gần hết câu trả lời. Giới hạn phải nằm trong hàm thuần để bài
+   kiểm gọi thẳng, không nằm rải trong HTML.
+3. **Không thêm nút "Đáp án" như ảnh mẫu.** App đã có luật riêng: sai thì đáp án đúng được đánh
+   dấu (và nay hiện luôn trong các ô). Một nút tự lộ đáp án giữa câu sẽ vô hiệu hoá cách tính điểm
+   — bắt chước hình thức của một sản phẩm khác không được kéo theo luật chơi của nó.
+4. **Đổ chữ tại chỗ, không dựng lại sân khấu.** Gõ một chữ mà `renderQuestion()` lại là đúng cái
+   lỗi nháy của #377; cổng đo cả *cùng một phần tử `.game-stage`* lẫn *hàng ô không đổi hình chữ
+   nhật* để lần sau không tái phạm.
+5. **Đếm chữ theo điểm mã.** `.length` của JavaScript đếm UTF-16: "hợp" ra 3 nhưng một emoji ra 2,
+   còn dấu tách rời thì thành ô thừa. Ô chữ là chỗ dễ lộ chuyện này nhất.
+
+**Hệ quả:** một bề mặt thị giác mới phải có cổng đo được *hình dạng* (số ô, khoảng cách giữa từ >
+giữa chữ, cỡ ô đều nhau), không chỉ "có phần tử". Và cổng #383 phải **tự dựng** trạng thái nó đo
+(tự đổi mẫu trò chơi sang Ghép cặp) — chính vì trước đó nó đo may rủi mà một nhãn 1,7:1 đã lọt.

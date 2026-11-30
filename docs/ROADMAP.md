@@ -872,3 +872,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   #e9edf8, phụ chú #a6b0c7). Thêm `realText()` để chip không in chữ "null". Cổng mới
   `ui-dark-surface-check` **29/29** trên 13 bề mặt (nền sáng 0 · chữ <4,5:1 = 0), `ui-dark-theme-check`
   vẫn xanh, unit **120/120**. Chưa đo: theme tối của sân chơi/trình chiếu/LAN.
+
+- [x] **#384 — ô chữ cho câu hỏi ĐIỀN TỪ** (theo ảnh mẫu của chủ dự án): `letter-boxes.ts` vẽ đáp án
+  thành ô vuông nhóm theo từ, chỉ cho `fill-in-blank` (độ dài đáp án là một phần câu đố), giới hạn
+  4 từ / 24 chữ, đếm chữ theo điểm mã để dấu tiếng Việt là MỘT ô; `quiz.ts` đổ chữ tại chỗ khi gõ
+  (không dựng lại sân khấu) và lộ đáp án trong ô sau khi chốt. Cổng mới `ui-fill-blank-boxes-check`
+  **12/12** (đã chứng minh đỏ được: 9/12 khi vô hiệu hoá hàm điền), unit **121/121**. Cổng tối bắt
+  thêm một nhãn 1,7:1 ở bảng Ghép cặp của #383 ⇒ `ui-dark-surface-check` **31/31** trên 14 bề mặt.
+  Chưa đo: hàng ô ở 1920 / cửa sổ thấp, và theme tối của chính hàng ô.

@@ -1077,6 +1077,11 @@ html[data-theme="dark"] .sd-zoom{background:var(--surface-1);border-color:var(--
 html[data-theme="dark"] .editor-question-head,
 html[data-theme="dark"] .editor-item-assets,
 html[data-theme="dark"] .correct-select{background:var(--surface-2);border-color:var(--line)}
+/* #384 đo được: khung "Chế độ luyện tập — hiển thị gợi ý, không trừ điểm" của bảng Ghép cặp
+   (và "Đáp án đúng" của câu hỏi thường) vẫn giữ mực #3f4859 của bản sáng trên --surface-2 tối
+   ⇒ 1,7:1. #383 đã sửa `.correct-select span` nhưng nhãn là `label`, không phải `span`. */
+html[data-theme="dark"] .correct-select,
+html[data-theme="dark"] .correct-select label{color:var(--muted)}
 html[data-theme="dark"] .scene-designer{background:#0f1320}
 html[data-theme="dark"] .sd-head{background:#151a2beb;border-bottom-color:var(--line)}
 html[data-theme="dark"] .sd-canvas-wrap{background-color:#131829;background-image:radial-gradient(#2a3350 1px,transparent 1px)}
@@ -1515,3 +1520,42 @@ html[data-theme="dark"] .wizard-status.is-busy { background: #1d1b3a; border-col
 html[data-theme="dark"] .wizard-status.is-ok { background: #102b24; border-color: #1d4b3d; color: #86e8bf; }
 html[data-theme="dark"] .wizard-status.is-error { background: #2a1620; border-color: #4d2430; color: #f7a3ae; }
 html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
+
+/* === #384 — ô chữ của câu hỏi ĐIỀN TỪ ======================================
+   Theo ảnh mẫu của chủ dự án: mỗi CHỮ một ô vuông, các ô của cùng một từ đứng sát nhau, giữa
+   các từ có khoảng trống lớn hơn — nhờ vậy người học thấy được "đáp án có mấy từ, mỗi từ mấy
+   chữ" mà không thấy chữ nào.
+   Ô dùng `--line` cho viền và `--panel` cho nền (đúng bảng màu của theme, nên tự tối theo
+   #383); ô ĐÃ GÕ lấy `--text` cho mực chữ. Cỡ ô theo `clamp` để hàng ô không vỡ ở màn hẹp và
+   cũng không thành một dải khổng lồ khi trình chiếu. */
+.letter-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(10px, 1.4vw, 18px);
+  align-items: center;
+  justify-content: center;
+  margin: 4px 0 18px;
+}
+.letter-box-word { display: inline-flex; gap: clamp(3px, 0.4vw, 6px); }
+.letter-box {
+  width: clamp(24px, 2.2vw, 34px);
+  height: clamp(32px, 2.9vw, 44px);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: clamp(15px, 1.5vw, 21px);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: lowercase;
+}
+.letter-box.is-filled { border-color: var(--purple); }
+/* Gõ dài hơn số ô: ô cuối nháy nhẹ để có phản hồi, không đổi kích thước ô nào. */
+.letter-boxes.is-over .letter-box:last-child { border-color: var(--red); }
+.letter-boxes.is-correct .letter-box { border-color: var(--green); background: color-mix(in srgb, var(--green) 16%, var(--panel)); }
+.letter-boxes.is-revealed .letter-box { border-color: var(--purple); background: color-mix(in srgb, var(--purple) 14%, var(--panel)); }
+@media (prefers-reduced-motion: no-preference) {
+  .letter-box { transition: border-color 120ms ease, background-color 120ms ease; }
+}

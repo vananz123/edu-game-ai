@@ -104,7 +104,34 @@ const editFirstGame = `(() => {
     console.error('REFUSE: không mở được trình soạn từ thẻ đầu tiên của Thư viện');
     process.exit(2);
   }
+  /* #384: bảng Ghép cặp có khung `.correct-select` chỉ hiện khi `#editTemplate` là matching —
+     trước đây bề mặt này được đo *may rủi*, tuỳ trò nào đứng đầu thư viện, nên một chỗ 1,7:1 đã
+     lọt qua 29/29. Cổng phải TỰ DỰNG trạng thái nó đo. */
+  const switched = await c.evaluate(`(() => {
+    const select = document.querySelector('#editTemplate');
+    if (!select) return null;
+    const was = select.value;
+    select.value = 'matching';
+    if (select.value !== 'matching') return null;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return was;
+  })()`);
+  if (switched === null) {
+    console.error('REFUSE: không đổi được mẫu trò chơi sang Ghép cặp để đo bảng Ghép cặp');
+    process.exit(2);
+  }
+  await c.settle(700);
+  const matchingPanel = await c.evaluate(`!!document.querySelector('.correct-select label')`);
+  if (!matchingPanel) {
+    console.error('REFUSE: mẫu Ghép cặp được chọn nhưng bảng Ghép cặp không hiện ra');
+    process.exit(2);
+  }
+  await visit('editor-matching');
   await visit('editor');
+  /* Đổi mẫu làm trang soạn "bẩn"; rời trang sẽ hỏi "Rời trình chỉnh sửa?" bằng hộp thoại
+     NATIVE (confirm của Tauri), mà cổng không bấm được hộp thoại hệ điều hành. Dọn cờ bẩn
+     thay vì để cổng treo — đây là dọn dẹp của cổng, không phải thay đổi sản phẩm. */
+  await c.evaluate(`(() => { const bar = document.querySelector('[data-editor-save-bar]'); if (bar) bar.dataset.dirty = '0'; return 1; })()`);
 
   // 4. Modal tài khoản (khách hoặc thành viên — cả hai đều đã có bản tối).
   await c.evaluate(`(() => { document.querySelector('.nav-item[data-page="library"]').click(); return 1; })()`);

@@ -90,8 +90,11 @@ function renderQuestion() {
         : '';
     const contextHtml = q.context ? `<p class="scenario-context">${escapeHtml(q.context).replace(/\n/g, '<br>')}</p>` : '';
     const questionHtml = `<div class="stage-question">${escapeHtml(q.prompt).replace(/\n/g, '<br>')}</div>`;
+    /* #384: ô chữ của dạng ĐIỀN TỪ (xem `renderer/shared/letter-boxes.ts`). Chỉ `fill-in-blank`:
+       hình dạng ô nói ra độ dài đáp án, và với dạng này độ dài chính là một phần câu đố. */
+    const letterBoxes = q.type === 'fill-in-blank' ? letterBoxesHtml(q.correctAnswer) : '';
     const answerArea = textQ
-        ? `<div class="text-answer-box"><input id="textAnswerInput" placeholder="${shortAnswerPlaceholder}" autocomplete="off"><button class="btn btn-primary" id="textAnswerBtn">Trả lời</button>${q.hint ? `<button class="btn btn-secondary text-answer-hint" type="button" data-answer-hint>💡 Gợi ý</button>` : ''}</div>${q.hint ? `<div class="text-answer-hint-text hidden" id="textAnswerHint">💡 <strong>Gợi ý:</strong> ${escapeHtml(q.hint)}</div>` : ''}`
+        ? `${letterBoxes}<div class="text-answer-box"><input id="textAnswerInput" placeholder="${shortAnswerPlaceholder}" autocomplete="off"><button class="btn btn-primary" id="textAnswerBtn">Trả lời</button>${q.hint ? `<button class="btn btn-secondary text-answer-hint" type="button" data-answer-hint>💡 Gợi ý</button>` : ''}</div>${q.hint ? `<div class="text-answer-hint-text hidden" id="textAnswerHint">💡 <strong>Gợi ý:</strong> ${escapeHtml(q.hint)}</div>` : ''}`
         : `<div class="answer-grid${trueFalse ? ' true-false-grid' : ''}">${q.options.map((o, i) => `<button class="answer-option" data-answer="${escapeHtml(o.id)}"><span class="letter">${optionMark(o, i)}</span><span>${escapeHtml(o.text)}</span></button>`).join('')}</div>`;
     /* DECISIONS #208 (nhiệm vụ 4): Xây nhà CÓ ảnh = "câu hỏi ở trên, ảnh bên trái
        cùng HÀNG với lưới đáp án bên phải", nên lưới không còn là con trực tiếp của
@@ -151,6 +154,11 @@ function renderQuestion() {
         $('#textAnswerBtn', root).addEventListener('click', submit);
         input.addEventListener('keydown', e => { if (e.key === 'Enter')
             submit(); });
+        // Ô chữ đổ theo từng chữ gõ, TẠI CHỖ: vẽ lại sân khấu mỗi lần gõ là lỗi nháy của #377.
+        if (letterBoxes) {
+            fillLetterBoxes(root, input.value);
+            input.addEventListener('input', () => fillLetterBoxes(root, input.value));
+        }
         const hintBtn = $('[data-answer-hint]', root);
         if (hintBtn)
             hintBtn.addEventListener('click', () => {
@@ -371,6 +379,10 @@ function chooseAnswer(question, optionId, answerText) {
     feedback.classList.toggle('good', correct);
     feedback.classList.toggle('bad', !correct);
     feedback.innerHTML = `<strong>${scenario ? 'Đã ghi nhận quyết định.' : correct ? '✓ Chính xác!' : '✕ Chưa chính xác.'}</strong> ${scenario ? `Bạn nhận ${points} điểm.` : correct ? `Bạn nhận ${points} điểm${speedBonus ? ` (gồm +${speedBonus} điểm nhanh)` : ''}.${penaltyLine}` : `${textQ ? `Câu trả lời của bạn: “${escapeHtml(String(answerText ?? '').trim())}”.` : revealAnswer ? 'Đáp án đúng đã được đánh dấu.' : 'Cách trả lời này không mở đáp án.'}`}${answerReveal}${rubric}${legacyExplanation}${discussion}${teamNote}`;
+    // #384: câu ĐIỀN TỪ — sau khi chốt, các ô chữ hiện đáp án đúng. Đây là chỗ duy nhất đáp án
+    // được viết ra, nên một câu sai vẫn "dạy" được điều đúng thay vì chỉ báo đỏ.
+    if (textQ)
+        revealLetterBoxes($('#playBody'), question.correctAnswer, correct);
     wireNextButton();
     // The showcase fits the house after the next control is laid out (#142).
     if (isHouseMode(state.currentGame))
