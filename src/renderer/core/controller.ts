@@ -174,6 +174,9 @@ function wirePage() {
   // #385: nút của danh sách/mục lục bài học trò chơi được nối sau khi markup đã vào trang.
   if (state.page === 'lesson-games' && typeof wireLessonGames === 'function') wireLessonGames();
   if (state.page === 'lesson-game' && typeof wireLessonGamePage === 'function') wireLessonGamePage();
+  // #385b: trang soạn bài học dùng chung route với mục lục, wiring riêng.
+  if (state.page === 'lesson-game' && lessonGamesState && lessonGamesState.editing &&
+    typeof wireLessonGameEditor === 'function') wireLessonGameEditor();
   $('#pageContent').querySelectorAll('[data-page]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.page)));
   $('#pageContent').querySelectorAll('[data-action]').forEach(el => el.addEventListener('click', () => {
     // #120: picking a feature from a card menu closes it first, so the action (play,

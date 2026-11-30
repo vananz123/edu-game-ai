@@ -91,6 +91,7 @@ function renderLessonGames() {
 }
 
 function renderLessonGamePage() {
+  if (lessonGamesState.editing) return renderLessonGameEditor();
   const open = lessonGamesState.open;
   if (!open || !open.lesson) {
     return `<section class="panel"><div class="section-head"><h3>Chưa mở bài học</h3></div>
@@ -127,6 +128,7 @@ function renderLessonGamePage() {
       ${lesson.description ? `<p class="lesson-game-desc">${escapeHtml(lesson.description)}</p>` : ''}
       ${objectives ? `<ul class="lesson-game-objectives">${objectives}</ul>` : ''}
       <p class="field-hint">Chạy chặng nào cũng được — bài học không khoá theo thứ tự, và không tự chuyển sang chặng sau.</p>
+      <button class="btn btn-secondary btn-small lesson-game-edit-btn" id="lessonGameEditBtn">✎ Sửa bài học</button>
     </div>
     <ol class="lesson-stage-list">${stageRows}</ol>
   </section>`;
@@ -181,6 +183,8 @@ function wireLessonGamePage() {
   $('#pageContent').querySelectorAll('[data-lesson-stage]').forEach((button) => {
     button.addEventListener('click', () => lessonGameStartStage(button.dataset.lessonStage));
   });
+  const edit = $('#lessonGameEditBtn');
+  if (edit) edit.addEventListener('click', () => lessonGameStartEdit());
 }
 
 /**
@@ -201,4 +205,119 @@ function renderLessonGamesPage() {
     });
   }
   return renderLessonGames();
+}
+
+/**
+ * #385b — trình soạn bài học (yêu cầu §9): sửa tên/mô tả/mục tiêu, sửa từng chặng, đổi loại trò,
+ * thêm/xoá/đổi thứ tự chặng, rồi LƯU. Mọi thao tác sửa trên BẢN NHÁP (`lessonGamesState.editing`),
+ * nên "Huỷ" trả lại đúng bài học đang có và mục lục không bị ảnh hưởng.
+ */
+function renderLessonGameEditor() {
+  const draft = lessonGamesState.editing;
+  const problems = lessonGamesState.editProblems || [];
+  const problemHtml = problems.length
+    ? `<div class="lesson-edit-problems" role="alert"><strong>Chưa lưu được:</strong><ul>${problems
+        .map((problem) => `<li>${escapeHtml(problem)}</li>`)
+        .join('')}</ul></div>`
+    : '';
+  const stageForms = draft.stages.map((stage, index) => {
+    const gameSelect = Object.keys(LESSON_STAGE_GAME_LABELS)
+      .map((value) => `<option value="${value}"${value === stage.gameType ? ' selected' : ''}>${LESSON_STAGE_GAME_LABELS[value]}</option>`)
+      .join('');
+    const phaseSelect = Object.keys(LESSON_STAGE_PHASE_LABELS)
+      .map((value) => `<option value="${value}"${value === stage.phase ? ' selected' : ''}>${LESSON_STAGE_PHASE_LABELS[value]}</option>`)
+      .join('');
+    return `<li class="lesson-edit-stage" data-lesson-edit-stage="${stage.id}">
+      <div class="lesson-edit-stage-head">
+        <strong>Chặng ${index + 1}</strong>
+        <span class="small">${lessonStageContentSummary(stage)}</span>
+        <span class="lesson-edit-stage-move">
+          <button class="btn btn-secondary btn-small" data-lesson-move="${stage.id}" data-delta="-1" title="Đưa lên"${index === 0 ? ' disabled' : ''}>↑</button>
+          <button class="btn btn-secondary btn-small" data-lesson-move="${stage.id}" data-delta="1" title="Đưa xuống"${index === draft.stages.length - 1 ? ' disabled' : ''}>↓</button>
+          <button class="btn btn-secondary btn-small" data-lesson-remove="${stage.id}" title="Xoá chặng">Xoá</button>
+        </span>
+      </div>
+      <div class="lesson-edit-grid">
+        <label class="field"><span>Tên chặng</span><input data-lesson-field="title" data-lesson-stage-id="${stage.id}" value="${escapeHtml(stage.title)}"></label>
+        <label class="field"><span>Loại trò chơi</span><select data-lesson-field="gameType" data-lesson-stage-id="${stage.id}">${gameSelect}</select></label>
+        <label class="field"><span>Giai đoạn</span><select data-lesson-field="phase" data-lesson-stage-id="${stage.id}">${phaseSelect}</select></label>
+        <label class="field"><span>Thời lượng (phút)</span><input type="number" min="1" max="120" data-lesson-field="durationMinutes" data-lesson-stage-id="${stage.id}" value="${stage.durationMinutes}"></label>
+        <label class="field lesson-edit-wide"><span>Mục tiêu chặng</span><input data-lesson-field="objective" data-lesson-stage-id="${stage.id}" value="${escapeHtml(stage.objective)}"></label>
+        <label class="field lesson-edit-wide"><span>Vì sao chọn trò này</span><input data-lesson-field="reason" data-lesson-stage-id="${stage.id}" value="${escapeHtml(stage.reason)}"></label>
+      </div>
+    </li>`;
+  }).join('');
+  const objectivesText = (draft.objectives || []).join('\n');
+  return `<section class="panel lesson-game-page lesson-edit-page" data-lesson-id="${draft.id}">
+    <div class="section-head"><h3>✎ Sửa bài học</h3><span class="small"><span data-lesson-edit-total>${draft.totalMinutes}</span> phút · ${draft.stages.length} chặng</span></div>
+    ${problemHtml}
+    <div class="lesson-edit-grid">
+      <label class="field"><span>Tên bài học</span><input id="lessonEditTitle" value="${escapeHtml(draft.title)}"></label>
+      <label class="field"><span>Môn</span><input id="lessonEditSubject" value="${escapeHtml(draft.subject)}"></label>
+      <label class="field"><span>Lớp</span><input id="lessonEditGrade" value="${escapeHtml(draft.grade)}"></label>
+      <label class="field"><span>Mô tả</span><input id="lessonEditDescription" value="${escapeHtml(draft.description)}"></label>
+      <label class="field lesson-edit-wide"><span>Mục tiêu chung (mỗi dòng một mục tiêu)</span><textarea id="lessonEditObjectives" rows="3">${escapeHtml(objectivesText)}</textarea></label>
+    </div>
+    <ol class="lesson-edit-stages">${stageForms}</ol>
+    <div class="lesson-edit-actions">
+      <button class="btn btn-secondary btn-small" id="lessonEditAddStageBtn">＋ Thêm chặng</button>
+      <button class="btn btn-primary btn-small" id="lessonEditSaveBtn">Lưu bài học</button>
+      <button class="btn btn-secondary btn-small" id="lessonEditCancelBtn">Huỷ</button>
+    </div>
+    <p class="field-hint">Không lưu được một chặng sai. Đổi loại trò chơi thì nội dung cũ bị bỏ, và chặng phải có nội dung hợp schema của trò mới.</p>
+  </section>`;
+}
+
+/** Một dòng nói chặng đang có bao nhiêu nội dung — để "đổi loại trò" không phải đoán. */
+function lessonStageContentSummary(stage) {
+  const game = stage.game || {};
+  if (game.template === 'matching') {
+    const count = game.matchingGame && Array.isArray(game.matchingGame.pairs) ? game.matchingGame.pairs.length : 0;
+    return count + ' cặp ghép cặp';
+  }
+  if (game.template === 'treasure-hunt') {
+    const count = game.treasureHunt && Array.isArray(game.treasureHunt.stages) ? game.treasureHunt.stages.length : 0;
+    return count + ' chặng kho báu';
+  }
+  if (game.template === 'race') {
+    const count = game.race && Array.isArray(game.race.questions) ? game.race.questions.length : 0;
+    return count + ' câu đường đua';
+  }
+  const count = Array.isArray(game.questions) ? game.questions.length : 0;
+  return count + ' câu hỏi';
+}
+
+function wireLessonGameEditor() {
+  const bindText = (selector, field) => {
+    const node = $(selector);
+    if (!node) return;
+    node.addEventListener('input', () => lessonGameEditField(null, field, node.value));
+  };
+  bindText('#lessonEditTitle', 'title');
+  bindText('#lessonEditDescription', 'description');
+  bindText('#lessonEditSubject', 'subject');
+  bindText('#lessonEditGrade', 'grade');
+  bindText('#lessonEditObjectives', 'objectives');
+  $('#pageContent').querySelectorAll('[data-lesson-field]').forEach((node) => {
+    const stageId = node.dataset.lessonStageId;
+    const field = node.dataset.lessonField;
+    const handler = () => {
+      if (field === 'gameType') lessonGameEditGameType(stageId, node.value);
+      else lessonGameEditField(stageId, field, node.value);
+    };
+    node.addEventListener('input', handler);
+    node.addEventListener('change', handler);
+  });
+  $('#pageContent').querySelectorAll('[data-lesson-move]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditMove(button.dataset.lessonMove, Number(button.dataset.delta)));
+  });
+  $('#pageContent').querySelectorAll('[data-lesson-remove]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditRemoveStage(button.dataset.lessonRemove));
+  });
+  const addBtn = $('#lessonEditAddStageBtn');
+  if (addBtn) addBtn.addEventListener('click', () => lessonGameEditAddStage());
+  const saveBtn = $('#lessonEditSaveBtn');
+  if (saveBtn) saveBtn.addEventListener('click', () => { void lessonGameSaveEdit(); });
+  const cancelBtn = $('#lessonEditCancelBtn');
+  if (cancelBtn) cancelBtn.addEventListener('click', () => lessonGameCancelEdit());
 }

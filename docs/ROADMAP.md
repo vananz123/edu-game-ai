@@ -898,4 +898,7 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   chính câu văn giáo án (2–5 chặng); không khoá chặng, không tự chuyển chặng (chứng minh bằng canary).
   Cổng mới `ui-lesson-games-check` **14/14**, unit **122/122** (façade 107 → 112 lời gọi). Sửa kèm lỗi
   cũ từ #380: mở trình soạn là "bẩn" ⇒ `ui-page-trail-check` **34/38 → 38/38**. Chưa làm: AI sinh cấu
-  trúc bài học qua model, trình soạn bài học trong UI, phiên chơi lưu để "Tiếp tục" đúng câu đang dở.
+- [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
+  đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
+  ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+  làm: AI sinh cấu trúc qua model, phiên chơi lưu để "Tiếp tục" đúng câu đang dở.

@@ -6282,3 +6282,18 @@ không viết lại game hiện có, không khoá chặng, không tự chuyển 
 - Phép so SQL "nguyên văn" chỉ đúng với câu một dòng; câu nhiều dòng phải so theo từ.
 - Và một lỗi cũ từ #380: listener "đánh dấu bẩn" gắn lên khung **sống lâu hơn trang** thì cú nhấp MỞ
   trang cũng làm trang bẩn. Nghe trên phần tử của chính trang, không nghe trên khung chứa nó.
+
+### #385b — Trình soạn bài học sửa trên BẢN NHÁP, và "lưu" phải chạy đúng luật kiểm của lúc ghi đĩa
+
+**Quyết định:** form sửa làm việc trên `JSON.parse(JSON.stringify(lesson))`; "Huỷ" chỉ vứt bản nháp.
+"Lưu" chạy `validateGameLesson` **trước** rồi mới gọi kênh ghi, nên câu lỗi hiện tại chỗ và **không có
+nửa dòng nào được ghi**. Không có bộ kiểm thứ hai cho UI: cùng hàm mà `lesson-game:save` dùng, nên
+một chặng "trông hợp lệ trên màn hình" không thể lọt xuống đĩa.
+
+**Đổi loại trò = bỏ nội dung cũ.** `convertStageGameType` không cố dịch câu hỏi trắc nghiệm sang cặp
+ghép — dữ liệu đó không tương đương. Hệ quả là chặng trở nên rỗng và **bị chặn khi lưu**, kèm câu lỗi
+nói rõ thiếu gì. Đây là hành vi đúng: im lặng tạo nội dung giả sẽ tệ hơn nhiều so với một câu lỗi.
+
+**Một bài học đã lưu thì danh sách phải đọc lại từ đĩa ngay**, không "đánh dấu để lúc sau đọc": một
+lượt đọc cũ đang chạy có thể kết thúc sau khi lưu và ghi đè bằng kết quả rỗng, rồi cờ `loaded` khoá
+luôn kết quả sai đó (cổng bắt được: kho có bài mà danh sách hiện 0 thẻ).

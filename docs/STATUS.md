@@ -61,6 +61,22 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   `ui-answer-mode-check` **219/219** · `ui-page-trail-check` **38/38** · `ui-motion-check` **19/19** ·
   `ui-fill-blank-boxes-check` **15/15** · `ui-answer-reveal-check` **13/13** · `ui-confirm-cancel-check`
   **8/8** (façade 107 → **112** lời gọi, cập nhật `desktop-facade.test.ts`).
+- **#385b — trình soạn bài học (yêu cầu §9).** Nút "✎ Sửa bài học" trên mục lục mở một form sửa
+  **trên bản nháp**: tên/mô tả/môn/lớp/mục tiêu chung, và từng chặng (tên, mục tiêu, giai đoạn, thời
+  lượng, **đổi loại trò chơi**, "vì sao chọn trò này"), thêm chặng, xoá chặng, đổi thứ tự ↑↓. "Huỷ"
+  trả lại nguyên trạng (đo được: tên + số chặng không đổi); "Lưu" chạy `validateGameLesson` **trước**
+  và **không ghi gì** nếu còn lỗi, hiện danh sách câu lỗi ngay trên form. Đổi loại trò dùng
+  `convertStageGameType` nên nội dung cũ **không** được giữ lại: chặng ghép cặp rỗng bị chặn với câu
+  "Chặng 1 (ghép cặp) cần ít nhất 2 cặp".
+- **Ba lỗi nữa do cổng bắt trong lượt này:** (1) mở một bài học khi đang có bản nháp sửa của bài khác
+  thì trang mở thẳng vào form cũ ⇒ `lessonGameOpen` nay xoá bản nháp; (2) sau khi lưu, danh sách chỉ
+  được *đánh dấu* cần đọc lại — một lượt đọc cũ kết thúc sau đó ghi đè bằng kết quả rỗng và cờ
+  `loaded` khoá luôn ⇒ nay **đọc lại ngay** sau khi lưu; (3) cổng dọn dẹp theo tiền tố tên, nên một
+  bài do ảnh chụp tay tạo ra làm phép đếm nút sai ⇒ cổng dọn cả ba tiền tố và kiểm **đúng thẻ của nó**.
+- **Hàng nút Lưu/Huỷ dính đáy** (`position: sticky`): bài 5 chặng dài hơn một màn hình, ảnh chụp cho
+  thấy nút nằm dưới đáy khung.
+- **Cổng `ui-lesson-games-check` lên 20/20** (thêm 6 phép đo của trình soạn, gồm cả nhánh **bị chặn
+  khi lưu** và "Huỷ không lưu"). Ảnh: `tests/ui/shots/lesson-games-editor-385.png`.
 - **Chưa làm (và nói rõ):** **AI sinh cấu trúc bài học** — bộ thiết kế hiện chạy offline và bóc câu từ
   tài liệu, chưa gọi model; chưa có **trình soạn bài học** để sửa tên/mục tiêu/đổi loại trò/thêm-xoá-sắp
   chặng trong UI (luật `validateGameLesson` + `convertStageGameType` đã có và đã kiểm); chưa có

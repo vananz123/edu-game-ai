@@ -61,7 +61,8 @@ const CREATE = String.raw`(async () => {
   await c.evaluate(String.raw`(async () => {
     const list = await desktop.call('listGameLessons');
     // Dọn mọi bài học do CÁC LƯỢT ĐO tạo ra (tên bắt đầu bằng "Bài kiểm #385" hoặc "P385").
-    const leftovers = (Array.isArray(list) ? list : []).filter((x) => /^(Bài kiểm #385|P385)/u.test(String(x.title || '')));
+    // Dọn mọi bài học do CÁC LƯỢT ĐO tạo ra (kể cả ảnh chụp tay dùng tiêu đề khác).
+    const leftovers = (Array.isArray(list) ? list : []).filter((x) => /^(Bài kiểm #385|P385|Ảnh trình soạn)/u.test(String(x.title || '')));
     if (leftovers.length) await desktop.call('deleteGameLessons', leftovers.map((x) => x.id));
     lessonGamesState.lessons = [];
     return 1;
@@ -240,19 +241,127 @@ const CREATE = String.raw`(async () => {
     Boolean(cardInfo) && /1\/\d+ đã xong/u.test(cardStats),
     cardInfo ? cardInfo.title + ' · ' + cardStats + ' · trong kho: ' + diskSummary : 'không thấy thẻ');
 
+  /* 6b. #385b — TRÌNH SOẠN BÀI HỌC (yêu cầu §9): sửa, đổi loại trò, thêm/xoá/sắp chặng, lưu, và
+     KHÔNG lưu được một chặng sai. Mọi thao tác trên bản nháp nên "Huỷ" phải trả lại nguyên trạng. */
+  await c.evaluate(`document.querySelector('#lessonGameEditBtn').click(); 1`);
+  await c.settle(700);
+  const editor = await c.evaluate(String.raw`(() => ({
+    open: !!document.querySelector('.lesson-edit-page'),
+    stageForms: document.querySelectorAll('[data-lesson-edit-stage]').length,
+    hasGameSelect: !!document.querySelector('[data-lesson-field="gameType"]'),
+    title: (document.querySelector('#lessonEditTitle') || {}).value || ''
+  }))()`);
+  check('mở được trình soạn: mỗi chặng có form, có chọn loại trò chơi',
+    editor.open === true && editor.stageForms === created.stages.length && editor.hasGameSelect === true,
+    editor.stageForms + ' form chặng · tiêu đề "' + editor.title + '"');
+
+  // 6c. Đổi loại trò của chặng 1 sang ghép cặp ⇒ nội dung cũ bị bỏ, LƯU phải bị CHẶN.
+  const refused = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const select = document.querySelector('[data-lesson-field="gameType"]');
+    const stageId = select.dataset.lessonStageId;
+    select.value = 'matching';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(500);
+    document.querySelector('#lessonEditSaveBtn').click();
+    await sleep(900);
+    return {
+      problems: (document.querySelector('.lesson-edit-problems') || {}).textContent || '',
+      stillEditing: !!document.querySelector('.lesson-edit-page'),
+      stageId
+    };
+  })()`);
+  check('đổi loại trò chơi ⇒ nội dung cũ bị bỏ và LƯU bị chặn kèm câu lỗi cụ thể',
+    /Chưa lưu được/u.test(refused.problems) && /ghép cặp/u.test(refused.problems) && refused.stillEditing === true,
+    refused.problems.replace(/\s+/gu, ' ').slice(0, 90));
+
+  /* 6d. "Huỷ" phải TRẢ LẠI nguyên trạng: bản nháp vừa đổi loại trò bị bỏ, và bài học trên đĩa không
+     đổi một chữ nào. Đây là nửa còn lại của yêu cầu "giáo viên kiểm soát cuối cùng". */
+  await c.evaluate(`document.querySelector('#lessonEditCancelBtn').click(); 1`);
+  await c.settle(700);
+  const cancelled = await c.evaluate(String.raw`(() => ({
+    editing: !!document.querySelector('.lesson-edit-page'),
+    title: (document.querySelector('#pageContent h3') || {}).textContent || '',
+    stages: document.querySelectorAll('[data-lesson-stage-row]').length
+  }))()`);
+  check('Huỷ trả lại mục lục nguyên trạng (không lưu bản nháp)',
+    cancelled.editing === false && cancelled.stages === created.stages.length && !/đã sửa/u.test(cancelled.title),
+    cancelled.stages + ' chặng · "' + cancelled.title + '"');
+
+  // 6e. Sửa tên bài học + thêm một chặng, rồi lưu.
+  await c.evaluate(`document.querySelector('#lessonGameEditBtn').click(); 1`);
+  await c.settle(600);
+  const saved = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const title = document.querySelector('#lessonEditTitle');
+    title.value = 'Bài kiểm #385 (đã sửa)';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    const firstStageTitle = document.querySelector('[data-lesson-field="title"]');
+    firstStageTitle.value = 'Chặng 1 — đã đổi tên';
+    firstStageTitle.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('#lessonEditAddStageBtn').click();
+    await sleep(500);
+    const countBefore = document.querySelectorAll('[data-lesson-edit-stage]').length;
+    document.querySelector('#lessonEditSaveBtn').click();
+    await sleep(1600);
+    return { countBefore, savedOk: !document.querySelector('.lesson-edit-page'),
+      problems: (document.querySelector('.lesson-edit-problems') || {}).textContent || '',
+      pageTitle: (document.querySelector('#pageContent h3') || {}).textContent };
+  })()`);
+  check('thêm được chặng và lưu được khi mọi chặng hợp lệ',
+    saved.savedOk === true && saved.countBefore === created.stages.length + 1,
+    saved.countBefore + ' chặng · tiêu đề sau lưu: ' + saved.pageTitle + ' · lỗi: ' + String(saved.problems).slice(0, 60));
+  check('bài học đã lưu giữ đúng tên mới',
+    /đã sửa/u.test(String(saved.pageTitle)), saved.pageTitle);
+
+  // 6f. Đọc lại từ kho: tên mới, số chặng mới, `order` liên tục, và tên chặng đã đổi.
+  const persisted = await c.evaluate(`(async () => {
+    const payload = await desktop.call('getGameLesson', ${JSON.stringify(created.lessonId)});
+    const lesson = payload && payload.lesson ? payload.lesson : null;
+    return lesson ? { title: lesson.title, stages: lesson.stages.length,
+      orders: lesson.stages.map((stage) => stage.order), firstTitle: lesson.stages[0].title } : null;
+  })()`);
+  check('tên, số chặng và tên chặng đã lưu nằm đúng trong kho, `order` liên tục',
+    Boolean(persisted) && persisted.title === 'Bài kiểm #385 (đã sửa)' &&
+      persisted.stages === created.stages.length + 1 &&
+      persisted.orders.every((order, index) => order === index + 1) &&
+      /đã đổi tên/u.test(persisted.firstTitle),
+    persisted ? persisted.title + ' · ' + persisted.stages + ' chặng · order ' + persisted.orders.join(',') + ' · chặng 1 "' + persisted.firstTitle + '"' : 'không đọc được');
+
   /* 7. Xoá bài học.
      Hộp xác nhận của bản Tauri là hộp thoại HỆ ĐIỀU HÀNH (`confirmAction` → `plugin:dialog`), mà một
      cổng CDP không bấm được hộp thoại của Windows. Nên cổng kiểm hai điều đo được: (a) nút xoá đi
      qua `confirmAction` chứ không xoá thẳng, (b) sau khi xoá (cổng tự gọi kênh), danh sách sạch. */
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
-  await c.settle(1400);
-  const deleteWiring = await c.evaluate(String.raw`(() => ({
-    hasConfirm: typeof confirmAction === 'function',
-    deleteButtons: document.querySelectorAll('[data-lesson-delete]').length
-  }))()`);
+  await c.settle(400);
+  // Danh sách đọc bất đồng bộ (lần lưu vừa rồi đánh dấu "cần đọc lại"): chờ nó xong rồi mới đếm nút.
+  await c.evaluate(String.raw`(async () => {
+    for (let i = 0; i < 40; i += 1) {
+      if (!lessonGamesState.loading && document.querySelectorAll('[data-lesson-card]').length) break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    return 1;
+  })()`);
+  await c.settle(400);
+  const deleteWiring = await c.evaluate(String.raw`(async () => {
+    const disk = await desktop.call('listGameLessons');
+    return {
+      hasConfirm: typeof confirmAction === 'function',
+      deleteButtons: document.querySelectorAll('[data-lesson-delete]').length,
+      ownCard: !!document.querySelector('[data-lesson-card="' + ${JSON.stringify(created.lessonId)} + '"]'),
+      cards: document.querySelectorAll('[data-lesson-card]').length,
+      page: state.page,
+      loaded: lessonGamesState.loaded,
+      count: lessonGamesState.lessons.length,
+      disk: (disk || []).map((x) => x.title),
+      error: String(lessonGamesState.error || '')
+    };
+  })()`);
   check('nút xoá đi qua hộp xác nhận dùng chung (`confirmAction`), không xoá thẳng',
-    deleteWiring.hasConfirm === true && deleteWiring.deleteButtons === 1,
-    'confirmAction=' + deleteWiring.hasConfirm + ' · nút xoá=' + deleteWiring.deleteButtons);
+    deleteWiring.hasConfirm === true && deleteWiring.ownCard === true && deleteWiring.deleteButtons >= 1,
+    'confirmAction=' + deleteWiring.hasConfirm + ' · nút xoá=' + deleteWiring.deleteButtons +
+      ' · trang=' + deleteWiring.page + ' · thẻ=' + deleteWiring.cards + ' · state=' + deleteWiring.count +
+      ' · kho=' + deleteWiring.disk.join(',') + ' · lỗi="' + deleteWiring.error + '"');
 
   const lessonId = created.lessonId;
   await c.evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(lessonId)}]).then(() => { lessonGamesState.lessons = lessonGamesState.lessons.filter((x) => x.id !== ${JSON.stringify(lessonId)}); render(); })`);

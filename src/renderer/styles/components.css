@@ -1672,3 +1672,45 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
 .lesson-stage-status.is-interrupted { color: #9a6b00; border-color: #9a6b0055; background: #9a6b0014; }
 html[data-theme="dark"] .lesson-stage-status.is-completed { color: #6ee7b0; }
 html[data-theme="dark"] .lesson-stage-status.is-interrupted { color: #f3c168; }
+
+/* === #385b — trình soạn bài học ================================================
+   Lưới hai cột cho các trường, và mỗi chặng là một khối có đầu mục riêng (thứ tự, loại trò, nút
+   lên/xuống/xoá) để sửa nhanh. Danh sách lỗi đứng TRÊN form: lưu hỏng thì câu lỗi phải ở chỗ mắt
+   đang nhìn, không phải toast trôi mất. */
+.lesson-game-edit-btn { margin-top: 6px; }
+.lesson-edit-page .lesson-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+.lesson-edit-wide { grid-column: 1 / -1; }
+.lesson-edit-problems {
+  border: 1px solid color-mix(in srgb, #b3261e 45%, var(--line));
+  background: color-mix(in srgb, #b3261e 8%, var(--panel));
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text);
+}
+.lesson-edit-problems ul { margin: 6px 0 0; padding-left: 20px; }
+.lesson-edit-stages { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lesson-edit-stage { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); }
+.lesson-edit-stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.lesson-edit-stage-head strong { font-size: 14px; color: var(--text); }
+.lesson-edit-stage-head .small { color: var(--muted); font-size: 12px; }
+.lesson-edit-stage-move { margin-left: auto; display: inline-flex; gap: 6px; }
+/* Hàng nút LƯU/HUỶ dính đáy khung nội dung: bài học 5 chặng đã dài hơn một màn hình, nên nếu để
+   nút trôi theo nội dung thì giáo viên phải cuộn xuống cuối mới lưu được (ảnh chụp #385b cho thấy
+   đúng thế). */
+.lesson-edit-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px 0;
+  background: linear-gradient(to top, var(--panel) 65%, transparent);
+}

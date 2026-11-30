@@ -23,6 +23,10 @@ const lessonGamesState = {
   loading: false,
   /** Đã đọc xong danh sách ít nhất một lần ⇒ trạng thái rỗng mới có nghĩa. */
   loaded: false,
+  /** #385b: bản nháp đang sửa (null = chỉ xem mục lục). */
+  editing: null,
+  /** Câu lỗi của luật kiểm, hiện ngay trên trang soạn. */
+  editProblems: [],
   error: ''
 };
 
@@ -53,6 +57,10 @@ async function lessonGameOpen(lessonId) {
       return false;
     }
     lessonGamesState.open = { lesson: payload.lesson, progress: payload.progress || null };
+    // Mở một bài học là bắt đầu XEM nó: bản nháp sửa của bài khác (hoặc của lượt trước) phải bỏ đi,
+    // nếu không trang sẽ mở thẳng vào form sửa của bài cũ.
+    lessonGamesState.editing = null;
+    lessonGamesState.editProblems = [];
     state.pageParent = 'lesson-games';
     navigate('lesson-game');
     return true;
@@ -229,4 +237,172 @@ function lessonStageInterrupted() {
   void lessonGamePinProgress(open.lesson.id, progress);
   // Mục lục đang mở phải nói đúng NGAY: đóng sân chơi không kéo theo một lần vẽ nào khác.
   if (state.page === 'lesson-game') render();
+}
+
+// --- #385b: trình soạn bài học (sửa trước khi lưu) ---------------------------------------------
+//
+// Yêu cầu §9 của spec: giáo viên phải xem và sửa được bài học TRƯỚC khi xác nhận lưu — sửa tên/mô
+// tả/mục tiêu, sửa từng chặng, đổi loại trò, thêm/xoá/sắp chặng, và **không lưu được một chặng sai**.
+//
+// Bản nháp nằm ở `editing` (một bản sao sâu) nên bấm "Huỷ" là mọi thứ trở lại như cũ, và mục lục
+// đang chạy không bị ảnh hưởng. Luật kiểm là `validateGameLesson` của game-engine — cùng luật mà
+// lúc lưu trên đĩa dùng, không có bộ kiểm thứ hai.
+
+/** Bắt đầu sửa: sao chép sâu bài học đang mở (không sửa chính nó). */
+function lessonGameStartEdit() {
+  const open = lessonGamesState.open;
+  if (!open || !open.lesson) return false;
+  lessonGamesState.editing = JSON.parse(JSON.stringify(open.lesson));
+  lessonGamesState.editProblems = [];
+  render();
+  return true;
+}
+
+function lessonGameCancelEdit() {
+  lessonGamesState.editing = null;
+  lessonGamesState.editProblems = [];
+  render();
+}
+
+/** Sửa một trường của bài học hoặc của một chặng. `field` là tên trường thật trong dữ liệu. */
+function lessonGameEditField(stageId, field, value) {
+  const draft = lessonGamesState.editing;
+  if (!draft) return;
+  if (!stageId) {
+    draft[field] = value;
+    if (field === 'objectives') draft.objectives = String(value || '').split('\n').map((line) => line.trim()).filter(Boolean);
+  } else {
+    const stage = (draft.stages || []).find((entry) => entry.id === stageId);
+    if (!stage) return;
+    stage[field] = field === 'durationMinutes' ? Math.max(1, Math.min(120, Number(value) || 1)) : value;
+  }
+  // Không vẽ lại cả trang khi gõ: chỉ cập nhật tổng thời lượng + xoá danh sách lỗi cũ.
+  lessonGamesState.editProblems = [];
+  const total = (draft.stages || []).reduce((sum, stage) => sum + (Number(stage.durationMinutes) || 0), 0);
+  draft.totalMinutes = total;
+  const totalNode = document.querySelector('[data-lesson-edit-total]');
+  if (totalNode) totalNode.textContent = String(total);
+}
+
+/** Thêm một chặng TRỐNG có nội dung hợp lệ tối thiểu, để giáo viên thấy ngay là phải soạn tiếp. */
+function lessonGameEditAddStage() {
+  const draft = lessonGamesState.editing;
+  if (!draft) return;
+  const index = (draft.stages || []).length + 1;
+  draft.stages.push({
+    id: lessonStageId(index),
+    order: index,
+    phase: 'luyen-tap',
+    title: 'Chặng mới ' + index,
+    objective: '',
+    description: '',
+    durationMinutes: 5,
+    gameType: 'quiz',
+    reason: '',
+    game: {
+      id: 'lesson-stage-' + index,
+      title: draft.title + ' — Chặng mới ' + index,
+      subject: draft.subject || '',
+      grade: draft.grade || '',
+      topic: draft.title,
+      template: 'quiz',
+      description: '',
+      questions: [
+        {
+          id: 'q1',
+          type: 'multiple-choice',
+          prompt: 'Hãy soạn câu hỏi cho chặng này',
+          options: [ { id: 'a', text: 'Đúng' }, { id: 'b', text: 'Sai' } ],
+          correctOptionId: 'a',
+          explanation: '',
+          points: 100
+        }
+      ],
+      tags: ['bài học trò chơi'],
+      sourceName: draft.sourceName || '',
+      createdAt: new Date().toISOString(),
+      gameSetup: { scoringMode: 'tra-loi:thi-dau' }
+    }
+  });
+  draft.totalMinutes = draft.stages.reduce((sum, stage) => sum + (Number(stage.durationMinutes) || 0), 0);
+  render();
+}
+
+function lessonGameEditRemoveStage(stageId) {
+  const draft = lessonGamesState.editing;
+  if (!draft || (draft.stages || []).length <= 1) {
+    toast('Bài học phải còn ít nhất một chặng.');
+    return;
+  }
+  draft.stages = draft.stages.filter((entry) => entry.id !== stageId);
+  lessonGameEditReorder();
+}
+
+function lessonGameEditMove(stageId, delta) {
+  const draft = lessonGamesState.editing;
+  if (!draft) return;
+  const index = draft.stages.findIndex((entry) => entry.id === stageId);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= draft.stages.length) return;
+  const [moved] = draft.stages.splice(index, 1);
+  draft.stages.splice(target, 0, moved);
+  lessonGameEditReorder();
+}
+
+/** Đánh lại `order` + tổng thời lượng sau khi thêm/xoá/đổi thứ tự, rồi vẽ lại. */
+function lessonGameEditReorder() {
+  const draft = lessonGamesState.editing;
+  if (!draft) return;
+  draft.stages.forEach((stage, index) => {
+    stage.order = index + 1;
+  });
+  draft.totalMinutes = draft.stages.reduce((sum, stage) => sum + (Number(stage.durationMinutes) || 0), 0);
+  lessonGamesState.editProblems = [];
+  render();
+}
+
+/**
+ * Đổi loại trò của một chặng. Dùng `convertStageGameType` (game-engine) để **không giữ lại dữ liệu
+ * không hợp schema mới**; sau đó luật kiểm sẽ nói thẳng nếu chặng còn thiếu nội dung.
+ */
+function lessonGameEditGameType(stageId, gameType) {
+  const draft = lessonGamesState.editing;
+  if (!draft) return;
+  const index = draft.stages.findIndex((entry) => entry.id === stageId);
+  if (index < 0) return;
+  draft.stages[index] = convertStageGameType(draft.stages[index], gameType);
+  lessonGamesState.editProblems = validateGameLesson(draft);
+  render();
+}
+
+/** Lưu bản nháp: luật kiểm chạy TRƯỚC, lỗi thì hiện tại chỗ và không ghi gì. */
+async function lessonGameSaveEdit() {
+  const draft = lessonGamesState.editing;
+  if (!draft) return false;
+  const problems = validateGameLesson({ ...draft, totalMinutes: draft.totalMinutes });
+  if (problems.length) {
+    lessonGamesState.editProblems = problems;
+    render();
+    toast('Chưa lưu được: bài học còn ' + problems.length + ' chỗ cần sửa.');
+    return false;
+  }
+  try {
+    const saved = await desktop.call('saveGameLesson', draft);
+    lessonGamesState.editing = null;
+    lessonGamesState.editProblems = [];
+    lessonGamesState.open = { lesson: saved, progress: lessonGamesState.open ? lessonGamesState.open.progress : null };
+    /* Đọc lại danh sách NGAY tại đây thay vì chỉ đánh dấu "cần đọc lại": một lần đọc cũ đang chạy có
+       thể kết thúc sau đó với dữ liệu trước khi lưu, và cờ `loaded` sẽ khoá luôn kết quả rỗng đó
+       (cổng #385 bắt được: kho có bài học mà danh sách hiện 0 thẻ). */
+    lessonGamesState.lessons = [];
+    lessonGamesState.loaded = false;
+    await lessonGamesLoad(true);
+    toast('Đã lưu bài học ' + saved.stages.length + ' chặng.');
+    render();
+    return true;
+  } catch (error) {
+    lessonGamesState.editProblems = [String(error && error.message ? error.message : error)];
+    render();
+    return false;
+  }
 }
