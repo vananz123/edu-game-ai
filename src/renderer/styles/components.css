@@ -1569,3 +1569,23 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
 @media (prefers-reduced-motion: no-preference) {
   .letter-box { transition: border-color 120ms ease, background-color 120ms ease; }
 }
+
+/* === #384c — nút "👁 Đáp án" ================================================
+   Chỉ là một nút trong hàng trả lời; đáp án hiện ra trong CHÍNH ô nhập (điền sẵn rồi khoá) và
+   trong các ô chữ, còn câu "không tính điểm" thay chữ của dòng gợi ý đáy sân chơi — không thêm
+   hàng nào, vì bản đầu thêm một dòng thì bị cắt ở đáy modal (xem DECISIONS #384c). */
+.text-answer-reveal { white-space: nowrap; }
+/* Câu "không tính điểm" nằm cùng hàng với các ô chữ: cùng hàng ⇒ không thêm chiều cao, mà mắt
+   đang ở đúng chỗ đó khi đáp án hiện ra. Xuống dòng chỉ xảy ra khi hàng ô đã chật. */
+.letter-boxes-note {
+  /* CÙNG HÀNG với các ô: `flex-basis:100%` đẩy nó xuống một hàng riêng và làm sân chơi cao thêm
+     40px (đo được: đáy 697 → 737 trên khung 700) — đúng lỗi "thêm một hàng" mà #384c phải tránh. */
+  white-space: nowrap;
+  padding-left: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--text) 70%, var(--panel));
+}
+/* Ba nút trong một hàng (Trả lời · Gợi ý · Đáp án) phải xuống dòng gọn ở màn hẹp thay vì ép ô
+   nhập lại thành một ô 60px. */
+.text-answer-box { flex-wrap: wrap; }

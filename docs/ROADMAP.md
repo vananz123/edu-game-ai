@@ -884,3 +884,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trộn 40% mực (**2,85:1**) — cổng **15/15** với ba ngưỡng số mới (cỡ ô, tương phản viền, 1024px
   không tràn ngang), đã chứng minh đỏ được (**12/15**). Chưa đo: hàng ô ở 1920 / cửa sổ thấp, và
   theme tối của chính hàng ô.
+
+- [x] **#384c — nút "👁 Đáp án"** (theo ảnh mẫu): hiện đáp án trong các ô + điền sẵn ô nhập rồi khoá,
+  đi đúng đường "Bỏ qua" nên sổ ghi **một dòng 0 điểm** (`revealedAnswer: true`), chú thích "không
+  tính điểm" nằm cùng hàng với ô (ba lần đặt sai đều bị ảnh chụp bắt: cắt đáy modal, `.stage-tip`
+  bị cắt 8px, `flex-basis:100%` làm sân chơi cao thêm 40px). Cổng mới `ui-answer-reveal-check`
+  **13/13**, đã chứng minh đỏ được (**5/12**). `ui-answer-mode-check` **219/219**,
+  `ui-fullscreen-check` **20/20**. Chưa đo: bấm bằng tay trước lớp, trình chiếu 1920.

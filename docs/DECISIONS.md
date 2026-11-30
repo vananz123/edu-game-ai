@@ -6223,3 +6223,25 @@ Bài học đo lường: `color-mix()` tính ra `color(srgb …)`; đọc màu b
 cách vô nghĩa — muốn đo độ tương phản của một màu bất kỳ thì **tô ra canvas 1×1 rồi đọc điểm ảnh**.
  Và cổng #383 phải **tự dựng** trạng thái nó đo
 (tự đổi mẫu trò chơi sang Ghép cặp) — chính vì trước đó nó đo may rủi mà một nhãn 1,7:1 đã lọt.
+
+### #384c — "Hiện đáp án" là một hành động của giáo viên, nên nó phải trả giá bằng điểm của câu đó
+
+**Bối cảnh:** chủ dự án yêu cầu thêm nút "Đáp án" như trong ảnh mẫu (nút trắng, hình con mắt).
+
+**Quyết định:**
+1. **Nút chỉ có ở câu điền từ có hàng ô.** Đó là nơi "hiện đáp án" có nghĩa cụ thể (điền chữ vào
+   các ô đã có) và là chỗ ảnh mẫu đặt nó.
+2. **Hiện đáp án = mất điểm của câu đó, và nói ra.** Không thể vừa nhìn thấy đáp án vừa được 100
+   điểm. Câu chữ trên màn hình ghi thẳng "không tính điểm" thay vì để giáo viên tự đoán.
+3. **Đi ĐÚNG đường của "Bỏ qua câu này →"**, không viết đường tính điểm thứ hai: `endAnswerTurn(turn,
+   { skipped: true })` + `commitAnswerRecord(..., { points: 0, revealedAnswer: true })`. Hai đường
+   tính điểm song song là chỗ sinh ra lệch sổ; sổ ở đây ghi **một dòng 0 điểm**, không phải dòng
+   "sai", và không đụng nhà/đội/điểm Luyện tập.
+4. **Khoá câu sau khi lộ** (ô nhập, Trả lời, Gợi ý): nếu không, học sinh gõ lại đáp án vừa nhìn thấy
+   và luật "không tính điểm" thành lời nói suông.
+5. **Đừng thêm hàng nào vào sân chơi.** Sân chơi có chiều cao cố định; ba lần thử đều bị ảnh chụp
+   bắt: dòng mới dưới hàng nút ⇒ cắt ở đáy modal; thay chữ `.stage-tip` ⇒ `tip.bottom 673` >
+   `modal.bottom 665`, cắt 8px; chú thích `flex-basis:100%` ⇒ đáy sân chơi 697 → 737 trên khung
+   700. Bản chốt đặt chú thích **cùng hàng** với các ô chữ: đáy 542, không cắt, **không thêm hàng**.
+   Bài học chung: **một lời hứa hiện trên màn hình phải được đo bằng hình chữ nhật của nó so với
+   vật chứa, không bằng "đã chèn phần tử".**

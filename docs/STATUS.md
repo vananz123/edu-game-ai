@@ -68,6 +68,31 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   cuộn dọc.
 - **Chưa đo:** hàng ô trên máy chiếu 1920 và trên cửa sổ thấp ≤600px; chưa ai gõ thật một câu điền
   từ trên lớp; theme tối của chính hàng ô.
+- **#384c — nút "👁 Đáp án" (chủ dự án: "cho tính năng hiển thị đáp án để giống với mẫu").** Nút chỉ
+  đặt ở câu điền từ có hàng ô. Bấm ⇒ các ô hiện đáp án, **ô nhập được điền sẵn rồi khoá**, nút tự
+  tắt và đổi nhãn "👁 Đã hiện đáp án", mở nút "Câu tiếp theo →". **Không có đường tính điểm thứ
+  hai:** nó đi đúng đường của "Bỏ qua câu này →" (`endAnswerTurn(turn, {skipped:true})`) nên sổ ghi
+  **một dòng 0 điểm** với `revealedAnswer: true` — không phải dòng "sai", không đổi nhà, không quay
+  lượt đội, không trừ điểm Luyện tập.
+- **Ba lần đặt câu "không tính điểm", hai lần bị ảnh chụp bắt:** (1) chèn một dòng mới dưới hàng nút
+  ⇒ **bị cắt ở đáy modal** và đè dòng đếm từ; (2) thay chữ dòng gợi ý đáy sân chơi (`.stage-tip`)
+  ⇒ đo được `tip.bottom 673` so với `modal.bottom 665` — **cắt đúng 8px**, không đọc được; (3) đặt
+  cạnh các ô nhưng `flex-basis:100%` ⇒ đáy sân chơi **697 → 737** trên khung 700. Bản chốt: chú
+  thích **cùng hàng** với các ô (`nowrap`), đáy sân chơi **697 → 697**, chú thích đáy **542** so với
+  modal **663** — không cắt, không thêm hàng.
+- **Cổng mới `tests/ui/ui-answer-reveal-check.js` — 13/13:** nút có mặt + nhãn; trước khi bấm ô rỗng
+  và dùng được; bấm ⇒ ô hiện `quanghợp` + `is-revealed`; **ô nhập = "quang hợp" và hàng thêm = 0**;
+  chú thích **không bị cắt** (so đáy chú thích với đáy modal); khoá cả ba nút; nhãn tự đổi; nút đi
+  tiếp hiện đúng nhãn; **sổ đúng 1 dòng, 0 điểm, `revealedAnswer: true`**; bảng điểm 0; bấm đi tiếp
+  sang câu 2 (ô 3, sổ vẫn 1); `short-answer` không có nút. **Chứng minh đỏ được:** thay
+  `revealTextAnswer` bằng bản chỉ tô ô ⇒ **5/12** (bảy check đỏ).
+- **Kiểm lại:** `tsc` sạch · unit **121/121** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1215 hàm / 9794 chỗ gọi) · `ui-answer-mode-check`
+  **219/219** · `ui-fill-blank-boxes-check` **15/15** · `ui-fullscreen-check` **20/20** ·
+  `ui-fullscreen-answer-stable-check` **13/13**.
+- **Ảnh:** `tests/ui/shots/fill-blank-384-reveal.png` (mô hình thị giác xác nhận "không còn gì bị
+  cắt/đè").
+- **Chưa đo:** bấm "Đáp án" bằng tay trước lớp thật; và trình chiếu ở 1920 / cửa sổ thấp.
 
 ### 2026-11-26 — #383 giao diện tối: hết "chỗ trắng", bảng màu dịu lại, chữ đọc được
 

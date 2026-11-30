@@ -93,8 +93,13 @@ function renderQuestion() {
     /* #384: ô chữ của dạng ĐIỀN TỪ (xem `renderer/shared/letter-boxes.ts`). Chỉ `fill-in-blank`:
        hình dạng ô nói ra độ dài đáp án, và với dạng này độ dài chính là một phần câu đố. */
     const letterBoxes = q.type === 'fill-in-blank' ? letterBoxesHtml(q.correctAnswer) : '';
+    /* #384c: chủ dự án muốn có nút "Đáp án" như trong ảnh mẫu (nút trắng có hình con mắt).
+       Nút này HIỆN đáp án ngay trong câu, nên nó phải lấy đi điểm của câu đó — xem
+       `revealTextAnswer`. Chỉ đặt ở câu có hàng ô: đúng kiểu "từ khóa", và nơi đó việc hiện đáp
+       án là điền chữ vào các ô đã có. */
+    const revealButton = letterBoxes ? '<button class="btn btn-secondary text-answer-reveal" type="button" data-answer-reveal>👁 Đáp án</button>' : '';
     const answerArea = textQ
-        ? `${letterBoxes}<div class="text-answer-box"><input id="textAnswerInput" placeholder="${shortAnswerPlaceholder}" autocomplete="off"><button class="btn btn-primary" id="textAnswerBtn">Trả lời</button>${q.hint ? `<button class="btn btn-secondary text-answer-hint" type="button" data-answer-hint>💡 Gợi ý</button>` : ''}</div>${q.hint ? `<div class="text-answer-hint-text hidden" id="textAnswerHint">💡 <strong>Gợi ý:</strong> ${escapeHtml(q.hint)}</div>` : ''}`
+        ? `${letterBoxes}<div class="text-answer-box"><input id="textAnswerInput" placeholder="${shortAnswerPlaceholder}" autocomplete="off"><button class="btn btn-primary" id="textAnswerBtn">Trả lời</button>${q.hint ? `<button class="btn btn-secondary text-answer-hint" type="button" data-answer-hint>💡 Gợi ý</button>` : ''}${revealButton}</div>${q.hint ? `<div class="text-answer-hint-text hidden" id="textAnswerHint">💡 <strong>Gợi ý:</strong> ${escapeHtml(q.hint)}</div>` : ''}`
         : `<div class="answer-grid${trueFalse ? ' true-false-grid' : ''}">${q.options.map((o, i) => `<button class="answer-option" data-answer="${escapeHtml(o.id)}"><span class="letter">${optionMark(o, i)}</span><span>${escapeHtml(o.text)}</span></button>`).join('')}</div>`;
     /* DECISIONS #208 (nhiệm vụ 4): Xây nhà CÓ ảnh = "câu hỏi ở trên, ảnh bên trái
        cùng HÀNG với lưới đáp án bên phải", nên lưới không còn là con trực tiếp của
@@ -174,12 +179,87 @@ function renderQuestion() {
                 hintBtn.textContent = '💡 Đã mở gợi ý';
                 input.focus();
             });
+        const revealBtn = $('[data-answer-reveal]', root);
+        if (revealBtn)
+            revealBtn.addEventListener('click', () => revealTextAnswer(root, q));
         input.focus();
     }
     const turnSelect = $('#teamTurnSelect', root);
     if (turnSelect)
         turnSelect.addEventListener('change', () => { state.teamPlay.turn = Number(turnSelect.value); renderQuestion(); });
     mountThreeStage($('.game-stage', root));
+    sendPresentationState();
+}
+/**
+ * #384c — nút "👁 Đáp án": hiện đáp án NGAY trong câu, giống nút "Đáp án" của ảnh mẫu.
+ *
+ * Luật của app: một câu chỉ có một dòng điểm, và nhìn thấy đáp án thì không thể vẫn được điểm.
+ * Nên lối này đi ĐÚNG đường của "Bỏ qua câu này →" (`endAnswerTurn(turn, { skipped: true })`):
+ * ghi một dòng **0 điểm** với `answerText: ''`, không tính là trả lời sai (không đổi nhà, không
+ * quay lượt đội, không trừ điểm Luyện tập), rồi khoá câu và mở nút đi tiếp. Không tự viết lại
+ * một đường tính điểm thứ hai — đó là chỗ sinh ra lệch sổ.
+ *
+ * Đây là hành động của GIÁO VIÊN trước cả lớp, nên câu chữ nói thẳng cái giá của nó.
+ */
+function revealTextAnswer(root, question) {
+    if (state.answerLocked)
+        return;
+    const elapsed = (Date.now() - state.gameStart) / 1000;
+    const turn = state.answerTurn || beginAnswerTurn(question, state.currentGame?.gameSetup, { template: state.currentGame?.template });
+    state.answerTurn = turn;
+    endAnswerTurn(turn, { skipped: true });
+    commitAnswerRecord(state.gameAnswers, turn, {
+        selectedOptionId: null,
+        answerText: '',
+        points: 0,
+        elapsedSeconds: elapsed,
+        revealedAnswer: true
+    });
+    state.answerLocked = true;
+    revealLetterBoxes(root, question.correctAnswer, false);
+    /* Đáp án hiện ra ở HAI chỗ đã có sẵn chỗ: các ô chữ và chính ô nhập (điền sẵn rồi khoá).
+       Bản đầu tôi chèn thêm một dòng mới dưới hàng nút — ảnh chụp cho thấy nó bị CẮT ở đáy
+       modal và đè lên dòng đếm từ: sân chơi có chiều cao cố định, thêm một hàng là tràn. Không
+       thêm hàng nào thì không có gì để tràn. */
+    const input = $('#textAnswerInput', root);
+    input.value = String(question.correctAnswer || '').split(';')[0].trim();
+    input.disabled = true;
+    $('#textAnswerBtn', root).disabled = true;
+    const hintBtn = $('[data-answer-hint]', root);
+    if (hintBtn)
+        hintBtn.disabled = true;
+    const revealBtn = $('[data-answer-reveal]', root);
+    if (revealBtn) {
+        revealBtn.disabled = true;
+        revealBtn.textContent = '👁 Đã hiện đáp án';
+    }
+    /* Câu "không tính điểm" đứng NGAY CẠNH các ô vừa hiện đáp án — cùng một hàng, nên không
+       thêm chiều cao nào. Hai chỗ trước đã sai và đều bị ảnh chụp bắt: chèn một dòng mới dưới
+       hàng nút (bị cắt ở đáy modal, đè dòng đếm từ), và thay chữ dòng gợi ý đáy sân chơi
+       (`.stage-tip` nằm dưới đáy modal 665px, đúng 8px bị cắt — đo được, không phải cảm giác). */
+    const boxesHost = $('[data-letter-boxes]', root);
+    if (boxesHost && !$('.letter-boxes-note', root)) {
+        const note = document.createElement('span');
+        note.className = 'letter-boxes-note';
+        note.textContent = `👁 đáp án ${String(question.correctAnswer || '').split(';')[0].trim()} · không tính điểm`;
+        boxesHost.appendChild(note);
+    }
+    const live = $('#answerFeedback', root);
+    if (live)
+        live.textContent = `Đáp án câu này là ${String(question.correctAnswer || '').split(';')[0].trim()}. Câu này không tính điểm.`;
+    const next = $('#nextQuestionBtn');
+    if (next) {
+        state.nextQuestionIndex = state.gameIndex + 1;
+        next.classList.remove('hidden');
+        next.textContent = state.gameIndex + 1 >= state.currentGame.questions.length ? 'Xem kết quả →' : 'Câu tiếp theo →';
+        next.addEventListener('click', () => {
+            state.gameIndex = state.nextQuestionIndex;
+            state.gameStart = Date.now();
+            lanAdvanceRound();
+            renderQuestion();
+        });
+    }
+    syncScoreChip();
     sendPresentationState();
 }
 function chooseAnswer(question, optionId, answerText) {
