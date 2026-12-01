@@ -38,9 +38,11 @@ async function main() {
   );
   assert.ok(!/lượt/u.test(text({ allowed: true, used: 1, quotaLimit: 500, unit: 'credits' })), 'credits are not lượt');
   // 3. Exhausted: plain, with the numbers, and the button is disabled.
+  //    #387: câu này là chỗ duy nhất giáo viên đọc khi bị chặn, nên nó nói luôn điều hay bị hiểu
+  //    sai — lượt tính theo TÀI KHOẢN, không theo khoá API của mô hình (đổi khoá không thêm lượt).
   assert.equal(
     text({ allowed: false, used: 5, quotaLimit: 5, unit: 'generations' }),
-    'Đã hết lượt tạo game của kỳ này (5/5).'
+    'Đã hết lượt tạo game của kỳ này (5/5). Lượt tính theo tài khoản — đổi khoá API của mô hình không thêm lượt; kỳ mới tự mở lại.'
   );
   assert.equal(exhausted({ allowed: false, used: 5, quotaLimit: 5 }), true);
   // Reaching the limit on the numbers alone is also "done" — the gateway may omit `allowed`.

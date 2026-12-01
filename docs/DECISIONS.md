@@ -6372,3 +6372,28 @@ loại trò.
    đó, offline và miễn phí, và sẽ đỏ nếu model đổi hình dạng câu trả lời.
 5. **Fixture phải giữ ĐẦU VÀO của bộ dựng.** Giữ `GameLesson` đã dựng là giữ kết quả, không phải nguyên
    liệu: đưa nó vào `gameLessonFromAi` sẽ "đỏ" vì sai đầu vào chứ không vì mapper hỏng.
+
+### #387 — Một mã HTTP không phải một lý do: 429 nào cũng từng bị gọi là "hết lượt của bạn"
+
+**Bối cảnh:** giáo viên báo "cứ báo đã dùng hết lượt tạo AI của tháng, tôi đổi API key khác vẫn không
+được". Đọc dữ liệu thật: tài khoản chỉ dùng **5/10** lượt của kỳ và không có lần gọi nào tới được bước
+sinh nội dung. Câu báo sai ấy đến từ hai chỗ: Rust gộp **mọi** 429 thành "hết lượt", và không có chỗ nào
+trên giao diện nói hạn mức là của **tài khoản theo kỳ 14 ngày**, không phải của khoá API của mô hình.
+
+**Quyết định:**
+1. **429 có `usage` mới là "hết lượt".** Gateway của sản phẩm luôn gửi kèm `usage` khi từ chối vì hạn
+   mức; một 429 không có `usage` là giới hạn tần suất (Cloudflare, tường lửa, hạn mức nhà cung cấp mô
+   hình) ⇒ mã `rate_limited` với câu "đợi vài phút rồi thử lại".
+2. **Câu về hạn mức phải mang đúng đơn vị và đúng con số** (lượt hay credits), và khi máy chủ không kèm
+   câu thì app TỰ ghép từ chính `used`/`quotaLimit` nó gửi — không có "0/NaN", không bịa số.
+3. **Giao diện phải trả lời câu hỏi chắc chắn sẽ có** ("đổi API key rồi sao vẫn hết lượt?"): thẻ "Gói
+   của bạn" luôn có một dòng nói lượt tính theo tài khoản, đổi khoá không thêm lượt, và in kỳ 14 ngày.
+4. **Hạn mức phải hiện TRƯỚC khi bấm, ở đúng chỗ bấm.** Trang "Bài học trò chơi" đọc `/v1/usage` khi mở
+   và in "Còn 5/10 lượt (kỳ 19/11 – 02/12)"; hết lượt thì nút khoá kèm lý do, thay vì để giáo viên bấm
+   rồi mới biết.
+5. **Một bề mặt đã CHẤP NHẬN thì bộ đo phải biết tên nó.** `ui-dark-surface-check` bắt được `.wizard-tree`
+   sáng trong theme tối — đó là lựa chọn của #181 (lật nền sẽ loang lổ). Bộ đo bỏ qua đúng họ phần tử
+   đó và ghi lý do trong mã; bỏ qua không có nghĩa là thôi đo chữ bên trong.
+6. **Không gán đè được `const` toàn cục thì đừng thử.** Cổng định thay `desktop.call` để đo hạn mức và
+   thất bại IM LẶNG (`desktop` là `const` trong script toàn cục). Cách đúng: controller mở một cửa hẹp
+   (`lessonGameQuotaSnapshot`) và cổng thay chính nó.

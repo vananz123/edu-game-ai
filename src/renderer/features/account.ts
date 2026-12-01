@@ -557,7 +557,11 @@ function accountQuotaHtml() {
     + '<div class="account-meter account-meter-lg" data-tone="' + accountAttr(low ? 'low' : planKey) + '">'
     + '<i style="width:' + percent + '%"></i></div>'
     + '<p class="account-plan-foot">' + escapeHtml(accountQuotaCostText(quota))
-    + (period ? ' · kỳ ' + escapeHtml(period) : '') + '</p></div>';
+    + (period ? ' · kỳ ' + escapeHtml(period) : '') + '</p>'
+    // #387: câu trả lời cho câu hỏi chắc chắn sẽ có ("tôi đổi API key rồi sao vẫn hết lượt?").
+    + '<p class="account-plan-foot" data-account-quota-note>Lượt tính theo TÀI KHOẢN này, không theo '
+    + 'khoá API của mô hình: đổi khoá không thêm lượt. Hết lượt thì kỳ sau tự mở lại'
+    + (period ? ' (' + escapeHtml(period) + ').' : '.') + '</p></div>';
 }
 
 async function accountLoadQuota() {

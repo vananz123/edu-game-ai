@@ -23,6 +23,12 @@ const lessonGamesState = {
   loading: false,
   /** Đã đọc xong danh sách ít nhất một lần ⇒ trạng thái rỗng mới có nghĩa. */
   loaded: false,
+  /**
+   * #387: hạn mức AI của tài khoản đang đăng nhập (`null` = chưa hỏi, `false` = chưa đăng nhập).
+   * Có số này ngay trên trang thì giáo viên thấy "còn 5/10 lượt" TRƯỚC khi bấm, và khi hết lượt thì
+   * nút khoá kèm lý do — thay vì bấm rồi mới biết.
+   */
+  aiQuota: undefined,
   /** #385b: bản nháp đang sửa (null = chỉ xem mục lục). */
   editing: null,
   /** Câu lỗi của luật kiểm, hiện ngay trên trang soạn. */
@@ -482,4 +488,61 @@ async function lessonGameCreateFromAi(input) {
   navigate('lesson-game');
   toast('AI đã soạn ' + built.lesson.stages.length + ' chặng. Kiểm tra rồi bấm “Sửa bài học” để lưu.');
   return built.lesson;
+}
+
+// --- #387: hạn mức AI của tài khoản, hiện ngay trên trang -------------------------------------
+//
+// Đọc `accountQuota` (cùng kênh với panel tài khoản: `GET /v1/usage`, chỉ ĐỌC, không trừ). Không
+// đọc được thì im lặng: một câu "không rõ còn bao nhiêu lượt" chỉ làm giáo viên lo, còn nút vẫn
+// bấm được và lỗi thật (nếu có) sẽ do máy chủ nói.
+
+/**
+ * Cửa DUY NHẤT đọc hạn mức cho trang này. Tách ra để cổng UI thay được bằng số dựng sẵn (đường thật
+ * cần đăng nhập + mạng), mà vẫn đo đúng phần app: số → câu hiển thị → nút khoá.
+ */
+async function lessonGameQuotaSnapshot() {
+  return desktop.call('accountQuota');
+}
+
+async function lessonGameLoadAiQuota() {
+  if (lessonGamesState.aiQuota !== undefined) return lessonGamesState.aiQuota;
+  try {
+    const result = await lessonGameQuotaSnapshot();
+    lessonGamesState.aiQuota = result && result.ok === true ? result : false;
+  } catch (error) {
+    lessonGamesState.aiQuota = false;
+  }
+  lessonGameDrawAiQuota();
+  return lessonGamesState.aiQuota;
+}
+
+/** "Còn 5/10 lượt tạo game (kỳ 19/11 – 02/12)" / "Đã hết 10/10 lượt…". Rỗng khi chưa biết. */
+function lessonAiQuotaLine(quota) {
+  if (!quota || typeof quota !== 'object' || quota.ok !== true) return '';
+  const used = Number(quota.used);
+  const limit = Number(quota.limit);
+  if (!Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) return '';
+  const unit = quota.unit === 'credits' ? 'credits' : 'lượt';
+  const left = Math.max(0, Math.trunc(limit - used));
+  const period = accountPeriodText(quota.month);
+  if (left <= 0) {
+    return 'Đã hết ' + unit + ' tạo bài học của kỳ này (' + Math.trunc(used) + '/' + Math.trunc(limit) + ')'
+      + (period ? ' — kỳ mới tự mở lại từ sau ' + period.split('–').pop().trim() : '') + '.';
+  }
+  return 'Còn ' + left + '/' + Math.trunc(limit) + ' ' + unit + ' tạo bài học bằng AI'
+    + (period ? ' (kỳ ' + period + ')' : '') + '.';
+}
+
+/** Vẽ dòng hạn mức + khoá nút AI khi đã biết là hết. Chỉ chạm vào NỘI DUNG, không dựng lại trang. */
+function lessonGameDrawAiQuota() {
+  const hint = $('#lessonGameAiUsage');
+  if (hint) hint.textContent = lessonAiQuotaLine(lessonGamesState.aiQuota);
+  const button = $('#lessonGameFromAiBtn');
+  if (button) {
+    const exhausted = Boolean(hint && /^Đã hết/u.test(hint.textContent || ''));
+    button.disabled = exhausted;
+    button.title = exhausted
+      ? 'Đã hết lượt tạo AI của kỳ này — lượt tính theo tài khoản, kỳ sau tự mở lại.'
+      : 'AI soạn câu hỏi, app dựng trò chơi; cần đăng nhập và dùng lượt tạo của kỳ';
+  }
 }

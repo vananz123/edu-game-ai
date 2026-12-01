@@ -64,6 +64,7 @@ function renderLessonGames() {
       <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn"${plans.length ? '' : ' disabled'}>Tạo từ giáo án này</button>
       <button class="btn btn-secondary btn-small" id="lessonGameFromAiBtn" title="AI soạn câu hỏi, app dựng trò chơi; cần đăng nhập và dùng lượt tạo của kỳ">✨ Tạo bằng AI</button>
     </div>
+    <p class="field-hint" id="lessonGameAiUsage" data-lesson-ai-usage></p>
     <details class="lesson-game-create-paste">
       <summary>Hoặc dán thẳng nội dung bài học</summary>
       <div class="lesson-game-create-row">
@@ -164,6 +165,9 @@ function wireLessonGames() {
     });
   // Nút AI nằm ở hàng LUÔN THẤY (không giấu trong khối dán): nguồn chữ là phần dán nếu đã có chữ,
   // không thì giáo án đang chọn. Không có nguồn nào thì nói thẳng cần gì, không gọi máy chủ.
+  // Hỏi hạn mức ngay khi mở trang (chỉ đọc), rồi vẽ số còn lại — nếu hết thì nút đã khoá trước khi
+  // giáo viên bấm. Không chờ: trang không được đứng vì một lời gọi mạng.
+  lessonGameLoadAiQuota();
   const aiButton = $('#lessonGameFromAiBtn');
   if (aiButton)
     aiButton.addEventListener('click', async () => {

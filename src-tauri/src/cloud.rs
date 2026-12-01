@@ -143,6 +143,31 @@ pub fn request_body(request: &CloudRequest) -> serde_json::Value {
     body
 }
 
+/// Câu "hết lượt" dựng từ chính con số gateway gửi (`usage`), dùng khi máy chủ không kèm câu nào.
+///
+/// Đơn vị đi cùng con số (#348): gói trả phí bị trừ bằng credits, gói miễn phí bằng lượt. Số không
+/// đọc được thì KHÔNG in số — một câu "0/NaN lượt" tệ hơn một câu không có số.
+pub fn quota_message_from_usage(usage: &Option<serde_json::Value>) -> String {
+    let credits = usage
+        .as_ref()
+        .and_then(|value| value.get("unit"))
+        .and_then(|value| value.as_str())
+        .map(|unit| unit == "credits")
+        .unwrap_or(false);
+    let unit = if credits { "credits" } else { "lượt" };
+    let used = usage.as_ref().and_then(|value| value.get("used")).and_then(|value| value.as_u64());
+    let limit = usage
+        .as_ref()
+        .and_then(|value| value.get("quotaLimit"))
+        .and_then(|value| value.as_u64());
+    match (used, limit) {
+        (Some(used), Some(limit)) if limit > 0 => {
+            format!("Đã dùng {used}/{limit} {unit} tạo game của kỳ này. Lượt tính theo TÀI KHOẢN; đổi khoá API của mô hình không thêm lượt, và kỳ mới tự mở lại.")
+        }
+        _ => format!("Đã dùng hết {unit} tạo game của kỳ này. Lượt tính theo tài khoản, kỳ mới tự mở lại."),
+    }
+}
+
 /// Khoá phải đúng dạng gateway chấp nhận (8–64 ký tự `[A-Za-z0-9_-]`). Kiểm Ở MÁY trước khi
 /// gửi: một khoá sai dạng làm hỏng cả lần gọi mà giáo viên đã bấm.
 pub fn key_is_usable(key: &str) -> bool {
@@ -180,16 +205,30 @@ pub fn outcome_from_response(status: u16, body: &str) -> CloudOutcome {
         }
         400 => CloudOutcome::fail("invalid_request", if message_field.is_empty() { "Dữ liệu gửi lên chưa hợp lệ." } else { &message_field }),
         401 => CloudOutcome::fail("not_signed_in", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."),
+        // #387: 429 có HAI nghĩa, và chúng đòi người dùng làm hai việc khác nhau. Gateway của
+        // sản phẩm luôn gửi kèm `usage` khi từ chối vì hết lượt; một 429 KHÔNG có `usage` là
+        // giới hạn tần suất (Cloudflare, tường lửa, hạn mức của nhà cung cấp mô hình) — nói với
+        // giáo viên "bạn đã hết lượt của tháng" trong trường hợp đó là chỉ họ đi đổi API key,
+        // chờ sang kỳ mới, hoặc mua gói, mà không việc nào chữa được lỗi.
         429 => {
-            // Dùng câu của máy chủ khi có: gói trả phí bị trừ bằng CREDITS, không phải bằng
-            // lượt (#348), nên một câu viết sẵn ở đây sẽ nói sai đơn vị của người dùng.
             let usage = parsed.get("usage").cloned();
+            if usage.is_none() {
+                let message = if message_field.is_empty() {
+                    "Máy chủ AI đang tạm giới hạn số lần gọi. Đợi vài phút rồi thử lại.".to_string()
+                } else {
+                    message_field.to_string()
+                };
+                return CloudOutcome::fail("rate_limited", &message);
+            }
+            // Có `usage`: dùng câu của máy chủ, vì gói trả phí bị trừ bằng CREDITS chứ không phải
+            // bằng lượt (#348) — một câu viết sẵn ở đây sẽ nói sai đơn vị của người dùng. Câu của
+            // máy chủ thiếu thì TỰ ghép từ chính con số nó gửi, không bịa.
             let message = if message_field.is_empty() {
-                "Bạn đã dùng hết lượt tạo game của tháng."
+                quota_message_from_usage(&usage)
             } else {
-                &message_field
+                message_field.to_string()
             };
-            let mut outcome = CloudOutcome::fail("quota_exhausted", message);
+            let mut outcome = CloudOutcome::fail("quota_exhausted", &message);
             outcome.usage = usage;
             outcome
         }
@@ -415,6 +454,49 @@ mod tests {
 
     /// #385d: một request BÀI HỌC phải mang `kind`+`stageCount`; một request trò chơi phải KHÔNG mang,
     /// để gateway cũ và hợp đồng cũ không phải biết tới trường mới.
+    /// #387: 429 KHÔNG có `usage` là giới hạn tần suất, KHÔNG phải "bạn đã hết lượt của tháng" —
+    /// câu sai ấy từng khiến người dùng đi đổi API key của mô hình mà không có tác dụng gì.
+    #[test]
+    fn a_rate_limit_is_never_reported_as_an_exhausted_account() {
+        let limited = outcome_from_response(429, "{}");
+        assert_eq!(limited.ok, false);
+        assert_eq!(limited.code.as_deref(), Some("rate_limited"));
+        assert!(
+            limited.message.as_deref().unwrap_or("").contains("giới hạn số lần gọi"),
+            "{:?}",
+            limited.message
+        );
+        assert!(limited.usage.is_none());
+
+        // Có `usage` ⇒ đúng là hết lượt, và câu của máy chủ được giữ nguyên (sai đơn vị sẽ sai tiền).
+        let exhausted = outcome_from_response(
+            429,
+            r#"{"error":"Bạn đã dùng hết credits tạo game của tháng.","usage":{"unit":"credits","used":50,"quotaLimit":50}}"#,
+        );
+        assert_eq!(exhausted.code.as_deref(), Some("quota_exhausted"));
+        assert_eq!(
+            exhausted.message.as_deref(),
+            Some("Bạn đã dùng hết credits tạo game của tháng.")
+        );
+    }
+
+    /// Câu tự ghép (khi máy chủ không kèm câu) phải mang ĐÚNG đơn vị và ĐÚNG con số, và không được
+    /// in "0/NaN".
+    #[test]
+    fn the_fallback_quota_sentence_uses_the_numbers_the_server_sent() {
+        let generations = serde_json::json!({ "unit": "generations", "used": 10, "quotaLimit": 10 });
+        let text = quota_message_from_usage(&Some(generations));
+        assert!(text.contains("10/10 lượt"), "{}", text);
+        assert!(text.contains("TÀI KHOẢN"), "phải nói lượt tính theo tài khoản: {}", text);
+
+        let credits = serde_json::json!({ "unit": "credits", "used": 500, "quotaLimit": 500 });
+        assert!(quota_message_from_usage(&Some(credits)).contains("500/500 credits"));
+
+        let missing = quota_message_from_usage(&None);
+        assert!(!missing.contains('/'), "không có số thì không được bịa số: {}", missing);
+        assert!(!missing.contains("NaN"), "{}", missing);
+    }
+
     #[test]
     fn a_lesson_request_carries_its_kind_and_stage_count_only_when_asked() {
         let mut game = request("Nội dung bài học đủ dài để qua bước kiểm.");
@@ -481,7 +563,12 @@ mod tests {
     #[test]
     fn responses_become_named_states() {
         assert_eq!(outcome_from_response(401, "{}").code.as_deref(), Some("not_signed_in"));
-        assert_eq!(outcome_from_response(429, "{}").code.as_deref(), Some("quota_exhausted"));
+        // #387: 429 trần (không kèm `usage`) là giới hạn tần suất, không phải hết lượt.
+        assert_eq!(outcome_from_response(429, "{}").code.as_deref(), Some("rate_limited"));
+        assert_eq!(
+            outcome_from_response(429, r#"{"usage":{"used":10,"quotaLimit":10}}"#).code.as_deref(),
+            Some("quota_exhausted")
+        );
         // Câu của máy chủ thắng câu viết sẵn: gói trả phí bị trừ bằng credits, không phải lượt.
         let paid = outcome_from_response(
             429,

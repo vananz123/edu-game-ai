@@ -6,6 +6,56 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #387 "Đã hết lượt" từng là câu trả lời cho MỌI 429, và trang AI không nói trước còn mấy lượt
+
+- **Báo cáo của chủ dự án:** "cứ báo không tạo được vì đã dùng hết lượt tạo AI của tháng, tuy nhiên tôi
+  đã kết nối tới API KEY khác vẫn không được". Đọc mã và ĐỌC DỮ LIỆU THẬT (Supabase service role):
+  tài khoản đang đăng nhập (`xathiennghiep@gmail.com`) chỉ dùng **5/10 lượt** của kỳ `19/11 – 02/12`,
+  và `ai_usage_log` **không có dòng nào** sau `26/11` ⇒ lần bấm hôm nay không tới được bước sinh nội
+  dung. Vậy câu "hết lượt" là câu SAI, và nó có hai nguồn:
+  1. **Rust gộp mọi 429 thành "hết lượt của tháng"** (`src-tauri/src/cloud.rs`). Giới hạn tần suất của
+     Cloudflare/tường lửa, hay hạn mức của nhà cung cấp mô hình, cũng là 429 — và người dùng đọc được
+     một câu khiến họ đi **đổi API key** (việc duy nhất chắc chắn không chữa được lỗi, vì hạn mức là của
+     TÀI KHOẢN, không phải của khoá).
+  2. **Lượt là của tài khoản theo KỲ 14 NGÀY** (`PERIOD_LIMITS = { free: 10, plus: 500 }`,
+     `usagePeriod().key` là ngày bắt đầu kỳ), không phải của khoá `GEMINI_API_KEY`. Đổi khoá của mô hình
+     không thêm một lượt nào — và không có chỗ nào trên giao diện nói điều đó.
+- **Sửa ở Rust:** 429 **có** `usage` ⇒ hết lượt (giữ câu của máy chủ, vì gói trả phí bị trừ bằng
+  credits); 429 **không** có `usage` ⇒ mã mới `rate_limited` với câu "Máy chủ AI đang tạm giới hạn số
+  lần gọi. Đợi vài phút rồi thử lại." Thiếu câu của máy chủ thì TỰ ghép từ chính con số nó gửi
+  (`quota_message_from_usage`): "Đã dùng 10/10 lượt… Lượt tính theo TÀI KHOẢN; đổi khoá API của mô
+  hình không thêm lượt, và kỳ mới tự mở lại." Không đọc được số thì không in số (không có "0/NaN").
+- **Sửa ở giao diện:** (a) câu "còn bao nhiêu" trong trình soạn/wizard, khi hết lượt, nói thêm đúng điều
+  hay bị hiểu sai về tài khoản vs khoá API; (b) thẻ "Gói của bạn" thêm một dòng luôn hiện: "Lượt tính
+  theo TÀI KHOẢN này, không theo khoá API của mô hình: đổi khoá không thêm lượt. Hết lượt thì kỳ sau tự
+  mở lại (19/11 – 02/12)"; (c) **trang "Bài học trò chơi" hiện hạn mức ngay cạnh nút AI** — "Còn 5/10
+  lượt tạo bài học bằng AI (kỳ 19/11 – 02/12)" — và **khoá nút khi máy chủ đã nói hết**, kèm lý do
+  trong `title`, thay vì để giáo viên bấm rồi mới biết.
+- **Cửa đo mới cho cổng:** `lessonGameQuotaSnapshot()` là hàm duy nhất đọc hạn mức cho trang bài học.
+  Lần đầu cổng thử `desktop.call = …` và **thất bại im lặng** — `desktop` là `const` trong một script
+  toàn cục nên không gán đè được; phát hiện bằng một phép đo nhỏ trả `stubInstalled: false`. Nay cổng
+  thay chính hàm đó.
+- **Cổng `ui-lesson-games-check` 25 → 27/27:** (1) máy chủ báo 5/10 ⇒ dòng hiện "Còn 5/10 lượt … (kỳ
+  19/11 – 02/12)", nút bấm được; (2) máy chủ báo 10/10 ⇒ nút khoá, câu nói lượt tính theo tài khoản và
+  kỳ tự mở lại. Canary của phép đo hạn mức: trước khi có cửa đo, cả hai phép đỏ với dòng rỗng.
+- **Hai lỗi phụ bắt được trong lượt này:**
+  1. Chú thích có dấu **backtick** trong khối `String.raw` của cổng ⇒ `check-ui-test-syntax` đỏ ngay
+     ("template literal của evaluate() bị đóng sớm") — luật cũ, vi phạm lần thứ ba.
+  2. `ui-dark-surface-check` **19/35 → 33/35 → 35/35 / 16 bề mặt**: cổng lần này đi được tới bước wizard
+     đã phân tích nên lần đầu ĐO `.wizard-tree` / `pre.wizard-tree-text` — tấm sáng **đã chấp nhận**
+     theo #181 (lật nền sẽ loang lổ). Bộ đo nay bỏ qua đúng họ phần tử đó (vẫn đo tương phản chữ bên
+     trong) và ghi lý do ngay trong mã.
+- **Kiểm lại:** `tsc` sạch · unit **125/125** · `cargo test` **204/204** · `verify:css` **66/66** ·
+  `check:embedded` khớp · `npm run check` sạch · `cargo tauri build` OK · `ui-lesson-games-check`
+  **27/27** · `ui-dark-surface-check` **35/35 (16 bề mặt)** · `ui-account-check` **21/21** ·
+  `ui-account-guest-check` **17/17**.
+- **Không sửa (và nói rõ):** `ui-billing-check` **0/2** với `state=missing` — thẻ "Gói Pro" chỉ có
+  trong panel của người đã đăng nhập, mà cổng chạy bằng khách; đây là bề mặt chưa đo được, không phải
+  hồi quy của lượt này.
+- **Việc nên làm tiếp:** chủ dự án chạy lại bản mới và bấm "✨ Tạo bằng AI" — nếu vẫn hỏng thì câu trên
+  màn hình sẽ nói ĐÚNG loại lỗi (hết lượt kèm 10/10 + kỳ, hay giới hạn tần suất); kỳ `19/11 – 02/12`
+  cũng tự mở lại 10 lượt từ 03/12.
+
 ### 2026-11-30 — #386c Đo model THẬT: lời khuyên chung bị bỏ qua, chỉ định từng chặng thì mô hình theo
 
 - **Việc đã làm:** gọi thật `POST /v1/generate` với `kind: 'lesson'` qua gateway đang chạy
@@ -106,86 +156,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   chưa ai soạn bài học bằng AI trong tiết thật, nên chất lượng câu hỏi của model chưa được đo.
 - **Việc nên làm tiếp:** gọi thật một lần với `kind: 'lesson'` để đọc chất lượng câu hỏi; sau đó là
   trình soạn câu hỏi theo từng câu cho một chặng.
-
-### 2026-11-30 — #385 "Bài học trò chơi": giáo án → nhiều chặng, mỗi chặng một trò có sẵn
-
-- **Yêu cầu:** `docs/archive/specs/update_new.txt` — mục sidebar riêng, AI/thiết kế chia giáo án thành
-  nhiều chặng dùng **chỉ** các trò đang có, mục lục điều hướng, **không khoá chặng**, **không tự
-  chuyển chặng**, nội dung ≠ tiến trình, offline-first, không engine mới.
-- **Đã có sẵn và tái dùng (khảo sát §2):** 5 template trò (`quiz`, `scenario`, `matching`,
-  `treasure-hunt`, `race`) + một cửa vào duy nhất `playGame(game)`; thư viện SQLite qua cầu V8 nhúng
-  (`library-ops`/`project-ops` + `template.js` + `embedded.rs::is_known_sql`); façade 112 lời gọi
-  (trước #385: 107); `confirmAction`/`askText` (#380/#381); result screen một cửa
-  (`wireResultSession`).
-- **Thiết kế chốt:** mỗi chặng mang một `EducationalGame` ĐẦY ĐỦ (`stage.game`) ⇒ "chạy chặng" chỉ là
-  `playGame(stage.game)`, không có đường chơi thứ hai và không có schema game mới. Nội dung bài học ở
-  bảng `game_lessons`, tiến trình ở `game_lesson_progress` (FK CASCADE) ⇒ chơi xong một chặng không
-  thể sửa nội dung.
-- **Bộ thiết kế offline (`game-engine/game-lesson-design.ts`):** bóc **cloze từ chính câu văn của
-  giáo án** (không "viết ra" kiến thức mới — ràng buộc "bảo toàn tính chính xác của tài liệu"), ghép
-  cặp thuật ngữ ↔ câu gốc, kho báu, điền từ, đường đua; 2–5 chặng tuỳ lượng câu bóc được, không chia
-  máy móc theo số tiêu đề. Đếm thuật ngữ bằng **cửa sổ trượt** (regex tham lam chỉ ra 1 thuật ngữ cho
-  cả giáo án) và bỏ cụm con của cụm đã chọn (nếu không "chất diệp" thành đáp án thứ hai).
-- **Lớp điều phối (`renderer/features/lesson-games/controller.ts`):** mở/ghi tiến trình/tạo từ giáo án
-  đã lưu hoặc chữ dán; `lessonStageFinished` được gọi từ **một chỗ duy nhất** trong
-  `wireResultSession` (các trò không biết gì về bài học); đóng sân chơi giữa chừng ⇒ "Đã gián đoạn";
-  **không hàm nào kiểm tra chặng trước**.
-- **Năm lỗi tự bắt trong lúc đo (cả năm đều do cổng hoặc ảnh chụp bắt):**
-  1. `PROGRESS_SELECT_ALL_SQL` đọc `data_json` mà quên cột `lesson_id` ⇒ khoá tiến trình là chuỗi rỗng,
-     thẻ luôn "0/x đã xong".
-  2. Danh sách tự nạp lại mỗi lần rỗng ⇒ vòng lặp vô hạn "Đang tải…" (thêm cờ `loaded`).
-  3. Nút "Mở bài học" **không được nối sự kiện** (`wirePage` chỉ nối `[data-action]`) ⇒ bấm không làm
-     gì; mục lục 0 hàng.
-  4. `lessonGamePinProgress` chỉ gán `open.progress` SAU `await` ⇒ mục lục vẽ lại vẫn nói "Đang chơi".
-  5. Hai câu SQL mới viết nhiều dòng nên phép so **nguyên văn** của `is_known_sql` trượt ⇒
-     `SQL không thuộc nhóm thư viện`; nay so theo TỪ như `known_write`.
-- **Một lỗi cũ được sửa nhân tiện (từ #380, đã đỏ từ đó):** `wireEditorPage` gắn listener "đánh dấu bẩn"
-  lên `#pageContent` — khung sống lâu hơn trang — nên cú nhấp **mở** trình soạn vẫn đang lan xuống khi
-  listener vừa gắn ⇒ mở trò ra là "có thay đổi chưa lưu", bấm quay lại bị hỏi hộp thoại native.
-  `ui-page-trail-check` **34/38 → 38/38**.
-- **Cổng mới `tests/ui/ui-lesson-games-check.js` — 14/14:** mục sidebar riêng; trạng thái trống; tạo
-  từ nội dung dán ra **5 chặng**; mọi chặng "Chưa bắt đầu" và **không chặng nào disabled**; bấm **chặng
-  CUỐI** khi chưa chơi chặng nào ⇒ mở đúng sân chơi; đóng giữa chừng ⇒ "Đã gián đoạn" + "Tiếp tục";
-  chơi hết một chặng ⇒ "Đã hoàn thành"; **không tự chuyển chặng**; mở lại từ danh sách ⇒ tiến trình
-  còn nguyên (1/5); thẻ đếm "1/5 đã xong"; xoá đi qua `confirmAction`; dọn sạch kho sau khi đo.
-  **Đã chứng minh cổng biết đỏ:** cấy luật "chặng trước chưa xong thì không cho chạy" ⇒ cổng đỏ đúng
-  phép đo "bấm chặng cuối".
-- **Unit `tests/unit/game-lesson.test.ts` — 8 nhóm:** chuẩn hoá (sắp lại `order`, cấp mã chặng sau khi
-  sắp), luật kiểm (trùng mã chặng, thiếu cặp, lệch `gameType`, đáp án không nằm trong phương án), tiến
-  trình không sửa nội dung, đề xuất chặng kế (không khoá), tóm tắt, bộ thiết kế **không bịa** (mọi đáp
-  án đúng phải có trong tài liệu nguồn) và tất định, giáo án quá ngắn, đổi loại trò. Bộ unit
-  **121 → 122**.
-- **Kiểm lại:** `tsc` sạch · unit **122/122** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1264 hàm / 10149 chỗ gọi) · `check:embedded` **6 228,9 KiB** ·
-  `cargo tauri build` OK · `ui-lesson-games-check` **14/14** · `ui-dark-surface-check` **31/31** ·
-  `ui-answer-mode-check` **219/219** · `ui-page-trail-check` **38/38** · `ui-motion-check` **19/19** ·
-  `ui-fill-blank-boxes-check` **15/15** · `ui-answer-reveal-check` **13/13** · `ui-confirm-cancel-check`
-  **8/8** (façade 107 → **112** lời gọi, cập nhật `desktop-facade.test.ts`).
-- **#385b — trình soạn bài học (yêu cầu §9).** Nút "✎ Sửa bài học" trên mục lục mở một form sửa
-  **trên bản nháp**: tên/mô tả/môn/lớp/mục tiêu chung, và từng chặng (tên, mục tiêu, giai đoạn, thời
-  lượng, **đổi loại trò chơi**, "vì sao chọn trò này"), thêm chặng, xoá chặng, đổi thứ tự ↑↓. "Huỷ"
-  trả lại nguyên trạng (đo được: tên + số chặng không đổi); "Lưu" chạy `validateGameLesson` **trước**
-  và **không ghi gì** nếu còn lỗi, hiện danh sách câu lỗi ngay trên form. Đổi loại trò dùng
-  `convertStageGameType` nên nội dung cũ **không** được giữ lại: chặng ghép cặp rỗng bị chặn với câu
-  "Chặng 1 (ghép cặp) cần ít nhất 2 cặp".
-- **Ba lỗi nữa do cổng bắt trong lượt này:** (1) mở một bài học khi đang có bản nháp sửa của bài khác
-  thì trang mở thẳng vào form cũ ⇒ `lessonGameOpen` nay xoá bản nháp; (2) sau khi lưu, danh sách chỉ
-  được *đánh dấu* cần đọc lại — một lượt đọc cũ kết thúc sau đó ghi đè bằng kết quả rỗng và cờ
-  `loaded` khoá luôn ⇒ nay **đọc lại ngay** sau khi lưu; (3) cổng dọn dẹp theo tiền tố tên, nên một
-  bài do ảnh chụp tay tạo ra làm phép đếm nút sai ⇒ cổng dọn cả ba tiền tố và kiểm **đúng thẻ của nó**.
-- **Hàng nút Lưu/Huỷ dính đáy** (`position: sticky`): bài 5 chặng dài hơn một màn hình, ảnh chụp cho
-  thấy nút nằm dưới đáy khung.
-- **Cổng `ui-lesson-games-check` lên 20/20** (thêm 6 phép đo của trình soạn, gồm cả nhánh **bị chặn
-  khi lưu** và "Huỷ không lưu"). Ảnh: `tests/ui/shots/lesson-games-editor-385.png`.
-- **#385c — "Tiếp tục" quay lại ĐÚNG câu đã dừng.** Khi đóng sân chơi giữa chừng, tiến trình lưu thêm
-  một ảnh chụp `resume: {gameIndex, answers}` (nằm trong **tiến trình**, không phải nội dung bài học);
-  bấm "Tiếp tục" thì `lessonGameStartStage` đặt lại `state.gameAnswers` + `state.gameIndex` rồi vẽ lại
-  câu, và bảng điểm được vẽ lại từ chính số đáp án đó — không có đường tính điểm thứ hai. Chỉ áp cho
-  trò dạng danh sách câu hỏi (`quiz`/`scenario`); ghép cặp/kho báu/đường đua chơi lại từ đầu vì một
-  ảnh chụp nửa vời của ba trò đó sẽ khiến giáo viên tưởng đã quay lại đúng chỗ. Cổng lên **22/22**
-  (2 phép đo mới: ảnh chụp khớp câu + số đáp án; sau khi "Tiếp tục" vẫn đúng câu và đúng sổ).
-- **Chưa làm (và nói rõ):** **AI sinh cấu trúc bài học** — bộ thiết kế hiện chạy offline và bóc câu từ
-  tài liệu, chưa gọi model; chưa có **trình soạn bài học** để sửa tên/mục tiêu/đổi loại trò/thêm-xoá-sắp
-  chặng trong UI (luật `validateGameLesson` + `convertStageGameType` đã có và đã kiểm); chưa có
-  **phiên chơi được lưu** để "Tiếp tục" khôi phục đúng câu đang dở (hiện chặng chơi lại từ đầu); chưa
-  đo LAN/trình chiếu của một chặng.

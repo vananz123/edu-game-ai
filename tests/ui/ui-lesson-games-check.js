@@ -81,7 +81,7 @@ const CREATE = String.raw`(async () => {
 
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
   await c.settle(600);
-  // Trang đọc danh sách BẤT ĐỒNG BỘ: cổng phải chờ `loading` xong, nếu không nó đo trạng thái
+  // Trang đọc danh sách BẤT ĐỒNG BỘ: cổng phải chờ trạng thái loading xong, nếu không nó đo trạng thái
   // "Đang tải danh sách bài học…" và tưởng đó là nội dung.
   await c.evaluate(String.raw`(async () => {
     for (let i = 0; i < 40; i += 1) {
@@ -137,6 +137,42 @@ const CREATE = String.raw`(async () => {
       aiVisible.w >= 80 && aiVisible.h >= 24 && aiVisible.inView && !aiVisible.hiddenAncestor && aiVisible.onTop,
     (aiVisible.text || 'không có nút') + ' · ' + aiVisible.w + '×' + aiVisible.h + 'px · trong khung=' + aiVisible.inView +
       ' · ẩn bởi=' + (aiVisible.hiddenAncestor || 'không') + ' · bấm trúng=' + aiVisible.onTop);
+
+  /* 1a2. #387 — hạn mức AI phải hiện TRƯỚC khi bấm, và nút khoá khi máy chủ nói hết lượt.
+     Cổng THAY `desktop.call('accountQuota')` (đường thật cần đăng nhập + mạng) để đo phần của app:
+     in đúng số còn lại, và khi hết thì câu phải nói lượt tính theo TÀI KHOẢN + kỳ tự mở lại. */
+  const quotaCases = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // desktop là const trong một script toàn cục nên KHÔNG gán đè được (phép gán im lặng thất bại).
+    // Cửa đo được là hàm lessonGameQuotaSnapshot — đúng hàm controller dùng.
+    const withQuota = async (quota) => {
+      window.lessonGameQuotaSnapshot = async () => quota;
+      lessonGamesState.aiQuota = undefined;
+      document.querySelector('.nav-item[data-page="lesson-games"]').click();
+      await sleep(900);
+      const hint = document.querySelector('#lessonGameAiUsage');
+      const button = document.querySelector('#lessonGameFromAiBtn');
+      const view = {
+        text: hint ? hint.textContent.trim() : '(không có dòng)',
+        disabled: button ? button.disabled : null,
+        title: button ? button.title : ''
+      };
+      window.lessonGameQuotaSnapshot = lessonGameQuotaSnapshot;
+      return view;
+    };
+    const partial = await withQuota({ ok: true, plan: 'free', status: 'active', month: '2026-11-19', unit: 'generations', used: 5, limit: 10, cost: 1 });
+    const exhausted = await withQuota({ ok: true, plan: 'free', status: 'active', month: '2026-11-19', unit: 'generations', used: 10, limit: 10, cost: 1 });
+    return { partial, exhausted };
+  })()`);
+  check('máy chủ báo còn 5/10 lượt ⇒ dòng hạn mức hiện đúng số và nút AI vẫn bấm được',
+    /Còn 5\/10 lượt/u.test(quotaCases.partial.text) && /kỳ 19\/11 – 02\/12/u.test(quotaCases.partial.text) &&
+      quotaCases.partial.disabled === false,
+    '"' + quotaCases.partial.text + '" · disabled=' + quotaCases.partial.disabled);
+  check('máy chủ báo hết lượt ⇒ nút AI khoá, câu nói lượt tính theo TÀI KHOẢN và kỳ tự mở lại',
+    /Đã hết lượt/u.test(quotaCases.exhausted.text) && /10\/10/u.test(quotaCases.exhausted.text) &&
+      /02\/12/u.test(quotaCases.exhausted.text) && quotaCases.exhausted.disabled === true &&
+      /tài khoản/u.test(quotaCases.exhausted.title),
+    '"' + quotaCases.exhausted.text + '" · disabled=' + quotaCases.exhausted.disabled + ' · title="' + quotaCases.exhausted.title + '"');
 
   /* 1b. #385d — "Tạo bằng AI". Gateway thật cần đăng nhập + lượt + mạng, nên cổng THAY hàm gọi
      (`cloudGenerateLesson`) bằng payload dựng sẵn: nó đo phần của app — dựng trò chơi từ câu hỏi AI,
@@ -470,7 +506,7 @@ const CREATE = String.raw`(async () => {
   check('bài học đã lưu giữ đúng tên mới',
     /đã sửa/u.test(String(saved.pageTitle)), saved.pageTitle);
 
-  // 6f. Đọc lại từ kho: tên mới, số chặng mới, `order` liên tục, và tên chặng đã đổi.
+  // 6f. Đọc lại từ kho: tên mới, số chặng mới, thứ tự order liên tục, và tên chặng đã đổi.
   const persisted = await c.evaluate(`(async () => {
     const payload = await desktop.call('getGameLesson', ${JSON.stringify(created.lessonId)});
     const lesson = payload && payload.lesson ? payload.lesson : null;

@@ -76,7 +76,9 @@ function cloudUsageText(usage) {
   if (!Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) return '';
   const left = Math.max(0, limit - used);
   if (usage.allowed === false || left <= 0) {
-    return `Đã hết ${unit} tạo game của kỳ này (${used}/${limit}).`;
+    // #387: câu này là chỗ duy nhất giáo viên đọc khi bị chặn, nên nó phải nói luôn điều hay bị
+    // hiểu sai: lượt tính theo TÀI KHOẢN, không theo khoá API của mô hình.
+    return `Đã hết ${unit} tạo game của kỳ này (${used}/${limit}). Lượt tính theo tài khoản — đổi khoá API của mô hình không thêm lượt; kỳ mới tự mở lại.`;
   }
   return `Còn ${left}/${limit} ${unit} tạo game (kỳ 2 tuần).`;
 }

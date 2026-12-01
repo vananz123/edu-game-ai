@@ -1,6 +1,16 @@
 # Roadmap
 
 
+
+## Hạn mức AI: câu báo đúng loại lỗi + hiện lượt trước khi bấm (#387, 2026-12-01)
+
+- 429 không kèm `usage` ⇒ `rate_limited` (không còn bị gọi là "hết lượt"); câu hạn mức tự ghép từ số
+  máy chủ gửi, mang đúng đơn vị (lượt/credits) và nói lượt tính theo TÀI KHOẢN, kỳ sau tự mở lại.
+- Thẻ "Gói của bạn" luôn giải thích tài khoản vs khoá API; trang "Bài học trò chơi" in "Còn 5/10 lượt
+  (kỳ 19/11 – 02/12)" cạnh nút AI và khoá nút khi hết lượt.
+- Còn treo: `ui-billing-check` **0/2** vì thẻ Pro chỉ có trong panel người đã đăng nhập (cổng chạy bằng
+  khách) — cần một lần đo bằng tài khoản thật.
+
 ## "Tạo bài học bằng AI" (#386) XONG phần mã — còn một lần gọi model THẬT để đo chất lượng câu hỏi
 
 - **Đã xong:** `server/lesson-prompt.ts` (prompt + bộ đọc dùng chung), nhánh `kind: 'lesson'` ở cả

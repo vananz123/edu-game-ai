@@ -53,6 +53,12 @@ const AUDIT_SOURCE = String.raw`var auditDarkSurfaces = function (rootSelector) 
       if (r.width < 10 || r.height < 10 || r.width * r.height < 800) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.1) continue;
+      /* #181/#387: cây cấu trúc giáo án (.wizard-tree) là tấm sáng ĐÃ CHẤP NHẬN: lật nền nó
+         sẽ ra một mảng loang lổ giữa badge/warning/text của cùng khối, nên quyết định #181 là giữ
+         tấm và ghim lại ba biến nó dùng. Nó chỉ lọt vào phép đo này sau khi cổng đi được tới bước
+         wizard đã phân tích xong — trước đó bước bị khoá nên bề mặt chưa từng được đo. Bỏ qua
+         ĐÚNG họ phần tử đó, và vẫn đo tương phản chữ bên trong như mọi chỗ khác. */
+      if (el.closest('.wizard-tree') || /(^|\s)wizard-tree/u.test(String(el.className || ''))) continue;
       const bg = effectiveBg(el);
       if (!bg) continue;
       const bl = rel(bg);
