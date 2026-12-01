@@ -6351,3 +6351,24 @@ trả lời sai hình dạng sẽ trở thành dữ liệu, và lỗi sẽ hiệ
    không chứng minh người dùng với tới.
 9. **Canary phải dựng lại từ `npm run build`.** `npm run build:tauri` chỉ chép `dist/src` đã có; sửa
    mã rồi chỉ chạy `build:tauri` là đo nhầm binary cũ — lần canary đầu vì thế xanh oan.
+
+### #386c — Một lời khuyên chung không phải một chỉ dẫn: prompt phải nói đích danh từng chặng
+
+**Bối cảnh:** prompt sinh bài học có câu "dùng ít nhất hai loại trò khác nhau". Đo thật
+(`gemini-3.5-flash-lite`): **cả ba chặng đều `quiz`**, hai lần liền, kể cả sau khi câu khuyên được viết
+mạnh hơn. Chỉ khi prompt liệt kê đích danh `chặng 1 "quiz", chặng 2 "matching", …` thì mô hình mới đổi
+loại trò.
+
+**Quyết định:**
+1. **Với một mô hình nhỏ, yêu cầu về HÌNH THỨC phải được phát thành danh sách đích danh**, không phải
+   một tính từ ("đa dạng", "phong phú"). Câu khuyên chung là một ước muốn; danh sách là một hợp đồng.
+2. **Số chặng model trả về là số chặng THẬT.** Mô hình có lúc trả 2 chặng khi xin 3; app đọc số thật và
+   nói đúng số đó, không hứa theo yêu cầu.
+3. **Đo đường thật bằng tài khoản tổng hợp, có dọn dẹp.** `scripts/probe-live-lesson.mjs` tạo user bằng
+   admin API rồi **xoá trong `finally`** — phép đo không được để lại rác trong dự án thật, và không được
+   tiêu lượt của giáo viên thật.
+4. **Payload model thật trở thành fixture.** Cổng UI thay hàm gọi gateway, nên nó không chứng minh được
+   dữ liệu model có lọt qua bộ kiểm. `tests/fixtures/lesson-ai-live.json` + một unit test giữ bằng chứng
+   đó, offline và miễn phí, và sẽ đỏ nếu model đổi hình dạng câu trả lời.
+5. **Fixture phải giữ ĐẦU VÀO của bộ dựng.** Giữ `GameLesson` đã dựng là giữ kết quả, không phải nguyên
+   liệu: đưa nó vào `gameLessonFromAi` sẽ "đỏ" vì sai đầu vào chứ không vì mapper hỏng.

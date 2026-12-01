@@ -59,10 +59,18 @@ export interface LessonPromptInput {
 /** Câu prompt. Nói rõ "không bịa" — cùng luật với bộ thiết kế offline đang dùng. */
 export function lessonPrompt(input: LessonPromptInput): string {
   const stageCount = Math.max(LESSON_MIN_STAGES, Math.min(LESSON_MAX_STAGES, Math.round(Number(input.stageCount) || 4)));
+  // Loại trò gán THEO CHẶNG chứ không chỉ "hãy đa dạng": model nhỏ nhận một lời khuyên chung vẫn trả
+  // toàn `quiz` (đã đo thật hai lần), còn một danh sách đích danh thì nó theo.
+  const rotation = ['quiz', 'matching', 'scenario', 'treasure-hunt', 'race'];
+  const plan: string[] = [];
+  for (let index = 0; index < stageCount; index += 1) {
+    plan.push(`chặng ${index + 1} "${rotation[index % rotation.length]}"`);
+  }
   return `Bạn thiết kế MỘT bài học tương tác nhiều chặng bằng tiếng Việt cho học sinh phổ thông. Chỉ trả về JSON, không markdown, không giải thích ngoài JSON.
 Schema: {"title":"","subject":"","grade":"","description":"","objectives":[""],"stages":[{"title":"","objective":"","description":"","durationMinutes":5,"gameType":"quiz|scenario|matching|treasure-hunt|race","reason":"","questions":[{"prompt":"","options":["","",""],"correctIndex":0,"explanation":""}]}]}
 Tạo ${stageCount} chặng (từ ${LESSON_MIN_STAGES} đến ${LESSON_MAX_STAGES}), mỗi chặng ${LESSON_MIN_QUESTIONS}-${LESSON_MAX_QUESTIONS} câu, 3 phương án mỗi câu và đúng MỘT đáp án (correctIndex là chỉ số 0-based).
 "reason" là một câu giải thích vì sao loại trò đó hợp với nội dung chặng.
+Dùng ĐÚNG loại trò này cho từng chặng: ${plan.join(', ')}. (Các chặng vẫn luôn trả "questions" như schema; với "matching" hãy cho mỗi câu một thuật ngữ ngắn làm "prompt" và đáp án đúng là định nghĩa ngắn.)
 Môn: ${input.subject || 'tự xác định từ tài liệu'}; lớp: ${input.grade || 'tự xác định'}; tài liệu: ${input.sourceName || 'không có'}.
 CHỈ dùng kiến thức có trong tài liệu dưới đây. Không thêm điều luật, số liệu, tên riêng hay dữ kiện nào không có trong tài liệu; nếu tài liệu thiếu dữ kiện để hỏi thì hỏi ít câu hơn.
 Nội dung tài liệu:

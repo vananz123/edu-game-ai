@@ -41,6 +41,12 @@ function payload(stages: unknown[], extra: Record<string, unknown> = {}) {
   assert.ok(prompt.includes('Tạo 5 chặng'), 'prompt phải nói số chặng mong muốn');
   assert.ok(/Không thêm điều luật/u.test(prompt), 'prompt phải cấm bịa dữ kiện');
   assert.ok(prompt.includes('Nội dung bài học'), 'prompt phải mang nội dung tài liệu');
+  assert.ok(/Dùng ĐÚNG loại trò/u.test(prompt), 'prompt phải chỉ định loại trò cho từng chặng');
+  assert.ok(prompt.includes('chặng 1 "quiz"') && prompt.includes('chặng 2 "matching"'), 'hai chặng đầu phải khác loại trò');
+  const five = lessonPrompt({ text: 'x', stageCount: 5 });
+  assert.ok(five.includes('chặng 5 "race"'), 'chặng thứ năm là đường đua');
+  const two = lessonPrompt({ text: 'x', stageCount: 2 });
+  assert.ok(!two.includes('chặng 3'), 'xin 2 chặng thì không được nhắc chặng 3');
   const clamped = lessonPrompt({ text: 'x', stageCount: 99 });
   assert.ok(clamped.includes('6 chặng'), 'số chặng bị kẹp trong 2–6');
 }

@@ -9,8 +9,12 @@
   `cloudGenerateLesson()` ở renderer, `game-engine/game-lesson-from-ai.ts` (câu hỏi → đúng 5 schema trò,
   tự kiểm bằng `validateGameLesson`), nút "✨ Tạo bằng AI" trên trang Bài học trò chơi, cổng
   `ui-lesson-games-check` **24/24** (canary mapper tắt ⇒ 23/24), unit **124/124**.
-- **Còn lại:** (a) `node scripts/deploy-worker.js` rồi gọi thật một lần `kind: 'lesson'` để đọc chất
-  lượng câu hỏi (chưa làm — cần đăng nhập + lượt), (b) trình soạn câu hỏi theo TỪNG CÂU của một chặng
+- **Đã đo THẬT (#386c):** `scripts/probe-live-lesson.mjs` (tài khoản tổng hợp, xoá trong `finally`) gọi
+  gateway ba lần với `kind: 'lesson'` — đều 200 và qua bộ kiểm; và phát hiện **lời khuyên "hãy đa dạng
+  loại trò" bị bỏ qua**, nên prompt nay gán **đích danh** loại trò từng chặng (`quiz + matching`,
+  `quiz + matching + scenario`). Payload thật lưu ở `tests/fixtures/lesson-ai-live.json` + unit test.
+- **Còn lại:** (a) chạy trọn đường trong APP đã đăng nhập (Rust → gateway, DPAPI) — script đo trực tiếp
+  gateway nên nhánh Rust chưa được đo với model thật, (b) trình soạn câu hỏi theo TỪNG CÂU của một chặng
   (hiện chỉ sửa được ở mức chặng), (c) ô chữ ở 1920 và cửa sổ ≤600px, (d) theme tối cho sân chơi/LAN/
   trình chiếu.
 

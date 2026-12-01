@@ -1,0 +1,386 @@
+{
+  "payload": {
+    "title": "Khám phá quá trình quang hợp ở thực vật",
+    "subject": "Tự nhiên và Xã hội",
+    "grade": "4",
+    "description": "Bài học tương tác tìm hiểu về quá trình quang hợp, vai trò của lá cây, rễ cây và các chất tham gia quá trình quang hợp dựa trên tài liệu.",
+    "objectives": [
+      "Nêu được khái niệm và các thành phần tham gia vào quá trình quang hợp ở thực vật",
+      "Hiểu được vai trò của lá cây, rễ cây và thân cây",
+      "Nhận biết được sản phẩm của quá trình quang hợp đối với sự sống"
+    ],
+    "stages": [
+      {
+        "title": "Chặng 1: Tìm hiểu chung về quang hợp",
+        "objective": "Kiểm tra kiến thức cơ bản về khái niệm và sản phẩm của quá trình quang hợp.",
+        "description": "Trả lời các câu hỏi trắc nghiệm về quá trình lá cây tạo ra chất hữu cơ.",
+        "durationMinutes": 5,
+        "gameType": "quiz",
+        "reason": "Trò chơi trắc nghiệm giúp học sinh củng cố nhanh các định nghĩa và kiến thức cốt lõi.",
+        "questions": [
+          {
+            "prompt": "Quang hợp là quá trình lá cây sử dụng ánh sáng mặt trời để tạo ra chất hữu cơ từ nước và gì?",
+            "options": [
+              "Khí các-bô-níc",
+              "Khí ô-xi",
+              "Muối khoáng"
+            ],
+            "correctIndex": 0,
+            "explanation": "Theo tài liệu, quang hợp là quá trình lá cây sử dụng ánh sáng mặt trời để tạo ra chất hữu cơ từ nước và khí các-bô-níc."
+          },
+          {
+            "prompt": "Trong quá trình quang hợp, cây thải ra loại khí nào?",
+            "options": [
+              "Khí các-bô-níc",
+              "Khí ô-xi",
+              "Khí ni-tơ"
+            ],
+            "correctIndex": 1,
+            "explanation": "Theo tài liệu, trong quá trình quang hợp, cây thải ra khí ô-xi."
+          },
+          {
+            "prompt": "Khí ô-xi do cây thải ra cần cho sự sống của những đối tượng nào?",
+            "options": [
+              "Chỉ con người",
+              "Chỉ động vật",
+              "Con người và động vật"
+            ],
+            "correctIndex": 2,
+            "explanation": "Theo tài liệu, khí ô-xi cần cho sự sống của con người và động vật."
+          }
+        ]
+      },
+      {
+        "title": "Chặng 2: Bộ phận của cây và chức năng",
+        "objective": "Nối đúng các bộ phận của cây với chức năng của chúng trong quá trình quang hợp và sinh trưởng.",
+        "description": "Nối tên bộ phận hoặc thành phần với định nghĩa chính xác theo tài liệu.",
+        "durationMinutes": 5,
+        "gameType": "matching",
+        "reason": "Trò chơi nối từ giúp học sinh liên kết chính xác giữa các bộ phận của cây và chức năng tương ứng.",
+        "questions": [
+          {
+            "prompt": "Lục lạp",
+            "options": [
+              "Chứa chất diệp lục hấp thụ ánh sáng mặt trời",
+              "Hút nước và muối khoáng từ đất",
+              "Vận chuyển nước lên lá"
+            ],
+            "correctIndex": 0,
+            "explanation": "Lá cây có lục lạp chứa chất diệp lục để hấp thụ ánh sáng mặt trời."
+          },
+          {
+            "prompt": "Rễ cây",
+            "options": [
+              "Thoát hơi nước qua lỗ khí ở mặt dưới",
+              "Hút nước và muối khoáng từ đất",
+              "Tạo ra chất hữu cơ"
+            ],
+            "correctIndex": 1,
+            "explanation": "Rễ cây hút nước và muối khoáng từ đất."
+          },
+          {
+            "prompt": "Thân cây",
+            "options": [
+              "Hấp thụ ánh sáng mặt trời",
+              "Thải ra khí ô-xi",
+              "Vận chuyển nước lên lá"
+            ],
+            "correctIndex": 2,
+            "explanation": "Thân cây vận chuyển nước lên lá."
+          },
+          {
+            "prompt": "Lỗ khí ở mặt dưới lá",
+            "options": [
+              "Giúp lá cây thoát hơi nước",
+              "Hút nước từ đất",
+              "Tạo ra chất các-bô-níc"
+            ],
+            "correctIndex": 0,
+            "explanation": "Lá cây thoát hơi nước qua lỗ khí ở mặt dưới của lá."
+          }
+        ]
+      },
+      {
+        "title": "Chặng 3: Xử lý tình huống thực tế",
+        "objective": "Vận dụng kiến thức về quang hợp vào các tình huống thực tế liên quan đến cây xanh.",
+        "description": "Đọc tình huống và chọn đáp án đúng nhất dựa trên tài liệu đã học.",
+        "durationMinutes": 5,
+        "gameType": "scenario",
+        "reason": "Trò chơi tình huống giúp học sinh vận dụng kiến thức lý thuyết vào các vấn đề thực tế.",
+        "questions": [
+          {
+            "prompt": "Bạn Nam thắc mắc không biết lá cây lấy năng lượng từ đâu để thực hiện quá trình quang hợp tạo ra chất hữu cơ. Em hãy giúp Nam chọn câu trả lời đúng theo tài liệu:",
+            "options": [
+              "Ánh sáng mặt trời",
+              "Nhiệt độ từ đất",
+              "Ánh sáng ban đêm"
+            ],
+            "correctIndex": 0,
+            "explanation": "Tài liệu nêu rõ quang hợp là quá trình lá cây sử dụng ánh sáng mặt trời."
+          },
+          {
+            "prompt": "Nếu một cây xanh bị thiếu nước ở dưới đất, bộ phận nào của cây sẽ làm nhiệm vụ hút nước và chất cần thiết để cung cấp cho cây?",
+            "options": [
+              "Lá cây",
+              "Rễ cây",
+              "Lục lạp"
+            ],
+            "correctIndex": 1,
+            "explanation": "Rễ cây hút nước và muối khoáng từ đất."
+          }
+        ]
+      }
+    ]
+  },
+  "lesson": {
+    "id": "lesson_mx40krvi_pxb1tv",
+    "schemaVersion": 1,
+    "title": "Khám phá quá trình quang hợp ở thực vật",
+    "description": "Bài học tương tác tìm hiểu về quá trình quang hợp, vai trò của lá cây, rễ cây và các chất tham gia quá trình quang hợp dựa trên tài liệu.",
+    "objectives": [
+      "Nêu được khái niệm và các thành phần tham gia vào quá trình quang hợp ở thực vật",
+      "Hiểu được vai trò của lá cây, rễ cây và thân cây",
+      "Nhận biết được sản phẩm của quá trình quang hợp đối với sự sống"
+    ],
+    "subject": "Tự nhiên và Xã hội",
+    "grade": "4",
+    "sourceLessonId": null,
+    "sourceName": "quang-hop.txt",
+    "totalMinutes": 15,
+    "stages": [
+      {
+        "id": "stage-01",
+        "order": 1,
+        "phase": "khoi-dong",
+        "title": "Chặng 1: Tìm hiểu chung về quang hợp",
+        "objective": "Kiểm tra kiến thức cơ bản về khái niệm và sản phẩm của quá trình quang hợp.",
+        "description": "Trả lời các câu hỏi trắc nghiệm về quá trình lá cây tạo ra chất hữu cơ.",
+        "durationMinutes": 5,
+        "gameType": "quiz",
+        "reason": "Trò chơi trắc nghiệm giúp học sinh củng cố nhanh các định nghĩa và kiến thức cốt lõi.",
+        "game": {
+          "id": "lesson-stage-1",
+          "title": "Khám phá quá trình quang hợp ở thực vật — Chặng 1: Tìm hiểu chung về quang hợp",
+          "subject": "Tự nhiên và Xã hội",
+          "grade": "4",
+          "topic": "Khám phá quá trình quang hợp ở thực vật",
+          "template": "quiz",
+          "description": "Chặng của bài học: Khám phá quá trình quang hợp ở thực vật",
+          "questions": [
+            {
+              "id": "q1",
+              "type": "multiple-choice",
+              "prompt": "Quang hợp là quá trình lá cây sử dụng ánh sáng mặt trời để tạo ra chất hữu cơ từ nước và gì?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Khí các-bô-níc"
+                },
+                {
+                  "id": "b",
+                  "text": "Khí ô-xi"
+                },
+                {
+                  "id": "c",
+                  "text": "Muối khoáng"
+                }
+              ],
+              "correctOptionId": "a",
+              "explanation": "Theo tài liệu, quang hợp là quá trình lá cây sử dụng ánh sáng mặt trời để tạo ra chất hữu cơ từ nước và khí các-bô-níc.",
+              "points": 100
+            },
+            {
+              "id": "q2",
+              "type": "multiple-choice",
+              "prompt": "Trong quá trình quang hợp, cây thải ra loại khí nào?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Khí các-bô-níc"
+                },
+                {
+                  "id": "b",
+                  "text": "Khí ô-xi"
+                },
+                {
+                  "id": "c",
+                  "text": "Khí ni-tơ"
+                }
+              ],
+              "correctOptionId": "b",
+              "explanation": "Theo tài liệu, trong quá trình quang hợp, cây thải ra khí ô-xi.",
+              "points": 100
+            },
+            {
+              "id": "q3",
+              "type": "multiple-choice",
+              "prompt": "Khí ô-xi do cây thải ra cần cho sự sống của những đối tượng nào?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Chỉ con người"
+                },
+                {
+                  "id": "b",
+                  "text": "Chỉ động vật"
+                },
+                {
+                  "id": "c",
+                  "text": "Con người và động vật"
+                }
+              ],
+              "correctOptionId": "c",
+              "explanation": "Theo tài liệu, khí ô-xi cần cho sự sống của con người và động vật.",
+              "points": 100
+            }
+          ],
+          "tags": [
+            "bài học trò chơi"
+          ],
+          "sourceName": "",
+          "createdAt": "2026-12-01T01:24:21.147Z",
+          "gameSetup": {
+            "scoringMode": "tra-loi:thi-dau"
+          }
+        }
+      },
+      {
+        "id": "stage-02",
+        "order": 2,
+        "phase": "kham-pha",
+        "title": "Chặng 2: Bộ phận của cây và chức năng",
+        "objective": "Nối đúng các bộ phận của cây với chức năng của chúng trong quá trình quang hợp và sinh trưởng.",
+        "description": "Nối tên bộ phận hoặc thành phần với định nghĩa chính xác theo tài liệu.",
+        "durationMinutes": 5,
+        "gameType": "matching",
+        "reason": "Trò chơi nối từ giúp học sinh liên kết chính xác giữa các bộ phận của cây và chức năng tương ứng.",
+        "game": {
+          "id": "lesson-stage-2",
+          "title": "Khám phá quá trình quang hợp ở thực vật — Chặng 2: Bộ phận của cây và chức năng",
+          "subject": "Tự nhiên và Xã hội",
+          "grade": "4",
+          "topic": "Khám phá quá trình quang hợp ở thực vật",
+          "template": "matching",
+          "description": "Chặng của bài học: Khám phá quá trình quang hợp ở thực vật",
+          "questions": [],
+          "tags": [
+            "bài học trò chơi"
+          ],
+          "sourceName": "",
+          "createdAt": "2026-12-01T01:24:21.147Z",
+          "gameSetup": {
+            "scoringMode": "tra-loi:thi-dau"
+          },
+          "matchingGame": {
+            "mode": "columns",
+            "pairs": [
+              {
+                "id": "p1",
+                "left": "Lục lạp",
+                "right": "Chứa chất diệp lục hấp thụ ánh sáng mặt trời"
+              },
+              {
+                "id": "p2",
+                "left": "Rễ cây",
+                "right": "Hút nước và muối khoáng từ đất"
+              },
+              {
+                "id": "p3",
+                "left": "Thân cây",
+                "right": "Vận chuyển nước lên lá"
+              },
+              {
+                "id": "p4",
+                "left": "Lỗ khí ở mặt dưới lá",
+                "right": "Giúp lá cây thoát hơi nước"
+              }
+            ],
+            "pointsPerPair": 10,
+            "completionBonus": 20,
+            "wrongPenalty": 0,
+            "timeBonus": 0,
+            "bonusUnderSeconds": 0,
+            "practiceMode": false
+          }
+        }
+      },
+      {
+        "id": "stage-03",
+        "order": 3,
+        "phase": "luyen-tap",
+        "title": "Chặng 3: Xử lý tình huống thực tế",
+        "objective": "Vận dụng kiến thức về quang hợp vào các tình huống thực tế liên quan đến cây xanh.",
+        "description": "Đọc tình huống và chọn đáp án đúng nhất dựa trên tài liệu đã học.",
+        "durationMinutes": 5,
+        "gameType": "scenario",
+        "reason": "Trò chơi tình huống giúp học sinh vận dụng kiến thức lý thuyết vào các vấn đề thực tế.",
+        "game": {
+          "id": "lesson-stage-3",
+          "title": "Khám phá quá trình quang hợp ở thực vật — Chặng 3: Xử lý tình huống thực tế",
+          "subject": "Tự nhiên và Xã hội",
+          "grade": "4",
+          "topic": "Khám phá quá trình quang hợp ở thực vật",
+          "template": "scenario",
+          "description": "Chặng của bài học: Khám phá quá trình quang hợp ở thực vật",
+          "questions": [
+            {
+              "id": "q1",
+              "type": "multiple-choice",
+              "prompt": "Bạn Nam thắc mắc không biết lá cây lấy năng lượng từ đâu để thực hiện quá trình quang hợp tạo ra chất hữu cơ. Em hãy giúp Nam chọn câu trả lời đúng theo tài liệu:",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Ánh sáng mặt trời"
+                },
+                {
+                  "id": "b",
+                  "text": "Nhiệt độ từ đất"
+                },
+                {
+                  "id": "c",
+                  "text": "Ánh sáng ban đêm"
+                }
+              ],
+              "correctOptionId": "a",
+              "explanation": "Tài liệu nêu rõ quang hợp là quá trình lá cây sử dụng ánh sáng mặt trời.",
+              "points": 100
+            },
+            {
+              "id": "q2",
+              "type": "multiple-choice",
+              "prompt": "Nếu một cây xanh bị thiếu nước ở dưới đất, bộ phận nào của cây sẽ làm nhiệm vụ hút nước và chất cần thiết để cung cấp cho cây?",
+              "options": [
+                {
+                  "id": "a",
+                  "text": "Lá cây"
+                },
+                {
+                  "id": "b",
+                  "text": "Rễ cây"
+                },
+                {
+                  "id": "c",
+                  "text": "Lục lạp"
+                }
+              ],
+              "correctOptionId": "b",
+              "explanation": "Rễ cây hút nước và muối khoáng từ đất.",
+              "points": 100
+            }
+          ],
+          "tags": [
+            "bài học trò chơi"
+          ],
+          "sourceName": "",
+          "createdAt": "2026-12-01T01:24:21.147Z",
+          "gameSetup": {
+            "scoringMode": "tra-loi:thi-dau"
+          }
+        }
+      }
+    ],
+    "createdAt": "2026-12-01T01:24:21.147Z",
+    "updatedAt": "2026-12-01T01:24:21.147Z"
+  },
+  "notes": "Chụp từ gateway thật (gemini-3.5-flash-lite), tài khoản tổng hợp, đã xoá."
+}

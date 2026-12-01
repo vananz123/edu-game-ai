@@ -6,6 +6,42 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-11-30 — #386c Đo model THẬT: lời khuyên chung bị bỏ qua, chỉ định từng chặng thì mô hình theo
+
+- **Việc đã làm:** gọi thật `POST /v1/generate` với `kind: 'lesson'` qua gateway đang chạy
+  (`scripts/probe-live-lesson.mjs`, mới): tạo **tài khoản tổng hợp** bằng admin API (email đã xác nhận),
+  lấy access token bằng password grant, gọi gateway, rồi **xoá tài khoản** trong `finally` — đo mà không
+  để lại rác và không đụng lượt của giáo viên thật. Script cũng chạy payload đó qua `gameLessonFromAi` +
+  `validateGameLesson` và lưu lại **`tests/fixtures/lesson-ai-live.json`** (payload model + bài học đã
+  dựng).
+- **Kết quả lần 1 (prompt cũ):** 200 sau 5,9 s, `provider=gemini-3.5-flash-lite`, usage `1/10` gói free;
+  bộ đọc phía máy chủ **chấp nhận** payload; 3 chặng / 7 câu; **cả 3 chặng đều `quiz`** dù prompt có câu
+  "dùng ít nhất hai loại trò khác nhau" ⇒ **lời khuyên chung bị bỏ qua**.
+- **Sửa prompt lần 1:** thêm câu đòi ít nhất hai loại trò ⇒ đo lại **vẫn toàn `quiz`**. Một lời khuyên
+  trừu tượng không phải một chỉ dẫn.
+- **Sửa prompt lần 2 (chốt):** `lessonPrompt` gán **đích danh** loại trò cho từng chặng
+  (`chặng 1 "quiz", chặng 2 "matching", chặng 3 "scenario", …`, xoay vòng 5 loại) ⇒ đo thật: **quiz +
+  matching**, lần sau **quiz + matching + scenario**. Đây là lý do prompt sinh danh sách thay vì nói
+  "hãy đa dạng".
+- **Một phát hiện phụ:** mô hình có lúc trả **2 chặng** khi xin 3 (nó tự bỏ một chặng vì không đủ dữ kiện).
+  Bộ đọc chấp nhận (`≥2` chặng), và câu báo trong app đọc đúng số chặng thật ("AI đã soạn 2 chặng"),
+  không hứa số đã xin.
+- **Fixture thật thay cho niềm tin:** `tests/unit/game-lesson-from-ai-live.test.ts` (mới) đọc fixture
+  và kiểm 4 điều — bài học qua `validateGameLesson` với 0 lỗi; dựng lại từ **payload** model trả ra cùng
+  số chặng/loại trò; mỗi chặng có ≥2 mục chơi được; đáp án đúng luôn nằm trong phương án của câu đó.
+  Cổng UI thay `cloudGenerateLesson` bằng payload dựng sẵn nên **không** chứng minh được điều này.
+- **Hai lỗi tự bắt khi viết fixture:** (1) test đọc fixture bằng đường dẫn `dist/tests/fixtures` — thư
+  mục đó không tồn tại vì fixture không được chép vào `dist`, phải đi ba cấp lên gốc repo; (2) test
+  "dựng lại" ban đầu đưa `fixture.lesson` (đã là `GameLesson`) vào `gameLessonFromAi` ⇒ đúng câu "ít hơn
+  2 chặng dùng được", vì đó là **sai đầu vào**, không phải lỗi mapper; nay fixture giữ cả `payload`.
+- **Kiểm lại:** `tsc` sạch · unit **124 → 125/125** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:embedded` khớp (6 228,9 KiB) · `smoke:gateway` **4/4** (0.5.7) · worker đã triển khai lại với
+  prompt mới (upload 200, 817 175 B) · ba lần gọi thật đều 200 và đều qua bộ kiểm.
+- **Chưa kiểm:** chất lượng câu hỏi do giáo viên chấm trong tiết thật; một lần chạy từ **app đã đăng
+  nhập** (đường Rust → gateway) — script đo trực tiếp gateway, không qua DPAPI của app.
+- **Việc nên làm tiếp:** chạy thử trọn đường trong app bằng một tài khoản thật (bấm "✨ Tạo bằng AI"),
+  rồi tới trình soạn câu hỏi theo **từng câu** của một chặng.
+
 ### 2026-11-30 — #386 "Tạo bài học bằng AI": model chỉ soạn CÂU HỎI, app dựng trò chơi
 
 - **Yêu cầu:** mục còn treo của #385 — sinh cấu trúc bài học bằng model (`kind: 'lesson'`), thay vì chỉ
@@ -153,90 +189,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   chặng trong UI (luật `validateGameLesson` + `convertStageGameType` đã có và đã kiểm); chưa có
   **phiên chơi được lưu** để "Tiếp tục" khôi phục đúng câu đang dở (hiện chặng chơi lại từ đầu); chưa
   đo LAN/trình chiếu của một chặng.
-
-### 2026-11-26 — #384 ô chữ cho câu hỏi ĐIỀN TỪ (theo ảnh mẫu của chủ dự án)
-
-- **Yêu cầu:** chủ dự án đưa ảnh một trò chơi khác — đáp án vẽ thành **các ô vuông rời, mỗi ô một
-  chữ, nhóm theo từ** (4-3-4-6), bên dưới là ô nhập + "Kiểm tra" + "Gợi ý 0/3" + "Đáp án" — và hỏi
-  "phần trả lời câu hỏi theo dạng điền từ, có thể làm tương tự thế này không".
-- **Cái đã có:** app đã có hai kiểu câu trả lời chữ (`fill-in-blank`, `short-answer`) với ô nhập,
-  nút "Trả lời" và nút "💡 Gợi ý" — thiếu đúng phần **hình dạng đáp án**.
-- **Đã làm:** `src/renderer/shared/letter-boxes.ts` (hàm thuần) vẽ ô theo **đáp án**, nhóm theo từ;
-  `quiz.ts` chèn hàng ô **chỉ cho `fill-in-blank`** và **đổ chữ theo từng lần gõ, tại chỗ**
-  (`input` → `fillLetterBoxes`, không dựng lại sân khấu — đúng bài học nháy của #377). Chốt câu
-  xong thì các ô **hiện đáp án đúng** (`revealLetterBoxes`, `is-revealed`), nên một câu sai vẫn dạy
-  được điều đúng thay vì chỉ báo đỏ.
-- **Ba quyết định, mỗi cái có số:**
-  1. **Chỉ `fill-in-blank`, không `short-answer`**: hàng ô *nói ra độ dài đáp án* — với dạng "từ
-     khóa" đó là một phần câu đố; với câu trả lời ngắn 5 từ thì nó vừa xấu vừa cho không đáp án.
-  2. **Giới hạn 4 từ / 24 chữ**: quá mức đó (đo trên ảnh mẫu) hàng ô không còn là gợi ý mà là bức
-     tường chữ.
-  3. **Không thêm nút "Đáp án"** như ảnh mẫu: app đã có luật "sai thì đáp án đúng được đánh dấu",
-     và một nút tự lộ đáp án giữa câu sẽ phá cách tính điểm.
-- **Đếm chữ theo điểm mã** (`Array.from`), không dùng `.length`: "hợp" là 3 ô chứ không phải 4 (dấu
-  là một chữ), và đáp án nhiều phương án ("a; b") vẽ theo phương án **ngắn nhất**.
-- **Cổng mới `tests/ui/ui-fill-blank-boxes-check.js` — 12/12**, dựng trò trong bộ nhớ rồi đo trên
-  màn chơi thật: 2 từ / 8 ô cùng cỡ, khoảng **giữa hai từ 18px > giữa hai chữ 5px**, chia ô 5+3,
-  gõ "quang" ⇒ đúng 5 ô có chữ, **cùng một phần tử `.game-stage`** sau khi gõ và hàng ô **không
-  đổi hình chữ nhật** (top 531,99 → 531,99; cao 39,60 → 39,60), gõ dài hơn số ô ⇒ `is-over` mà cỡ
-  ô không đổi, chốt câu ⇒ ô hiện `quanghợp`, `short-answer` **không** có ô, đáp án 6 từ **không**
-  có ô, 0 lỗi JS. **Đã chứng minh cổng biết đỏ:** gán `fillLetterBoxes = () => {}` ⇒ **9/12**.
-- **Cổng tối bắt được một lỗi thật của #383:** bảng Ghép cặp trong trình soạn giữ nhãn "Chế độ
-  luyện tập — hiển thị gợi ý, không trừ điểm" ở mực `#3f4859` của bản sáng trên `--surface-2` tối =
-  **1,7:1** (#383 sửa `.correct-select span`, mà nhãn là `label`). Bề mặt này trước đây được đo *may
-  rủi*, tuỳ trò nào đứng đầu thư viện — nay cổng **tự đổi mẫu sang Ghép cặp** rồi mới đo, và đặt
-  lại cờ "bẩn" để không chạm hộp thoại rời trang native. `ui-dark-surface-check` **31/31** trên
-  **14 bề mặt**.
-- **Unit:** `tests/unit/letter-boxes.test.ts` — dấu tiếng Việt là một ô, phương án ngắn nhất, biên
-  24 chữ / 4 từ, HTML đúng số ô + `aria-hidden`, và ba chỗ nối với `quiz.ts`. Bộ unit **121/121**.
-- **Kiểm lại:** `npx tsc` sạch · unit **121/121** · `npm run check` sạch (81 tệp UI không lỗi cú
-  pháp) · `verify:css` **66/66** · `check:renderer-globals` không hàm thiếu (1214 hàm / 9770 chỗ
-  gọi) · `check:embedded` **6 217,2 KiB** · `cargo tauri build` OK · `ui-answer-mode-check`
-  **219/219** · `ui-play-surface-check` **812/812** · `ui-dark-surface-check` **31/31**.
-- **Đo bằng mắt:** `tests/ui/shots/fill-blank-384-typed.png` (đang gõ "quang", 5 ô có chữ, 3 ô
-  rỗng) và `tests/ui/shots/fill-blank-384-revealed.png` (ô hiện đáp án) — ảnh đầu được một mô hình
-  thị giác xác nhận "khớp kiểu ô của ảnh mẫu, bố cục sạch".
-- **Chưa đo:** theme tối của chính hàng ô (sân chơi cố ý giữ bảng màu sáng cho trình chiếu, nên ô
-  cũng sáng — đã đo computed style, chưa xem ảnh); hàng ô trên máy chiếu 1920 và trên cửa sổ thấp
-  ≤600px; chưa ai gõ thật một câu điền từ trên lớp.
-- **#384b — chủ dự án nhìn bản đầu: "ô chữ nhỏ quá, to thêm hình vuông như trong mẫu".** Ô cũ
-  **30×40** (clamp 24–34 × 32–44, chữ 15–21px, viền 2px, bo 8px) — tỉ lệ 0,75 nên trông như ô nhập
-  liệu chứ không phải ô chữ trò chơi. Ô mới **49×56px** ở 1366 (clamp 40–58 × 46–64), chữ 22–32px,
-  viền 3px, bo 12px ⇒ **cao hơn dòng chữ câu hỏi** và gần vuông (tỉ lệ 1,14); khoảng giữa hai từ
-  **22px** > giữa hai chữ **8px**. Ở 1024px còn **40×46**, không tràn ngang.
-- **Một lỗi đo tự bắt được:** viền ô rỗng dùng `--line` chỉ **1,2:1** trên nền thẻ — ảnh chụp cho
-  thấy ba ô trống gần như biến mất. Đổi sang `color-mix(in srgb, var(--text) 40%, var(--line))` ⇒
-  **2,85:1**. Lần đo đầu của cổng báo **20,92:1** vì `color-mix` tính ra dạng `color(srgb …)` và
-  regex số đọc thành 0..1 — đã đổi sang **tô màu ra canvas rồi đọc điểm ảnh**, nên con số không
-  còn phụ thuộc cú pháp màu.
-- **Cổng lên 15/15** với ba phép đo mới (cỡ ô ≥38×44 và cao ≥ rộng; viền ô rỗng ≥2,2:1; 1024px
-  không tràn ngang). **Chứng minh đỏ được:** chèn style ép ô về 24×32 và viền `--line` ⇒ **12/15**.
-  Hàng ô vẫn vừa sân chơi ở 1366×768: đáy `.game-stage` **697px** trên khung **700px**, không
-  cuộn dọc.
-- **Chưa đo:** hàng ô trên máy chiếu 1920 và trên cửa sổ thấp ≤600px; chưa ai gõ thật một câu điền
-  từ trên lớp; theme tối của chính hàng ô.
-- **#384c — nút "👁 Đáp án" (chủ dự án: "cho tính năng hiển thị đáp án để giống với mẫu").** Nút chỉ
-  đặt ở câu điền từ có hàng ô. Bấm ⇒ các ô hiện đáp án, **ô nhập được điền sẵn rồi khoá**, nút tự
-  tắt và đổi nhãn "👁 Đã hiện đáp án", mở nút "Câu tiếp theo →". **Không có đường tính điểm thứ
-  hai:** nó đi đúng đường của "Bỏ qua câu này →" (`endAnswerTurn(turn, {skipped:true})`) nên sổ ghi
-  **một dòng 0 điểm** với `revealedAnswer: true` — không phải dòng "sai", không đổi nhà, không quay
-  lượt đội, không trừ điểm Luyện tập.
-- **Ba lần đặt câu "không tính điểm", hai lần bị ảnh chụp bắt:** (1) chèn một dòng mới dưới hàng nút
-  ⇒ **bị cắt ở đáy modal** và đè dòng đếm từ; (2) thay chữ dòng gợi ý đáy sân chơi (`.stage-tip`)
-  ⇒ đo được `tip.bottom 673` so với `modal.bottom 665` — **cắt đúng 8px**, không đọc được; (3) đặt
-  cạnh các ô nhưng `flex-basis:100%` ⇒ đáy sân chơi **697 → 737** trên khung 700. Bản chốt: chú
-  thích **cùng hàng** với các ô (`nowrap`), đáy sân chơi **697 → 697**, chú thích đáy **542** so với
-  modal **663** — không cắt, không thêm hàng.
-- **Cổng mới `tests/ui/ui-answer-reveal-check.js` — 13/13:** nút có mặt + nhãn; trước khi bấm ô rỗng
-  và dùng được; bấm ⇒ ô hiện `quanghợp` + `is-revealed`; **ô nhập = "quang hợp" và hàng thêm = 0**;
-  chú thích **không bị cắt** (so đáy chú thích với đáy modal); khoá cả ba nút; nhãn tự đổi; nút đi
-  tiếp hiện đúng nhãn; **sổ đúng 1 dòng, 0 điểm, `revealedAnswer: true`**; bảng điểm 0; bấm đi tiếp
-  sang câu 2 (ô 3, sổ vẫn 1); `short-answer` không có nút. **Chứng minh đỏ được:** thay
-  `revealTextAnswer` bằng bản chỉ tô ô ⇒ **5/12** (bảy check đỏ).
-- **Kiểm lại:** `tsc` sạch · unit **121/121** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1215 hàm / 9794 chỗ gọi) · `ui-answer-mode-check`
-  **219/219** · `ui-fill-blank-boxes-check` **15/15** · `ui-fullscreen-check` **20/20** ·
-  `ui-fullscreen-answer-stable-check` **13/13**.
-- **Ảnh:** `tests/ui/shots/fill-blank-384-reveal.png` (mô hình thị giác xác nhận "không còn gì bị
-  cắt/đè").
-- **Chưa đo:** bấm "Đáp án" bằng tay trước lớp thật; và trình chiếu ở 1920 / cửa sổ thấp.
