@@ -976,3 +976,96 @@ function lessonStageEditorCommit(returnStage, game) {
   render();
   return { ok: true, stageId: stage.id, gameType: type, problems: lessonGamesState.editProblems.length };
 }
+
+// --- #398: màn hình bắt đầu — vào chặng kế tiếp, hướng dẫn, tổng kết -------------------------------
+//
+// Ba nút dưới cùng của màn hình bắt đầu. "Hướng dẫn" và "Tổng kết" là hai khung ĐỌC, không phải biểu mẫu:
+// chúng không đổi dữ liệu nào, nên không có nút Lưu và không cần hỏi trước khi đóng. Một lớp phủ duy nhất
+// tại một thời điểm — bài học #389: mỗi lớp phủ là một tấm chắn toàn trang, chồng hai cái là chặn hết cú
+// nhấp mà không có lỗi nào trong console.
+
+function lessonGameStartNext() {
+  const open = lessonGamesState.open;
+  if (!open || !open.lesson) return false;
+  const stages = lessonStagesOf(open.lesson);
+  const stage = lessonStartStage(stages, stages.filter((entry) => lessonStageStatusOf(open, entry.id) === 'completed').length);
+  if (!stage) {
+    toast('Bài học chưa có chặng nào để chạy.');
+    return false;
+  }
+  return lessonGameStartStage(stage.id);
+}
+
+/** Đóng khung thông tin (nếu có) — luôn gọi trước khi mở khung mới. */
+function lessonInfoClose() {
+  document.querySelectorAll('.lesson-info-backdrop').forEach((node) => node.remove());
+}
+
+function lessonInfoOpen(title, bodyHtml) {
+  lessonInfoClose();
+  const backdrop = document.createElement('div');
+  backdrop.className = 'lesson-info-backdrop';
+  backdrop.innerHTML = `<div class="lesson-info-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+    <div class="lesson-info-head"><h3>${escapeHtml(title)}</h3>
+      <button type="button" class="btn btn-secondary btn-small" data-lesson-info-close>Đóng</button></div>
+    <div class="lesson-info-body">${bodyHtml}</div>
+  </div>`;
+  document.body.appendChild(backdrop);
+  const close = () => {
+    lessonInfoClose();
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = (event) => { if (event.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop || (event.target.closest && event.target.closest('[data-lesson-info-close]'))) close();
+  });
+  return true;
+}
+
+function lessonGameShowGuide() {
+  const open = lessonGamesState.open;
+  const stages = open && open.lesson ? lessonStagesOf(open.lesson) : [];
+  return lessonInfoOpen('Hướng dẫn chạy bài học', `
+    <p>Một bài học gồm ${stages.length || 'nhiều'} chặng, mỗi chặng là một trò chơi riêng. Bạn có thể chạy
+    chặng nào trước cũng được — bài học <strong>không khoá</strong> theo thứ tự.</p>
+    <ul>
+      <li><strong>Vào một chặng:</strong> bấm nút trên thẻ của chặng đó.</li>
+      <li><strong>Đi một mạch:</strong> bật <em>“Chạy cả bài”</em>; hết mỗi chặng tự sang chặng kế, và tắt khi
+      hết chặng cuối hoặc khi bạn đóng màn hình chơi.</li>
+      <li><strong>Tiến trình:</strong> mỗi chặng được ghi “đã hoàn thành / đang dở” cùng điểm của lượt gần
+      nhất; đóng giữa chừng thì mở lại sẽ tiếp tục đúng câu đã dừng.</li>
+      <li><strong>Sửa nội dung:</strong> “✎ Sửa bài học” để đổi tên, thêm bớt chặng, hoặc “✎ Sửa trò này” để
+      sửa câu hỏi bằng trình soạn trò chơi.</li>
+      <li><strong>Chơi lại:</strong> chặng đã xong vẫn chơi lại được; điểm lấy theo lượt gần nhất.</li>
+    </ul>`);
+}
+
+function lessonGameShowSummary() {
+  const open = lessonGamesState.open;
+  if (!open || !open.lesson) return false;
+  const stages = lessonStagesOf(open.lesson);
+  const rows = stages.map((stage, index) => {
+    const entry = open.progress && open.progress.stages ? open.progress.stages[stage.id] : null;
+    const status = entry && entry.status ? entry.status : 'not_started';
+    const label = LESSON_STAGE_STATUS_LABELS[status] || LESSON_STAGE_STATUS_LABELS.not_started;
+    const points = entry && Number.isFinite(Number(entry.lastPoints))
+      ? Number(entry.lastPoints) + (Number.isFinite(Number(entry.lastMaxPoints)) ? '/' + entry.lastMaxPoints : '')
+      : '—';
+    return `<tr><td>${index + 1}</td><td>${escapeHtml(stage.title)}</td>
+      <td>${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)}</td>
+      <td>${escapeHtml(label)}</td><td class="lesson-info-points">${escapeHtml(String(points))}</td></tr>`;
+  }).join('');
+  const played = stages.filter((stage) => {
+    const entry = open.progress && open.progress.stages ? open.progress.stages[stage.id] : null;
+    return entry && Number.isFinite(Number(entry.lastPoints));
+  });
+  const total = played.reduce((sum, stage) => sum + Number(open.progress.stages[stage.id].lastPoints || 0), 0);
+  const done = stages.filter((stage) => lessonStageStatusOf(open, stage.id) === 'completed').length;
+  return lessonInfoOpen('Tổng kết bài học', `
+    <p><strong>${escapeHtml(open.lesson.title)}</strong> · ${done}/${stages.length} chặng đã hoàn thành${
+      played.length ? ` · ${total} điểm ở ${played.length} chặng đã có điểm` : ' · chưa chặng nào có điểm'}</p>
+    <table class="lesson-info-table"><thead><tr><th>#</th><th>Chặng</th><th>Trò</th><th>Trạng thái</th><th>Điểm gần nhất</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    <p class="small">Điểm là của LƯỢT GẦN NHẤT mỗi chặng, không phải tổng nhiều lượt.</p>`);
+}

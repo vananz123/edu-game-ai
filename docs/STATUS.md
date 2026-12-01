@@ -6,6 +6,48 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #398 Màn hình bắt đầu bài học theo mẫu `docs/archive/231221.png` (thẻ chặng + ba nút)
+
+- **Yêu cầu:** mẫu giao diện bắt đầu bài học (ảnh `docs/archive/231221.png`): một hàng **thẻ chặng** — dải
+  màu "CHẶNG N", hình, tên chặng, một dòng nội dung, nút riêng từng thẻ — và **ba nút dưới cùng**
+  "▶ Bắt đầu / 📖 Hướng dẫn / 🏆 Tổng kết".
+- **Đã làm (`lesson-game` page):** mục lục dạng danh sách nay là **lưới thẻ** (`repeat(auto-fit,
+  minmax(232px,1fr))`): dải **màu theo LOẠI TRÒ** (Đấu trường `#3d4bc9`, Ghép cặp `#17795e`, Tình huống
+  `#c2410c`, Kho báu `#6d28d9`, Đường đua `#9a6a00` — màu đủ tối để chữ trắng đạt tương phản), hình theo
+  loại trò, tên chặng, "N câu · M phút", mục tiêu 🎯, **trạng thái + điểm của lượt gần nhất**, và một nút
+  nói VIỆC sẽ làm: **"⚔️ Vào đấu trường" / "🧩 Ghép cặp" / "🗝️ Giải mã kho báu" / "🏁 Vào đường đua" /
+  "🎭 Vào tình huống"** (đã xong ⇒ "↻ Chơi lại", đang dở ⇒ "▶ Tiếp tục").
+- **Ba nút dưới cùng (thật, không phải trang trí):**
+  - **▶ Bắt đầu** — vào chặng **đầu tiên chưa xong** (nhãn đổi thành "▶ Chơi tiếp" khi đã có chặng xong,
+    "▶ Chơi lại từ đầu" khi xong hết), kèm câu "Chặng kế tiếp: … · k/N chặng đã xong";
+  - **📖 Hướng dẫn** — khung đọc giải thích cách bài học vận hành (không khoá thứ tự, "Chạy cả bài", tiến
+    trình/tiếp tục đúng câu, sửa nội dung, chơi lại);
+  - **🏆 Tổng kết** — bảng từng chặng: trò, trạng thái, **điểm lượt gần nhất**, kèm tổng điểm của các chặng
+    đã có điểm và câu nhắc "điểm là của lượt gần nhất, không phải tổng nhiều lượt".
+- **Hai khung đọc dùng chung một đường:** `lessonInfoOpen()` xoá mọi `.lesson-info-backdrop` cũ trước khi
+  mở khung mới (bài học #389: mỗi lớp phủ là một tấm chắn toàn trang; chồng hai cái là chặn hết cú nhấp mà
+  console không báo gì), đóng bằng nút, **Escape** hoặc bấm ra ngoài.
+- **Ảnh chụp bắt một lỗi thật:** nút trong thẻ **so le** vì thẻ chỉ cao theo nội dung — nay nút nằm ở
+  **đáy thẻ** (`margin-top:auto`) nên mọi nút trong một hàng lưới thẳng nhau (đo được: 4 nút hàng đầu cùng
+  đáy 480px ở 1366; ở 1024 lưới 3+2 nên hàng hai đáy 738px).
+- **Cổng `ui-lesson-games-check` 45 → 46/46**, phép đo mới đo bằng HÌNH và bằng TRẠNG THÁI: 5 thẻ, **≥3 dải
+  màu khác nhau** (đo `backgroundColor` thật), dải cao 29px, **nút thẳng đáy** trong một hàng, không tràn
+  ngang; "Hướng dẫn" mở có chữ "Chạy cả bài" + "Tiến trình" rồi đóng ⇒ **0 lớp phủ**; "Tổng kết" có **đúng
+  5 dòng** và dòng đầu "Chưa bắt đầu"; "▶ Bắt đầu" ⇒ mở **chặng 1** (`running.stageId === stage-01`) và
+  đóng sân chơi lại được. Một phép đo cũ được sửa cho đúng nghĩa mới: nút chặng không còn chữ "Bắt đầu"
+  chung, nên điều kiện nay là "có nhãn riêng và không phải Chơi lại/Tiếp tục".
+- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1349 hàm / 10 891 chỗ gọi) · `check:embedded` khớp ·
+  `cargo tauri build` OK (installer **16 506 037 B**) · `ui-lesson-games-check` **46/46** ·
+  `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** ·
+  `ui-results-rename-check` **10/10** · `ui-item-assets-editor-check` **157/157** ·
+  `ui-editor-cloud-check` **15/15** · `ui-lesson-autorun-full` **5/5 chặng** (0 bài tạm).
+- **Chưa kiểm:** thẻ chặng ở cửa sổ ≤600px và ở 1920 (đã đo 1366/1024); "▶ Bắt đầu" khi **đã có chặng
+  xong** (nhãn "Chơi tiếp" — logic có, chưa đo riêng); bảng Tổng kết khi có điểm thật từ nhiều chặng.
+- **Việc nên làm tiếp:** dùng **hình minh họa của câu hỏi đầu tiên** trong chặng làm hình thẻ (mẫu thiết
+  kế có một hình riêng cho mỗi chặng, hiện ta dùng emoji theo loại trò), rồi đo "Bắt đầu" khi đã có chặng
+  xong.
+
 ### 2026-12-01 — #397c Nội dung sửa trong trình soạn trò chơi phải ĐI TỚI HỌC SINH (đo tới màn hình chơi)
 
 - **Vì sao thêm:** #397 đã chứng minh nội dung sửa trong trình soạn xuống **đĩa**. Nhưng "xuống đĩa" không
@@ -82,33 +124,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Việc nên làm tiếp:** một phép đo "sửa trò trong chặng → Lưu bài học → chạy chặng → điểm theo nội dung
   mới", rồi tới việc bỏ hai bộ ô nhập nhỏ (#394/#395) khi đã chắc trình soạn trò chơi phủ hết nhu cầu —
   bớt một đường sửa trùng lặp.
-
-### 2026-12-01 — #395 Sửa cặp ghép trong trình soạn; #396 bảng chọn trò mất tick khi trang vẽ lại
-
-- **#395 — sửa CẶP GHÉP:** chặng Ghép cặp nay có trình sửa riêng (`gamePairEditView` + `pairDraftSet/
-  Add/Remove/Problem` trong `src/game-engine/game-question-edit.ts`): mỗi cặp là **hai vế trên một hàng**
-  (vế trái ↔ vế phải), thêm cặp, xoá cặp, và cặp thiếu chữ được **tô viền + nói rõ vế nào trống**.
-  Luật: **≥2 cặp** (luật kiểm của bài học), tối đa 12 cặp, mã cặp mới không trùng mã đã có.
-- **Vì sao cần:** ghép cặp là loại trò hay dùng thứ hai; trước lượt này muốn đổi một chữ phải **đổi loại
-  trò** (mất hết nội dung) hoặc ghép lại bài học.
-- **#396 — một lỗi thật của chính bảng chọn #392:** danh sách bài học nạp **bất đồng bộ** và vẽ lại trang
-  trong lúc giáo viên đang tick, làm mọi listener gắn theo nút cũ biến mất — cổng đo được đúng hiện
-  tượng: tick hai ô xong vẫn "Chưa chọn trò nào". Nay bảng chọn dùng **listener uỷ nhiệm trên
-  `#pageContent`**, gắn MỘT lần (cờ trên chính phần tử), và số thứ tự/câu đếm cập nhật **tại chỗ**. Đây
-  là cùng bài học #309 (một listener cho cả trang) ở một bề mặt mới.
-- **Cổng `ui-lesson-games-check` 40 → 41/41:** thêm phép đo **đi trọn đường** cho cặp ghép — đổi vế trái
-  cặp 1 thành "VẾ TRÁI ĐÃ SỬA #395", thêm một cặp và điền đủ hai vế, bấm **Lưu**, rồi đọc lại **từ kho**:
-  4 → 5 cặp, vế trái mới và vế phải cặp mới đều có trên đĩa. Phép đo này cũng đo **hình học** của hàng
-  cặp (2 ô, cùng một hàng, mỗi ô ≥150px, không tràn ngang) — cần đo ở đây vì **máy này không có trò ghép
-  cặp nào trong Thư viện** để đo riêng.
-- **Unit:** `tests/unit/game-question-edit.test.ts` thêm nhóm thứ 7 (cặp ghép: hai vế, ≥2 cặp, mã không
-  trùng, chẩn đoán đúng vế trống, template khác trả `supported:false`). Bộ unit giữ **127/127**.
-- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1337 hàm / 10 809 chỗ gọi) · `cargo tauri build` OK (installer
-  **16 502 243 B**) · `ui-lesson-games-check` **41/41** · `ui-dark-surface-check` **35/35** ·
-  `ui-lesson-autorun-full` **5/5 chặng** · hàng cặp đo được: 2 ô, cùng hàng, 501px mỗi ô, không tràn.
-- **Chưa kiểm:** sửa câu hỏi của **kho báu / đường đua** (vẫn chưa có trình sửa — câu nói ra đã có);
-  chạy một chặng vừa sửa cặp để thấy điểm tính theo cặp mới (đã gián tiếp qua luật kiểm + đọc đĩa); ô
-  chữ của cặp ở cửa sổ ≤600px.
-- **Việc nên làm tiếp:** trình sửa cho `treasureHunt.stages[].question` và `race.questions` (hai nơi còn
-  lại), rồi một phép đo "sửa nội dung → chạy chặng → điểm đúng theo nội dung mới".

@@ -395,10 +395,95 @@ const CREATE = String.raw`(async () => {
   check('tạo từ nội dung dán ⇒ mở mục lục của bài học, có từ 2 chặng trở lên',
     created.page === 'lesson-game' && created.stages.length >= 2,
     created.stages.length + ' chặng');
+  // #398: nút của chặng nay nói VIỆC sẽ làm ("Vào đấu trường", "Ghép cặp", …) thay vì "Bắt đầu" chung
+  // chung — chặng chưa chơi thì nút là nhãn vào trò, không phải "Chơi lại".
   check('mỗi chặng nói được trò và trạng thái ban đầu là "Chưa bắt đầu"',
     created.stages.every((stage) => /Chưa bắt đầu/u.test(stage.status)) &&
-      created.stages.every((stage) => /Bắt đầu/u.test(stage.action)),
+      created.stages.every((stage) => stage.action.length > 3 && !/Chơi lại|Tiếp tục/u.test(stage.action)),
     created.stages.map((stage) => stage.status + '/' + stage.action).join(' | '));
+
+  /* 2b. #398 — MÀN HÌNH BẮT ĐẦU: mỗi chặng là một thẻ có dải màu theo loại trò, nút nằm ở ĐÁY thẻ (mọi
+     nút trong một hàng thẳng nhau), và ba nút dưới cùng làm đúng việc: "Bắt đầu" vào chặng kế tiếp,
+     "Hướng dẫn" mở khung đọc, "Tổng kết" mở bảng điểm. Đo bằng HÌNH và bằng trạng thái, không bằng chữ
+     (mẫu thiết kế giáo viên đưa có bốn màu cho bốn chặng — màu phải khác nhau thật, không phải cùng một
+     màu xám). */
+  const startScreen = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cards = [...document.querySelectorAll('[data-lesson-stage-row]')];
+    const bands = cards.map((card) => {
+      const band = card.querySelector('.lesson-stage-band');
+      return band ? getComputedStyle(band).backgroundColor : '';
+    });
+    const buttons = cards.map((card) => card.querySelector('.lesson-stage-enter')).filter(Boolean);
+    const boxes = buttons.map((button) => button.getBoundingClientRect());
+    const rowsByTop = new Map();
+    cards.forEach((card, index) => {
+      const top = Math.round(card.getBoundingClientRect().top);
+      if (!rowsByTop.has(top)) rowsByTop.set(top, []);
+      rowsByTop.get(top).push(index);
+    });
+    const firstRow = [...rowsByTop.values()][0] || [];
+    const firstRowBottoms = firstRow.map((index) => Math.round(boxes[index] ? boxes[index].bottom : 0));
+    const bandBox = cards[0] ? cards[0].querySelector('.lesson-stage-band').getBoundingClientRect() : null;
+
+    // (a) Hướng dẫn: mở, có nội dung, đóng ⇒ không còn lớp phủ nào.
+    document.querySelector('#lessonGuideBtn').click();
+    await sleep(350);
+    const guide = document.querySelector('.lesson-info-backdrop');
+    const guideText = guide ? String(guide.textContent || '') : '';
+    const guideOpen = Boolean(guide) && /Chạy cả bài/u.test(guideText) && /Tiến trình/u.test(guideText);
+    const guideButton = guide ? guide.querySelector('[data-lesson-info-close]') : null;
+    if (guideButton) guideButton.click();
+    await sleep(250);
+    const guideClosed = document.querySelectorAll('.lesson-info-backdrop').length === 0;
+
+    // (b) Tổng kết: đúng số dòng bằng số chặng, trạng thái khớp tiến trình.
+    document.querySelector('#lessonSummaryBtn').click();
+    await sleep(350);
+    const info = document.querySelector('.lesson-info-backdrop');
+    const rows = info ? info.querySelectorAll('.lesson-info-table tbody tr') : [];
+    const summaryText = info ? String(info.textContent || '') : '';
+    const summaryStages = rows.length;
+    const summaryFirstStatus = rows.length ? String(rows[0].textContent || '') : '';
+    if (info) info.querySelector('[data-lesson-info-close]').click();
+    await sleep(250);
+    const summaryClosed = document.querySelectorAll('.lesson-info-backdrop').length === 0;
+
+    // (c) "Bắt đầu": vào chặng ĐẦU TIÊN chưa xong, rồi đóng sân chơi.
+    const startLabel = String(document.querySelector('#lessonStartBtn').textContent || '').trim();
+    document.querySelector('#lessonStartBtn').click();
+    await sleep(1600);
+    const playOpen = Boolean(document.querySelector('#modalRoot .modal[data-player-theme]'));
+    const running = lessonGamesState.running ? lessonGamesState.running.stageId : null;
+    const closePlay = document.querySelector('[data-play-close]');
+    if (closePlay) closePlay.click();
+    await sleep(700);
+    const stillOpen = Boolean(document.querySelector('#modalRoot .modal[data-player-theme]'));
+
+    return {
+      cards: cards.length,
+      bands,
+      distinctBands: new Set(bands).size,
+      bandH: bandBox ? Math.round(bandBox.height) : 0,
+      firstRowBottoms,
+      aligned: new Set(firstRowBottoms).size === 1,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      guideOpen, guideClosed, summaryStages, summaryFirstStatus,
+      summaryClosed, startLabel, playOpen, running, stillOpen
+    };
+  })()`);
+  check('#398 màn hình bắt đầu: thẻ chặng có dải màu RIÊNG theo loại trò, nút thẳng đáy, ba nút dưới cùng chạy đúng',
+    startScreen.cards === created.stages.length && startScreen.distinctBands >= 3 &&
+      startScreen.bandH >= 22 && startScreen.aligned === true && startScreen.overflow === false &&
+      startScreen.guideOpen === true && startScreen.guideClosed === true &&
+      startScreen.summaryStages === created.stages.length &&
+      /Chưa bắt đầu/u.test(startScreen.summaryFirstStatus) && startScreen.summaryClosed === true &&
+      startScreen.playOpen === true && startScreen.running === created.stages[0].id && startScreen.stillOpen === false,
+    'thẻ: ' + startScreen.cards + ' · dải màu khác nhau: ' + startScreen.distinctBands + ' · cao ' + startScreen.bandH + 'px' +
+      ' · nút thẳng đáy hàng đầu: ' + startScreen.aligned + ' · tràn ngang: ' + startScreen.overflow +
+      ' · Hướng dẫn mở/đóng: ' + startScreen.guideOpen + '/' + startScreen.guideClosed +
+      ' · Tổng kết: ' + startScreen.summaryStages + ' dòng, đóng=' + startScreen.summaryClosed +
+      ' · nút "' + startScreen.startLabel + '" ⇒ chặng ' + startScreen.running + ', đóng sân chơi=' + !startScreen.stillOpen);
 
   // 3. KHÔNG KHOÁ: chặng cuối bấm được ngay.
   const lastId = created.stages[created.stages.length - 1].id;

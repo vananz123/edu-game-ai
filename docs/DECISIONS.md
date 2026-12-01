@@ -6565,3 +6565,22 @@ hoặc dữ liệu còn trong `state`). Vì vậy mọi thay đổi nội dung �
 đi hết đường: **sửa → Lưu → CHẠY chặng → trả lời**, và kết quả phải đọc từ **trạng thái của trò**
 (`treasurePlay.earned` tăng, `results[…].correct === true`) chứ không từ chữ trên màn hình — chữ "Đúng"
 có thể đến từ chỗ khác và làm phép đo xanh oan.
+
+### #398 — Màn hình bắt đầu là THẺ CHẶNG: màu theo loại trò, nút ở đáy, ba nút dưới cùng phải làm thật
+
+1. **Màu đi theo LOẠI TRÒ, không theo vị trí.** Mẫu thiết kế dùng bốn màu cho bốn chặng; nếu ta sao chép
+   đúng thứ tự màu thì "chặng 2" luôn xanh trong khi nó có thể là trò nào cũng được. Màu theo loại trò
+   giữ được ý định của mẫu (mắt nhận ra "chơi kiểu gì" trước khi đọc chữ) mà **nhất quán giữa các bài**.
+   Màu phải đủ tối: chữ trắng trên dải phải đạt tương phản (cổng `ui-dark-surface` đo bằng cách vẽ màu ra
+   canvas, không đoán).
+2. **Nút nằm ở ĐÁY thẻ** (`margin-top:auto`). Ảnh chụp cho thấy thẻ cao theo nội dung làm nút so le từng
+   hàng — một màn hình "bắt đầu" mà mỗi nút một độ cao là màn hình phải nhìn kỹ mới bấm đúng.
+3. **Nút nói VIỆC sẽ làm**, không nói "Bắt đầu" chung chung: "Vào đấu trường", "Ghép cặp", "Giải mã kho
+   báu", "Vào đường đua". Trạng thái (Chơi lại / Tiếp tục) chỉ xuất hiện khi nó đúng.
+4. **Ba nút dưới cùng là chức năng thật:** "Bắt đầu" vào chặng đầu tiên chưa xong (và nói rõ chặng kế
+   tiếp), "Hướng dẫn" và "Tổng kết" là hai khung ĐỌC. Không sao chép mẫu bằng ba nút giả.
+5. **Chỉ MỘT lớp phủ tại một thời điểm** — `lessonInfoOpen()` xoá lớp phủ cũ trước khi mở khung mới, và
+   khung đóng được bằng nút, Escape, hoặc bấm ra ngoài (bài học #389: lớp phủ chồng nhau chặn hết cú nhấp
+   mà không có lỗi trong console).
+6. **"Tổng kết" nói rõ điểm là của LƯỢT GẦN NHẤT**, không cộng dồn nhiều lượt — một bảng điểm nói sai cách
+   tính sẽ khiến giáo viên chấm sai cho học sinh.

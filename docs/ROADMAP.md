@@ -10,6 +10,18 @@
 
 
 
+
+## Màn hình bắt đầu bài học theo mẫu thiết kế (#398, 2026-12-01)
+
+- Mục lục của một bài học nay là lưới THẺ chặng: dải màu theo loại trò, hình, tên chặng, "N câu · M phút",
+  mục tiêu, trạng thái + điểm gần nhất, nút "Vào đấu trường / Ghép cặp / Giải mã kho báu / Vào đường đua";
+  nút ở đáy thẻ để mọi nút trong một hàng thẳng nhau.
+- Ba nút dưới cùng: "▶ Bắt đầu" (chặng đầu tiên chưa xong, nói rõ chặng kế tiếp), "📖 Hướng dẫn" và
+  "🏆 Tổng kết" (bảng điểm từng chặng, nói rõ điểm là của lượt gần nhất).
+- Cổng `ui-lesson-games-check` **45 → 46/46** (đo màu dải thật, nút thẳng đáy, không tràn ngang, hai khung
+  mở/đóng không để lại lớp phủ, "Bắt đầu" vào đúng chặng 1).
+- Còn treo: thẻ ở ≤600px và 1920; "Bắt đầu" khi đã có chặng xong; hình thẻ lấy từ minh họa câu hỏi đầu.
+
 ## Đo nội dung sửa được tới màn hình chơi (#397c, 2026-12-01)
 
 - Phép đo mới đi hết đường: đổi ba đáp án + đổi đáp án đúng của chặng kho báu trong trình soạn ⇒ Lưu bài

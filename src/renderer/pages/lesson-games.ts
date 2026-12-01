@@ -22,10 +22,58 @@ function lessonStatusChipHtml(status) {
   return `<span class="lesson-stage-status is-${status}">${escapeHtml(label)}</span>`;
 }
 
+/** #398 — hình của mỗi loại trò trên thẻ chặng (chỉ để nhận ra, không phải minh họa nội dung). */
+const LESSON_STAGE_ART = {
+  quiz: '🏛️',
+  scenario: '🎭',
+  matching: '🧩',
+  'treasure-hunt': '🗝️',
+  race: '🏁'
+};
+
+/** Nhãn nút vào chặng, theo loại trò: "VÀO ĐẤU TRƯỜNG" nói rõ việc sẽ làm hơn "Bắt đầu". */
+const LESSON_STAGE_ENTER_LABELS = {
+  quiz: '⚔️ Vào đấu trường',
+  scenario: '🎭 Vào tình huống',
+  matching: '🧩 Ghép cặp',
+  'treasure-hunt': '🗝️ Giải mã kho báu',
+  race: '🏁 Vào đường đua'
+};
+
+function lessonStageArt(gameType) {
+  return LESSON_STAGE_ART[gameType] || '🎮';
+}
+
+/**
+ * #398 — thanh hành động dưới cùng của màn hình bắt đầu: "Bắt đầu" (vào chặng đầu tiên còn dở, hoặc
+ * chặng 1 nếu đã xong hết), "Hướng dẫn" (cách bài học vận hành) và "Tổng kết" (điểm từng chặng).
+ */
+function lessonStartBarHtml(stages, done) {
+  const next = lessonStartStage(stages, done);
+  const allDone = stages.length > 0 && done === stages.length;
+  const label = allDone ? '▶ Chơi lại từ đầu' : done > 0 ? '▶ Chơi tiếp' : '▶ Bắt đầu';
+  return `<div class="lesson-startbar" data-lesson-startbar>
+    <button class="btn btn-primary" id="lessonStartBtn" data-lesson-start-next="${escapeHtml(next ? next.id : '')}"${stages.length ? '' : ' disabled'}>${label}</button>
+    <button class="btn btn-secondary" id="lessonGuideBtn">📖 Hướng dẫn</button>
+    <button class="btn btn-secondary" id="lessonSummaryBtn">🏆 Tổng kết</button>
+    <span class="lesson-startbar-note">${stages.length ? escapeHtml('Chặng kế tiếp: ' + (next ? next.title : '—') + ' · ' + done + '/' + stages.length + ' chặng đã xong') : 'Bài học chưa có chặng nào.'}</span>
+  </div>`;
+}
+
+/** Chặng để bấm "Bắt đầu": chặng ĐẦU TIÊN chưa xong; xong hết thì chặng 1. */
+function lessonStartStage(stages, done) {
+  if (!stages.length) return null;
+  const firstUnfinished = stages.find((stage) => lessonStageStatusOf(lessonGamesState.open, stage.id) !== 'completed');
+  if (firstUnfinished) return firstUnfinished;
+  return done >= stages.length ? stages[0] : stages[0];
+}
+
 /** Nút của một chặng: chưa chơi ⇒ "Bắt đầu", đang chơi ⇒ "Tiếp tục", xong ⇒ "Chơi lại". */
 function lessonStageActionHtml(stage, status) {
-  const label = status === 'completed' ? '↻ Chơi lại' : status === 'playing' || status === 'interrupted' ? '▶ Tiếp tục' : '▶ Bắt đầu';
-  return `<button class="btn ${status === 'completed' ? 'btn-secondary' : 'btn-primary'} btn-small" data-lesson-stage="${escapeHtml(stage.id)}">${label}</button>`;
+  // #398: nút nói VIỆC sẽ làm ("Vào đấu trường"), kèm trạng thái khi đáng nói (Tiếp tục / Chơi lại).
+  const enter = LESSON_STAGE_ENTER_LABELS[stage.gameType] || '▶ Vào chặng';
+  const label = status === 'completed' ? '↻ Chơi lại' : status === 'playing' || status === 'interrupted' ? '▶ Tiếp tục' : enter;
+  return `<button class="btn ${status === 'completed' ? 'btn-secondary' : 'btn-primary'} btn-small lesson-stage-enter" data-lesson-stage="${escapeHtml(stage.id)}">${label}</button>`;
 }
 
 function lessonGameCardHtml(summary) {
@@ -163,13 +211,19 @@ function renderLessonGamePage() {
     const score = progress && Number.isFinite(Number(progress.lastPoints))
       ? `<span class="lesson-stage-score">${progress.lastPoints}${Number.isFinite(Number(progress.lastMaxPoints)) ? '/' + progress.lastMaxPoints : ''} điểm</span>`
       : '';
-    return `<li class="lesson-stage" data-lesson-stage-row="${escapeHtml(stage.id)}">
-      <div class="lesson-stage-order">${index + 1}</div>
+    /* #398 — mỗi chặng là một THẺ như màn hình bắt đầu của sách bài tập: dải màu "CHẶNG N" theo loại trò,
+       hình, tên chặng, một dòng nội dung, trạng thái, và một nút thật. Dải màu là thứ duy nhất khác nhau
+       giữa các loại trò nên mắt nhận ra "chặng này chơi kiểu gì" trước khi đọc chữ — cùng lý do mẫu
+       thiết kế dùng bốn màu cho bốn chặng. */
+    const gameLabel = LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType;
+    return `<li class="lesson-stage lesson-stage-card is-${escapeHtml(stage.gameType)}" data-lesson-stage-row="${escapeHtml(stage.id)}">
+      <div class="lesson-stage-band"><span>CHẶNG ${index + 1}</span><span class="lesson-stage-band-type">${escapeHtml(gameLabel)}</span></div>
+      <div class="lesson-stage-art" aria-hidden="true">${lessonStageArt(stage.gameType)}</div>
       <div class="lesson-stage-body">
-        <div class="lesson-stage-title">${escapeHtml(stage.title)} ${lessonStatusChipHtml(status)} ${score}</div>
-        <div class="lesson-stage-meta">${escapeHtml(LESSON_STAGE_PHASE_LABELS[stage.phase] || '')} · ${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)} · ${stage.durationMinutes} phút</div>
+        <div class="lesson-stage-title">${escapeHtml(stage.title)}</div>
+        <div class="lesson-stage-meta">${escapeHtml(lessonStageContentSummary(stage))} · ${stage.durationMinutes} phút</div>
         ${stage.objective ? `<div class="lesson-stage-objective">🎯 ${escapeHtml(stage.objective)}</div>` : ''}
-        ${stage.reason ? `<div class="lesson-stage-reason">${escapeHtml(stage.reason)}</div>` : ''}
+        <div class="lesson-stage-flags">${lessonStatusChipHtml(status)} ${score}</div>
       </div>
       <div class="lesson-stage-actions">${lessonStageActionHtml(stage, status)}</div>
     </li>`;
@@ -191,6 +245,7 @@ function renderLessonGamePage() {
       <button class="btn btn-secondary btn-small lesson-game-edit-btn" id="lessonGameEditBtn">✎ Sửa bài học</button>
     </div>
     <ol class="lesson-stage-list">${stageRows}</ol>
+    ${lessonStartBarHtml(stages, done)}
   </section>`;
 }
 
@@ -352,6 +407,13 @@ function wireLessonGamePage() {
   });
   const edit = $('#lessonGameEditBtn');
   if (edit) edit.addEventListener('click', () => lessonGameStartEdit());
+  // #398: ba nút của màn hình bắt đầu.
+  const startNext = $('#lessonStartBtn');
+  if (startNext) startNext.addEventListener('click', () => lessonGameStartNext());
+  const guide = $('#lessonGuideBtn');
+  if (guide) guide.addEventListener('click', () => lessonGameShowGuide());
+  const summary = $('#lessonSummaryBtn');
+  if (summary) summary.addEventListener('click', () => lessonGameShowSummary());
 }
 
 /**
