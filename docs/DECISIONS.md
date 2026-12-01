@@ -6446,3 +6446,25 @@ trước không thể thấy, vì chúng chỉ đo một bài học trong một 
    màn hành trình; đường đua dùng `racePlay.currentQ`; điền từ cần ô nhập. Ba lần đứng im đầu tiên đều
    là giả định sai của bộ đo, không phải lỗi của app — nên khi một phép đo "đứng im", phải đọc mã của
    trò trước khi kết luận sản phẩm hỏng.
+
+### #392 — Một chặng ghép từ Thư viện phải mang BẢN SAO, và thứ tự chặng là thứ tự BẤM
+
+**Bối cảnh:** yêu cầu "ghép nhiều trò chơi có sẵn thành một bài học theo chặng". Cách rẻ nhất là để chặng
+giữ `gameId` trỏ vào bản ghi trong Thư viện — và đó là cách sai.
+
+**Quyết định:**
+1. **Chặng giữ một bản sao của trò, không phải một tham chiếu.** Nếu chỉ trỏ tới `games.id` thì xoá trò
+   trong Thư viện làm chết một chặng của bài đang dạy, và sửa trò trong Thư viện lặng lẽ đổi bài học của
+   tiết trước. Bản sao cũng nhận mã trò riêng (`lesson-stage-N`) để `playGame()` không nhầm với trò gốc.
+2. **Loại trò lấy từ chính trò chơi** (`template`), không hỏi lại giáo viên: một trò ghép cặp đã là
+   "ghép cặp". Template lạ ⇒ loại chặng và nói ra; dưới 2 chặng thì cả bài hỏng.
+3. **Thứ tự chặng là thứ tự BẤM chọn, và nó thuộc về STATE.** Đọc thứ tự từ DOM là đọc thứ tự của Thư
+   viện — bản đầu làm thế và cổng đo được "thứ tự: 2,1".
+4. **Tương tác trong một bảng chọn phải cập nhật TẠI CHỖ.** `render()` sau mỗi lần tick làm rơi chính ô
+   vừa bấm, nên lần chọn thứ hai mất im lặng. Cùng luật #377: cập nhật tại chỗ, đừng vẽ lại.
+5. **Trần 12 chặng và thời lượng ước lượng theo số mục** (5–25 phút): một con số đọc được, thay vì cùng
+   một hằng số cho mọi chặng.
+6. **Chặng ghép phải NÓI nguồn gốc**: `reason` = "Lấy từ Thư viện: …". Giáo viên nhìn mục lục phải phân
+   biệt được chặng soạn mới với chặng lấy từ trò có sẵn.
+7. **Phép đo phải chứng minh Thư viện không bị đụng:** cổng đếm số trò trước/sau khi ghép và xoá bài
+   ghép (24/24 trên máy này) — "ghép" không được phép là "di chuyển".

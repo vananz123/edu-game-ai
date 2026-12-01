@@ -269,6 +269,115 @@ const CREATE = String.raw`(async () => {
     'trang=' + aiBad.page + ' · đã lưu=' + aiBad.saved + ' · toast="' + aiBad.toastText.slice(0, 70) + '" · nút="' + aiBad.buttonBack + '"');
   await c.evaluate(`window.cloudGenerateLesson = cloudGenerateLesson; 1`);
 
+  /* 1c. #392 — GHÉP TỪ TRÒ CHƠI CÓ SẴN. Đo ba điều: nút phải THẤY được, thứ tự bấm chọn phải
+     thành thứ tự chặng, và chặng phải giữ BẢN SAO (mã trò lesson-stage-N) chứ không trỏ vào Thư viện. */
+  const composeVisible = await c.evaluate(String.raw`(() => {
+    const button = document.querySelector('#lessonGameComposeBtn');
+    if (!button) return { found: false };
+    const rect = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return {
+      found: true,
+      text: button.textContent.trim(),
+      w: Math.round(rect.width),
+      h: Math.round(rect.height),
+      onTop: Boolean(hit && (hit === button || button.contains(hit)))
+    };
+  })()`);
+  check('nút "🖇 Ghép từ trò có sẵn" thấy được và bấm trúng được ở trạng thái mặc định',
+    composeVisible.found && /Ghép từ trò/u.test(composeVisible.text) && composeVisible.w >= 90 &&
+      composeVisible.h >= 24 && composeVisible.onTop,
+    (composeVisible.text || 'không có nút') + ' · ' + composeVisible.w + '×' + composeVisible.h + ' · bấm trúng=' + composeVisible.onTop);
+
+  const composePicked = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const library = await desktop.call('getLibrary');
+    const games = (library && library.games) || [];
+    // Chọn hai trò KHÁC loại trò nếu có (quiz + một loại khác) để phép đo bắt được việc gán loại trò.
+    const quiz = games.find((g) => g.template === 'quiz');
+    const other = games.find((g) => g.template && g.template !== 'quiz') || games.find((g) => g.id !== (quiz && quiz.id));
+    if (!quiz || !other) return { error: 'Thư viện cần ít nhất 2 trò chơi' };
+    document.querySelector('#lessonGameComposeBtn').click();
+    await sleep(500);
+    const rows = [...document.querySelectorAll('[data-compose-pick]')];
+    if (!rows.length) return { error: 'bảng chọn trống' };
+    // Bấm chọn theo thứ tự: trò KHÁC quiz trước, quiz sau — để kiểm tra thứ tự chặng.
+    // Bấm rồi TÌM LẠI ô trước khi bấm ô kia: panel có thể vẽ lại, và một ô đã rời khỏi DOM thì
+    // click() không làm gì cả (lần đo trước mất im lặng lần chọn thứ hai).
+    const clickPick = async (id) => {
+      const box = document.querySelector('[data-compose-pick="' + id + '"]');
+      if (!box) return false;
+      box.click();
+      await sleep(160);
+      return true;
+    };
+    if (!(await clickPick(other.id))) return { error: 'không thấy dòng của trò thứ nhất' };
+    if (!(await clickPick(quiz.id))) return { error: 'không thấy dòng của trò thứ hai' };
+    const orderOf = (id) => {
+      const row = document.querySelector('[data-compose-game="' + id + '"]');
+      const badge = row && row.querySelector('[data-compose-order]');
+      return badge ? badge.textContent.trim() : '';
+    };
+    const before = {
+      countText: (document.querySelector('#lessonComposeCount') || {}).textContent || '',
+      createText: (document.querySelector('#lessonComposeCreateBtn') || {}).textContent || '',
+      createDisabled: (document.querySelector('#lessonComposeCreateBtn') || {}).disabled,
+      orderOther: orderOf(other.id),
+      orderQuiz: orderOf(quiz.id),
+      rows: rows.length
+    };
+    document.querySelector('#lessonComposeCreateBtn').click();
+    await sleep(2600);
+    const stages = lessonGamesState.open && lessonGamesState.open.lesson ? lessonGamesState.open.lesson.stages : [];
+    return {
+      before,
+      otherId: other.id,
+      quizId: quiz.id,
+      otherTemplate: other.template,
+      quizTemplate: quiz.template,
+      lessonId: lessonGamesState.open && lessonGamesState.open.lesson ? lessonGamesState.open.lesson.id : null,
+      page: state.page,
+      stages: stages.map((stage) => ({
+        gameType: stage.gameType,
+        title: stage.title,
+        reason: stage.reason,
+        gameId: stage.game && stage.game.id
+      }))
+    };
+  })()`);
+  check('bảng chọn đánh số theo THỨ TỰ BẤM và nút tạo nói đúng số chặng',
+    !composePicked.error && composePicked.before.orderOther === '1' && composePicked.before.orderQuiz === '2' &&
+      /2 trò đã chọn/u.test(composePicked.before.countText) &&
+      /2 chặng/u.test(composePicked.before.createText) && composePicked.before.createDisabled === false,
+    composePicked.error ? composePicked.error :
+      'thứ tự: ' + composePicked.before.orderOther + ',' + composePicked.before.orderQuiz +
+        ' · "' + composePicked.before.countText + '" · nút "' + composePicked.before.createText + '"');
+  const composeTypes = composePicked.stages ? composePicked.stages.map((stage) => stage.gameType) : [];
+  const expectedTypes = composePicked.error ? [] :
+    [String(composePicked.otherTemplate) === 'treasure' ? 'treasure-hunt' : String(composePicked.otherTemplate), 'quiz'];
+  check('ghép xong ⇒ bài học có ĐÚNG số chặng, ĐÚNG thứ tự chọn, mỗi chặng giữ BẢN SAO của trò',
+    !composePicked.error && composePicked.page === 'lesson-game' && composePicked.stages.length === 2 &&
+      JSON.stringify(composeTypes) === JSON.stringify(expectedTypes) &&
+      composePicked.stages.every((stage) => /^lesson-stage-\d+$/u.test(String(stage.gameId))) &&
+      composePicked.stages.every((stage) => /Lấy từ Thư viện/u.test(String(stage.reason))),
+    composePicked.error ? composePicked.error :
+      'loại trò: ' + JSON.stringify(composeTypes) + ' (mong đợi ' + JSON.stringify(expectedTypes) + ')' +
+        ' · mã trò: ' + composePicked.stages.map((stage) => stage.gameId).join(','));
+  const composeCleanup = await c.evaluate(String.raw`(async () => {
+    const lessonId = lessonGamesState.open && lessonGamesState.open.lesson ? lessonGamesState.open.lesson.id : '';
+    const before = ((await desktop.call('getLibrary')) || {}).games || [];
+    if (lessonId) await desktop.call('deleteGameLessons', [lessonId]);
+    const after = ((await desktop.call('getLibrary')) || {}).games || [];
+    return { removed: lessonId ? 1 : 0, libraryBefore: before.length, libraryAfter: after.length };
+  })()`);
+  check('bài học ghép được dọn sạch và THƯ VIỆN không bị đụng (chặng chỉ giữ bản sao)',
+    composeCleanup.removed === 1 && composeCleanup.libraryBefore === composeCleanup.libraryAfter,
+    'đã xoá bài ghép · thư viện trước/sau: ' + composeCleanup.libraryBefore + '/' + composeCleanup.libraryAfter);
+  await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
+  await c.settle(900);
+  await c.evaluate(`(() => { const b = document.querySelector('#lessonGameComposeBtn'); if (b && lessonGamesState.composeOpen) b.click(); return 1; })()`);
+  await c.settle(500);
+
   // 2. Tạo bài học từ nội dung dán ⇒ mục lục nhiều chặng.
   const created = await c.evaluate(CREATE);
   if (created.error || !created.lessonId) {

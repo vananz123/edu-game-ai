@@ -6,6 +6,47 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #392 Ghép nhiều trò chơi CÓ SẴN trong Thư viện thành một bài học theo chặng
+
+- **Yêu cầu:** "thêm tính năng cho phép ghép nhiều trò chơi có sẵn thành 1 bài học cũng theo chặng".
+- **Lối vào:** nút **"🖇 Ghép từ trò có sẵn"** ở hàng LUÔN THẤY của khung tạo bài học (cạnh "Tạo từ giáo
+  án này", "✨ Tạo bằng AI") — cổng đo bằng **hình** (hộp 141×29, trong khung nhìn, `elementFromPoint`
+  trả về chính nó), không chỉ "phần tử có được chèn".
+- **Bảng chọn:** danh sách trò trong Thư viện (chỉ trò có `template` dùng được), mỗi dòng có ô chọn, số
+  thứ tự chặng, tên, và "loại trò · số mục". Danh sách cuộn trong 260px (24 trò trên máy này), chân
+  bảng có "N trò đã chọn" + "Tạo bài học (N chặng)"; nút chỉ mở khi đã chọn ≥2.
+- **Thứ tự bấm = thứ tự chặng.** Thứ tự nằm trong `lessonGamesState.composeOrder` (state), **không đọc
+  từ DOM**: bản đầu đánh số theo thứ tự DOM nên chọn "trò thứ hai rồi trò thứ nhất" vẫn ra chặng 1 là
+  trò thứ nhất — cổng bắt được đúng chữ "thứ tự: 2,1".
+- **Mỗi chặng mang một BẢN SAO của trò** (`src/game-engine/game-lesson-compose.ts`), không phải tham
+  chiếu tới `games.id`: xoá/sửa trò trong Thư viện sau đó không làm chết hay đổi chặng của bài học
+  đang dạy. Mã trò trong bài học đổi thành `lesson-stage-N` để `playGame()` không nhầm với trò gốc.
+  Loại trò lấy từ `template` của chính trò (`treasure` → `treasure-hunt`); template lạ ⇒ **loại chặng**,
+  và nếu còn dưới 2 chặng thì cả bài học hỏng kèm câu "đã bỏ: <tên trò>".
+- **Ghi chú tự động:** mỗi chặng có `reason` = "Lấy từ Thư viện: <tên trò>." và `description` tương tự
+  — giáo viên nhìn mục lục biết ngay chặng nào là trò có sẵn. Thời lượng ước lượng theo số mục (5–25
+  phút), tổng thời lượng cộng đúng. Trần 12 chặng (luật kiểm của bài học).
+- **Hai lỗi tự bắt trong lúc làm:**
+  1. Đánh số chặng theo DOM (xem trên) — sửa bằng state.
+  2. `render()` sau MỖI lần tick ô chọn làm rơi chính ô vừa bấm (lần chọn thứ hai mất im lặng). Nay cập
+     nhật **tại chỗ** (số thứ tự, câu đếm, nút) — đúng luật #377 "cập nhật tại chỗ, đừng vẽ lại".
+- **Unit `tests/unit/game-lesson-compose.test.ts` (mới, 5 nhóm):** thứ tự + qua `validateGameLesson`;
+  chặng là **bản sao** (sửa trò gốc không đổi chặng, mã trò `lesson-stage-1`); template lạ bị loại;
+  dưới 2 chặng ⇒ hỏng và nói rõ trò nào bị bỏ; quá 15 trò ⇒ cắt ở 12. Bộ unit **125 → 126**.
+- **Cổng `ui-lesson-games-check` 33 → 37/37:** (a) nút ghép thấy được + bấm trúng; (b) đánh số theo thứ
+  tự bấm và nút nói đúng số chặng; (c) ghép xong ⇒ đúng số chặng, ĐÚNG thứ tự chọn, đúng loại trò, mã
+  trò `lesson-stage-N`, `reason` nói "Lấy từ Thư viện"; (d) bài ghép được dọn sạch và **Thư viện không
+  bị đụng** (24 trò trước/sau). Phép đo (b) đã **đỏ thật** ở bản đánh số theo DOM ⇒ cố định chỗ sửa.
+- **Rà giao diện bằng ảnh chụp** (`tests/ui/shots/lesson-compose-392.png`): bảng chọn 357px, danh sách
+  cuộn 260px, 24 dòng, chân bảng "2 trò đã chọn · Tạo bài học (2 chặng)", không tràn ngang ở 1366.
+- **Kiểm lại:** `tsc` sạch · unit **126/126** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1303 hàm / 10 502 chỗ gọi) · `check:embedded` khớp ·
+  `cargo tauri build` OK · `ui-lesson-games-check` **37/37**.
+- **Chưa kiểm:** ghép từ trò chơi của giáo án khác (bản sao có placeholder ảnh/âm thanh hay không — chỉ
+  đo với trò đang có trên máy này); ghép hơn 12 trò qua giao diện (unit đã đo phần cắt).
+- **Việc nên làm tiếp:** cho phép chọn trò NGAY trong trình soạn bài học ("+ thêm chặng từ Thư viện")
+  để bổ sung một trò vào bài đã có; sau đó là trình soạn câu hỏi theo từng câu.
+
 ### 2026-12-01 — #389 Chạy trọn 5 chặng bằng tay máy, và ba lỗi thật lộ ra dọc đường
 
 - **Việc đã làm:** viết một bộ tự chơi (`tests/ui/ui-lesson-autorun-full.js`) chơi **trọn** một bài học
@@ -90,53 +131,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Việc nên làm tiếp:** chạy thử cả bài ở 1366 và ở máy chiếu; nếu giáo viên muốn "chạy tiếp từ chặng
   đang dở" thay vì luôn từ chặng 1 thì đó là một lựa chọn thứ hai đáng bàn (hiện chỉ có một nút, một
   nghĩa).
-
-### 2026-12-01 — #387 "Đã hết lượt" từng là câu trả lời cho MỌI 429, và trang AI không nói trước còn mấy lượt
-
-- **Báo cáo của chủ dự án:** "cứ báo không tạo được vì đã dùng hết lượt tạo AI của tháng, tuy nhiên tôi
-  đã kết nối tới API KEY khác vẫn không được". Đọc mã và ĐỌC DỮ LIỆU THẬT (Supabase service role):
-  tài khoản đang đăng nhập (`xathiennghiep@gmail.com`) chỉ dùng **5/10 lượt** của kỳ `19/11 – 02/12`,
-  và `ai_usage_log` **không có dòng nào** sau `26/11` ⇒ lần bấm hôm nay không tới được bước sinh nội
-  dung. Vậy câu "hết lượt" là câu SAI, và nó có hai nguồn:
-  1. **Rust gộp mọi 429 thành "hết lượt của tháng"** (`src-tauri/src/cloud.rs`). Giới hạn tần suất của
-     Cloudflare/tường lửa, hay hạn mức của nhà cung cấp mô hình, cũng là 429 — và người dùng đọc được
-     một câu khiến họ đi **đổi API key** (việc duy nhất chắc chắn không chữa được lỗi, vì hạn mức là của
-     TÀI KHOẢN, không phải của khoá).
-  2. **Lượt là của tài khoản theo KỲ 14 NGÀY** (`PERIOD_LIMITS = { free: 10, plus: 500 }`,
-     `usagePeriod().key` là ngày bắt đầu kỳ), không phải của khoá `GEMINI_API_KEY`. Đổi khoá của mô hình
-     không thêm một lượt nào — và không có chỗ nào trên giao diện nói điều đó.
-- **Sửa ở Rust:** 429 **có** `usage` ⇒ hết lượt (giữ câu của máy chủ, vì gói trả phí bị trừ bằng
-  credits); 429 **không** có `usage` ⇒ mã mới `rate_limited` với câu "Máy chủ AI đang tạm giới hạn số
-  lần gọi. Đợi vài phút rồi thử lại." Thiếu câu của máy chủ thì TỰ ghép từ chính con số nó gửi
-  (`quota_message_from_usage`): "Đã dùng 10/10 lượt… Lượt tính theo TÀI KHOẢN; đổi khoá API của mô
-  hình không thêm lượt, và kỳ mới tự mở lại." Không đọc được số thì không in số (không có "0/NaN").
-- **Sửa ở giao diện:** (a) câu "còn bao nhiêu" trong trình soạn/wizard, khi hết lượt, nói thêm đúng điều
-  hay bị hiểu sai về tài khoản vs khoá API; (b) thẻ "Gói của bạn" thêm một dòng luôn hiện: "Lượt tính
-  theo TÀI KHOẢN này, không theo khoá API của mô hình: đổi khoá không thêm lượt. Hết lượt thì kỳ sau tự
-  mở lại (19/11 – 02/12)"; (c) **trang "Bài học trò chơi" hiện hạn mức ngay cạnh nút AI** — "Còn 5/10
-  lượt tạo bài học bằng AI (kỳ 19/11 – 02/12)" — và **khoá nút khi máy chủ đã nói hết**, kèm lý do
-  trong `title`, thay vì để giáo viên bấm rồi mới biết.
-- **Cửa đo mới cho cổng:** `lessonGameQuotaSnapshot()` là hàm duy nhất đọc hạn mức cho trang bài học.
-  Lần đầu cổng thử `desktop.call = …` và **thất bại im lặng** — `desktop` là `const` trong một script
-  toàn cục nên không gán đè được; phát hiện bằng một phép đo nhỏ trả `stubInstalled: false`. Nay cổng
-  thay chính hàm đó.
-- **Cổng `ui-lesson-games-check` 25 → 27/27:** (1) máy chủ báo 5/10 ⇒ dòng hiện "Còn 5/10 lượt … (kỳ
-  19/11 – 02/12)", nút bấm được; (2) máy chủ báo 10/10 ⇒ nút khoá, câu nói lượt tính theo tài khoản và
-  kỳ tự mở lại. Canary của phép đo hạn mức: trước khi có cửa đo, cả hai phép đỏ với dòng rỗng.
-- **Hai lỗi phụ bắt được trong lượt này:**
-  1. Chú thích có dấu **backtick** trong khối `String.raw` của cổng ⇒ `check-ui-test-syntax` đỏ ngay
-     ("template literal của evaluate() bị đóng sớm") — luật cũ, vi phạm lần thứ ba.
-  2. `ui-dark-surface-check` **19/35 → 33/35 → 35/35 / 16 bề mặt**: cổng lần này đi được tới bước wizard
-     đã phân tích nên lần đầu ĐO `.wizard-tree` / `pre.wizard-tree-text` — tấm sáng **đã chấp nhận**
-     theo #181 (lật nền sẽ loang lổ). Bộ đo nay bỏ qua đúng họ phần tử đó (vẫn đo tương phản chữ bên
-     trong) và ghi lý do ngay trong mã.
-- **Kiểm lại:** `tsc` sạch · unit **125/125** · `cargo test` **204/204** · `verify:css` **66/66** ·
-  `check:embedded` khớp · `npm run check` sạch · `cargo tauri build` OK · `ui-lesson-games-check`
-  **27/27** · `ui-dark-surface-check` **35/35 (16 bề mặt)** · `ui-account-check` **21/21** ·
-  `ui-account-guest-check` **17/17**.
-- **Không sửa (và nói rõ):** `ui-billing-check` **0/2** với `state=missing` — thẻ "Gói Pro" chỉ có
-  trong panel của người đã đăng nhập, mà cổng chạy bằng khách; đây là bề mặt chưa đo được, không phải
-  hồi quy của lượt này.
-- **Việc nên làm tiếp:** chủ dự án chạy lại bản mới và bấm "✨ Tạo bằng AI" — nếu vẫn hỏng thì câu trên
-  màn hình sẽ nói ĐÚNG loại lỗi (hết lượt kèm 10/10 + kỳ, hay giới hạn tần suất); kỳ `19/11 – 02/12`
-  cũng tự mở lại 10 lượt từ 03/12.

@@ -63,7 +63,9 @@ function renderLessonGames() {
       </label>
       <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn"${plans.length ? '' : ' disabled'}>Tạo từ giáo án này</button>
       <button class="btn btn-secondary btn-small" id="lessonGameFromAiBtn" title="AI soạn câu hỏi, app dựng trò chơi; cần đăng nhập và dùng lượt tạo của kỳ">✨ Tạo bằng AI</button>
+      <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
     </div>
+    ${lessonComposePanelHtml()}
     <p class="field-hint" id="lessonGameAiUsage" data-lesson-ai-usage></p>
     <details class="lesson-game-create-paste">
       <summary>Hoặc dán thẳng nội dung bài học</summary>
@@ -90,6 +92,40 @@ function renderLessonGames() {
     ${createPanel}
     ${listHtml}
   </section>`;
+}
+
+/**
+ * #392 — bảng chọn trò chơi có sẵn. Mỗi dòng là MỘT trò trong Thư viện; đánh số theo thứ tự bấm chọn
+ * (thứ tự đó là thứ tự chặng). Dòng nào không dùng được (template lạ) thì không có mặt — bảng chọn
+ * không được mời một việc sẽ hỏng ở bước sau.
+ */
+function lessonComposePanelHtml() {
+  const open = lessonGamesState.composeOpen;
+  if (!open) return '';
+  const candidates = lessonComposeCandidates();
+  if (!candidates.length) {
+    return `<div class="lesson-compose" id="lessonComposePanel">
+      <p class="field-hint">Thư viện chưa có trò chơi nào dùng được (Đấu trường, Tình huống, Ghép cặp, Kho báu, Đường đua). Hãy tạo một trò trước.</p>
+    </div>`;
+  }
+  const order = lessonGamesState.composeOrder || [];
+  const rows = candidates.map((game) => {
+    const position = order.indexOf(String(game.id));
+    return `<label class="lesson-compose-row" data-compose-game="${escapeHtml(game.id)}">
+      <input type="checkbox" data-compose-pick="${escapeHtml(game.id)}"${position >= 0 ? ' checked' : ''}>
+      <span class="lesson-compose-order" data-compose-order aria-hidden="true">${position >= 0 ? position + 1 : ''}</span>
+      <span class="lesson-compose-title">${escapeHtml(game.title)}</span>
+      <span class="lesson-compose-meta">${escapeHtml(LESSON_STAGE_GAME_LABELS[game.gameType] || game.gameType)} · ${game.questions} mục</span>
+    </label>`;
+  }).join('');
+  return `<div class="lesson-compose" id="lessonComposePanel">
+    <p class="field-hint">Chọn các trò chơi theo <strong>thứ tự sẽ dạy</strong>: mỗi trò thành một chặng, và chặng giữ một bản sao của trò (xoá trò trong Thư viện sau đó không làm hỏng bài học).</p>
+    <div class="lesson-compose-list">${rows}</div>
+    <div class="lesson-compose-foot">
+      <span class="small" id="lessonComposeCount">${order.length ? order.length + ' trò đã chọn' : 'Chưa chọn trò nào'}</span>
+      <button class="btn btn-primary btn-small" id="lessonComposeCreateBtn"${order.length >= 2 ? '' : ' disabled'}>${order.length ? 'Tạo bài học (' + order.length + ' chặng)' : 'Tạo bài học'}</button>
+    </div>
+  </div>`;
 }
 
 /**
@@ -168,6 +204,50 @@ function wireLessonGames() {
   $('#pageContent').querySelectorAll('[data-lesson-delete]').forEach((button) => {
     button.addEventListener('click', () => lessonGameDelete(button.dataset.lessonDelete, button.dataset.lessonTitle));
   });
+  const composeButton = $('#lessonGameComposeBtn');
+  if (composeButton) composeButton.addEventListener('click', () => lessonGameToggleCompose());
+  const composeCreate = $('#lessonComposeCreateBtn');
+  if (composeCreate) {
+    // Thứ tự bấm chọn là thứ tự chặng, và nó nằm trong STATE: đọc thứ tự từ DOM sẽ ra thứ tự của
+    // Thư viện (đã sai một lần — cổng đo được "2,1").
+    // Cập nhật TẠI CHỖ, không dựng lại trang: một lần `render()` ở đây thay cả danh sách DOM và làm
+    // rơi chính ô vừa bấm (cổng đo được: bấm ô thứ hai sau khi trang đã vẽ lại ⇒ ô đó không còn tồn
+    // tại, lần chọn thứ hai mất im lặng). Đây cũng là luật #377: cập nhật tại chỗ, đừng vẽ lại.
+    const updateComposeUi = () => {
+      const order = lessonGamesState.composeOrder || [];
+      document.querySelectorAll('[data-compose-game]').forEach((row) => {
+        const id = String(row.dataset.composeGame);
+        const badge = row.querySelector('[data-compose-order]');
+        const position = order.indexOf(id);
+        if (badge) badge.textContent = position >= 0 ? String(position + 1) : '';
+      });
+      const count = $('#lessonComposeCount');
+      if (count) count.textContent = order.length ? order.length + ' trò đã chọn' : 'Chưa chọn trò nào';
+      composeCreate.disabled = order.length < 2;
+      composeCreate.textContent = order.length ? 'Tạo bài học (' + order.length + ' chặng)' : 'Tạo bài học';
+    };
+    document.querySelectorAll('[data-compose-pick]').forEach((box) => box.addEventListener('change', () => {
+      const id = String(box.dataset.composePick);
+      const order = lessonGamesState.composeOrder || [];
+      const at = order.indexOf(id);
+      if (box.checked && at < 0) order.push(id);
+      if (!box.checked && at >= 0) order.splice(at, 1);
+      lessonGamesState.composeOrder = order;
+      updateComposeUi();
+    }));
+    composeCreate.addEventListener('click', async () => {
+      const picked = (lessonGamesState.composeOrder || []).slice();
+      composeCreate.disabled = true;
+      composeCreate.textContent = 'Đang ghép…';
+      try {
+        await lessonGameComposeFromLibrary(picked);
+      } catch (error) {
+        toast('Không ghép được bài học: ' + (error && error.message ? error.message : error), 6000);
+        composeCreate.disabled = false;
+        composeCreate.textContent = 'Tạo bài học';
+      }
+    });
+  }
   const planButton = $('#lessonGameFromPlanBtn');
   const planSelect = $('#lessonGamePlanSelect');
   if (planButton)

@@ -4,6 +4,15 @@
 
 
 
+
+## Ghép trò chơi có sẵn thành bài học (#392, 2026-12-01)
+
+- Nút "🖇 Ghép từ trò có sẵn" → bảng chọn trò trong Thư viện (thứ tự bấm = thứ tự chặng) → mỗi trò
+  thành một chặng mang BẢN SAO (`lesson-stage-N`), kèm "Lấy từ Thư viện: …". Trần 12 chặng.
+- Cổng `ui-lesson-games-check` **37/37** (thêm 4 phép đo, gồm "Thư viện không bị đụng"); unit **126**.
+- Còn treo: thêm chặng từ Thư viện NGAY TRONG trình soạn ("+ thêm chặng từ Thư viện"); ghép từ trò có
+  ảnh/âm thanh của giáo án khác (bản sao chưa được đo với asset); trình soạn câu hỏi theo từng câu.
+
 ## Chạy trọn bài học bằng máy + ba lỗi thật (#389, 2026-12-01)
 
 - `tests/ui/ui-lesson-autorun-full.js`: tạo bài học 5 chặng từ chữ dán, bật "Chạy cả bài", tự chơi cả

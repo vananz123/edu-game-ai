@@ -35,6 +35,14 @@ const lessonGamesState = {
    * khi giáo viên đã rời bài học sẽ tự mở trò tiếp theo giữa một tiết khác.
    */
   autoRun: false,
+  /** #392: bảng chọn trò chơi có sẵn đang mở. */
+  composeOpen: false,
+  /**
+   * #392: mã các trò đã chọn, THEO THỨ TỰ BẤM. Phải nằm trong state, không đọc từ DOM: thứ tự trong
+   * DOM là thứ tự của Thư viện, không phải thứ tự giáo viên chọn — bản đầu đánh số theo DOM nên chọn
+   * "trò thứ hai rồi trò thứ nhất" vẫn ra chặng 1 là trò thứ nhất (cổng bắt được: thứ tự 2,1).
+   */
+  composeOrder: [],
   /** Tăng mỗi lần bật/tắt: huỷ lượt chuyển chặng đang chờ (không có chuyển trễ "mồ côi"). */
   autoRunToken: 0,
   /** #385b: bản nháp đang sửa (null = chỉ xem mục lục). */
@@ -642,4 +650,63 @@ function lessonGameDrawAiQuota() {
       ? 'Đã hết lượt tạo AI của kỳ này — lượt tính theo tài khoản, kỳ sau tự mở lại.'
       : 'AI soạn câu hỏi, app dựng trò chơi; cần đăng nhập và dùng lượt tạo của kỳ';
   }
+}
+
+// --- #392: ghép nhiều trò chơi CÓ SẴN thành một bài học -----------------------------------------
+//
+// Mỗi trò được chọn thành một chặng, và chặng mang một BẢN SAO của trò (xem game-lesson-compose):
+// xoá trò trong Thư viện sau đó không làm chết chặng của bài học đang dạy, và sửa trò trong Thư viện
+// cũng không lặng lẽ đổi bài học của tiết trước.
+
+/**
+ * Danh sách trò chơi trong Thư viện mà bài học có thể dùng — đọc từ chính bộ nhớ app (`state.db`),
+ * KHÔNG đọc lại từ đĩa: trang đã có sẵn danh sách này, và một lời gọi mạng/đĩa ở đây chỉ làm bảng
+ * chọn chậm hiện.
+ */
+function lessonComposeCandidates() {
+  const games = state && state.db && Array.isArray(state.db.games) ? state.db.games : [];
+  return games
+    .filter((game) => Boolean(lessonComposeGameType(game && game.template)))
+    .map((game) => ({
+      id: String(game.id),
+      title: String(game.title || 'Trò chơi không tên'),
+      template: String(game.template || ''),
+      gameType: lessonComposeGameType(game.template),
+      subject: String(game.subject || ''),
+      grade: String(game.grade || ''),
+      questions: lessonComposeQuestions(game)
+    }));
+}
+
+/** Mở/đóng bảng chọn. Chỉ vẽ lại trang — không đụng dữ liệu nào. */
+function lessonGameToggleCompose(open) {
+  const next = typeof open === 'boolean' ? open : !lessonGamesState.composeOpen;
+  // Đóng bảng chọn thì bỏ luôn lựa chọn: lần sau mở lại phải bắt đầu từ danh sách trống, không mở ra
+  // với hai trò đã tick từ lượt trước mà giáo viên không còn nhớ.
+  if (lessonGamesState.composeOpen && !next) lessonGamesState.composeOrder = [];
+  lessonGamesState.composeOpen = next;
+  render();
+}
+
+/**
+ * Ghép các trò đã chọn thành bài học, lưu, rồi mở nó.
+ * Giữ ĐÚNG thứ tự giáo viên bấm chọn (thứ tự dạy), không sắp lại.
+ */
+async function lessonGameComposeFromLibrary(gameIds) {
+  const ids = (Array.isArray(gameIds) ? gameIds : []).map(String).filter(Boolean);
+  if (ids.length < 2) throw new Error('Cần chọn ít nhất 2 trò chơi để ghép thành một bài học.');
+  const library = await desktop.call('getLibrary');
+  const all = library && Array.isArray(library.games) ? library.games : [];
+  const ordered = ids.map((id) => all.find((game) => String(game.id) === id)).filter(Boolean);
+  if (ordered.length < 2) throw new Error('Không đọc được các trò chơi đã chọn trong Thư viện.');
+  const built = lessonFromLibraryGames(ordered, { now: new Date().toISOString() });
+  if (!built.lesson || (built.problems && built.problems.length)) {
+    throw new Error((built.problems || []).join(' ') || 'Không ghép được bài học từ các trò đã chọn.');
+  }
+  const saved = await desktop.call('saveGameLesson', built.lesson);
+  lessonGamesState.composeOpen = false;
+  await lessonGamesLoad(true);
+  await lessonGameOpen(saved.id);
+  toast('Đã ghép bài học ' + saved.stages.length + ' chặng từ trò chơi có sẵn — kiểm tra rồi bấm Lưu nếu muốn sửa.');
+  return saved;
 }
