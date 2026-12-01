@@ -6,6 +6,45 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #394 Sửa TỪNG CÂU HỎI của một chặng (chỗ hở lớn nhất của bài học do AI soạn)
+
+- **Vì sao:** chặng do AI soạn (hoặc lấy từ Thư viện) mang nội dung có sẵn, mà trình soạn chỉ sửa được ở
+  mức CHẶNG. Muốn đổi một chữ trong một câu hỏi thì phải đổi loại trò (mất hết nội dung) hoặc ghép lại
+  bài học.
+- **Phạm vi CỐ Ý hẹp:** `src/game-engine/game-question-edit.ts` (mới) chỉ mở `game.questions` — tức
+  Đấu trường và Tình huống. Ba trò còn lại giữ câu hỏi ở ba nơi khác nhau (`matchingGame.pairs`,
+  `treasureHunt.stages[].question`, `race.questions`) và mỗi nơi có luật riêng; sửa chúng qua một ô văn
+  bản chung là cách nhanh nhất để tạo dữ liệu chết lúc chạy. Chặng không thuộc phạm vi hiện đúng một câu
+  NÓI RA điều đó, không im lặng bỏ trống.
+- **Trình soạn:** mỗi câu là một thẻ — đề (textarea), 3 phương án (radio đáp án đúng + ô chữ + nút "−"),
+  nút "＋ phương án", ô giải thích, "Xoá câu"; đầu khối có "N câu hỏi" + "＋ Thêm câu". Trường nào sai
+  (đề trống, <2 phương án có chữ, đáp án trỏ vào phương án trống) được tô viền và nói rõ ngay tại câu đó
+  (`questionDraftProblem`), thay vì để "Lưu" mới báo.
+- **Luật giữ dữ liệu sống:** 2–4 phương án; không bỏ được phương án đang là đáp án đúng; không xoá câu
+  cuối cùng của chặng; đáp án đúng chỉ nhận mã có thật trong phương án của chính câu đó.
+- **Mọi thao tác trên BẢN NHÁP:** sửa chữ cập nhật TẠI CHỖ (không `render()`, giữ con trỏ); thêm/xoá câu
+  hoặc phương án thì cấu trúc đổi nên vẽ lại. "Huỷ" vẫn trả lại nguyên trạng, chỉ "Lưu bài học" ghi đĩa.
+- **Ba lỗi thị giác do ảnh chụp bắt (đã sửa):** (a) ô giải thích **không có viền** nên đọc như chữ trơn —
+  nay là một ô thật; (b) đề canh `justify` làm chữ giãn như báo in — nay canh trái; (c) nút "＋ phương án"
+  dính sát nút "−" (6px) — nay có khoảng thở 12px, hàng cách 8px.
+- **Unit `tests/unit/game-question-edit.test.ts` (mới, 6 nhóm):** phạm vi (quiz/scenario mở, ba trò kia
+  đóng), sửa đề/giải thích/phương án đúng đối tượng, đáp án đúng chỉ nhận mã có thật, phương án 2–4 và
+  không bỏ đáp án đang đúng, thêm câu mới **hợp schema ngay** + không xoá câu cuối, và chẩn đoán
+  (`questionDraftProblem`). Bộ unit **126 → 127**.
+- **Cổng `ui-lesson-games-check` 39 → 40/40:** một phép đo đi TRỌN đường — mở trình soạn, đổi đề câu 1
+  thành "CÂU ĐÃ SỬA #394", đổi đáp án đúng sang phương án 2, thêm một câu và điền đủ, bấm **Lưu bài học**,
+  rồi đọc lại **từ KHO** (`getGameLesson`): 4 → 5 câu, đề mới có trên đĩa, đáp án đúng trên đĩa là **b**,
+  câu thêm có trên đĩa. Đây là phép đo duy nhất chứng minh nội dung đã xuống đĩa, không chỉ đổi trên màn
+  hình.
+- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1326 hàm / 10 719 chỗ gọi) · `ui-lesson-games-check` **40/40** ·
+  `ui-dark-surface-check` **35/35** · `ui-lesson-autorun-full` **5/5 chặng** · `cargo tauri build` OK.
+- **Chưa kiểm:** sửa câu hỏi của chặng **ghép cặp / kho báu / đường đua** (chưa có trình sửa — câu nói ra
+  đã có, tính năng thì chưa); sửa câu rồi chạy chặng đó để thấy điểm tính theo đáp án mới (đã kiểm gián
+  tiếp qua `validateGameLesson` + đọc đĩa).
+- **Việc nên làm tiếp:** trình sửa cho `matchingGame.pairs` (ghép cặp) — đó là loại trò thứ hai hay dùng
+  nhất và hiện chỉ sửa được bằng cách đổi loại trò.
+
 ### 2026-12-01 — #393 Thêm MỘT chặng từ Thư viện ngay trong trình soạn bài học
 
 - **Yêu cầu (bước tiếp của #392):** bổ sung một trò có sẵn vào một bài học ĐÃ CÓ, không phải ghép lại
@@ -75,42 +114,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   đo với trò đang có trên máy này); ghép hơn 12 trò qua giao diện (unit đã đo phần cắt).
 - **Việc nên làm tiếp:** cho phép chọn trò NGAY trong trình soạn bài học ("+ thêm chặng từ Thư viện")
   để bổ sung một trò vào bài đã có; sau đó là trình soạn câu hỏi theo từng câu.
-
-### 2026-12-01 — #389 Chạy trọn 5 chặng bằng tay máy, và ba lỗi thật lộ ra dọc đường
-
-- **Việc đã làm:** viết một bộ tự chơi (`tests/ui/ui-lesson-autorun-full.js`) chơi **trọn** một bài học
-  5 chặng bằng chế độ "Chạy cả bài" trên bản dựng thật: tạo bài học từ chữ dán (bộ thiết kế cho ra
-  `quiz + matching + treasure-hunt + quiz(điền từ) + race`), bật chế độ, tự trả lời từng loại trò, và
-  dọn sạch bài học của chính nó. **Kết quả: cả 5 chặng "Đã hoàn thành", chế độ tự tắt ở chặng cuối,
-  `autoRun=false`, banner `off`** — phần chưa kiểm của #388 nay đã kiểm.
-- **Ba lỗi thật do phép đo này tìm ra:**
-  1. **Mở bài học KHÁC không xoá `running` của bài trước** ⇒ chặng của bài MỚI không được ghi dấu, và
-     tệ hơn: mã trò mỗi chặng chỉ là `lesson-stage-N` nên **hai bài khác nhau có mã trùng** ⇒ một dấu
-     có thể rơi sang bài cũ. Nay `lessonGameOpen` xoá `running` + `autoRun` khi mở bài khác, và
-     `lessonStageFinished` kiểm thêm: chặng đang chạy phải thật sự mang đúng trò đó, không thì không
-     ghi gì (một dấu sai bài học tệ hơn một dấu thiếu).
-  2. **`askText()` để lại tấm nền phủ toàn trang khi hộp trước chưa đóng** ⇒ đo được **150 tấm
-     `ask-text-backdrop` xếp chồng** trong một phiên; tấm cuối nuốt mọi cú bấm của trang. Đây là lỗi
-     người dùng thật (mở "✎ Đổi tên người chơi" hai lần là hỏng cả trang), không phải lỗi của cổng.
-     Nay `askText` dọn mọi tấm nền cũ trước khi mở hộp mới. Cổng `ui-results-rename-check` có thêm
-     phép đo: mở hai lần ⇒ **1** tấm nền, đóng ⇒ **0** (**9 → 10/10**).
-  3. **Cổng tự đỏ oan vì trạng thái sót của lần đo trước:** một sân chơi/hộp thoại còn mở phủ lên
-     trang làm phép "bấm trúng" đọc ra tấm nền khác. Nay cổng `ui-lesson-games-check` tự đóng sân chơi
-     và hộp thoại còn sót ở đầu lượt đo, và **nói ra** khi phải làm vậy.
-- **Cổng `ui-lesson-games-check` 31 → 33/33:** thêm (a) mở bài học KHÁC ⇒ `running`/`autoRun` bị xoá,
-  (b) bài học TẠM của phép đo đó đã bị xoá. Phép đo dùng bài tạm của riêng nó để không làm bẩn tiến
-  trình bài kiểm thử chính (đã từng làm: chặng "Đã hoàn thành" bị đổi thành "Đã gián đoạn").
-- **Bộ tự chơi học được gì (ghi lại để lần sau không đo lại):** `state.treasurePlay` không có
-  `stageIndex` (câu hỏi ở `game.treasureHunt.stages[i].question`); màn "hành trình" của kho báu chỉ đi
-  tiếp bằng `#journeyGoNextBtn`/`#confirmStoryModalBtn` (nút trên bản đồ là `div`, bấm không có gì);
-  đường đua dùng `state.racePlay.currentQ` + `#drawQuestionBtn` + `#raceContinueBtn`; câu điền từ cần
-  `#textAnswerInput` + `#textAnswerBtn`; thẻ ghép cặp đã ghép mang lớp **`matched`** (không phải
-  `is-matched`). Ba lần đầu bộ tự chơi đứng im ở đúng ba chỗ này — mỗi lần là một giả định sai của
-  chính nó, không phải lỗi của app.
-- **Kiểm lại:** `tsc` sạch · unit **125/125** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu · `cargo tauri build` OK · `ui-lesson-games-check` **33/33** ·
-  `ui-results-rename-check` **10/10** · `ui-lesson-autorun-full` **5/5 chặng** trên binary mới.
-- **Chưa kiểm:** chạy cả bài trên máy chiếu/LAN; hành vi khi bật chế độ rồi tắt app giữa chừng (không
-  lưu xuống đĩa nên lần mở sau luôn TẮT — đúng ý, nhưng chưa đo).
-- **Việc nên làm tiếp:** đưa `ui-lesson-autorun-full` vào bộ cổng chạy trước khi phát hành; sau đó là
-  trình soạn câu hỏi theo TỪNG CÂU của một chặng (hiện chỉ sửa được ở mức chặng).

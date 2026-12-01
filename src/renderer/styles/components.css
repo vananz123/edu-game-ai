@@ -1694,6 +1694,26 @@ html[data-theme="dark"] .lesson-stage-status.is-interrupted { color: #f3c168; }
 .lesson-compose-title{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lesson-compose-meta{font-size:11.5px;color:var(--muted);white-space:nowrap}
 /* #393 — hàng "Thêm một chặng từ Thư viện" trong trình soạn: select co giãn, nút không xuống dòng. */
+/* #394 — khối sửa câu hỏi trong một chặng: mỗi câu một thẻ, phương án một hàng có radio đáp án đúng. */
+.lesson-edit-questions{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.lesson-edit-questions-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:12.5px;color:var(--muted)}
+.lesson-edit-qrow{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;background:color-mix(in srgb, var(--panel) 92%, var(--text) 8%)}
+.lesson-edit-qrow[data-question-problem="1"]{border-color:#e0a33e}
+.lesson-edit-qrow-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:12.5px}
+/* Đề bài canh TRÁI: một luật `text-align: justify` của khối mô tả làm chữ giãn ra như báo in, đọc mệt
+   trong một ô soạn thảo (ảnh chụp #394 bắt được). */
+.lesson-edit-qrow textarea{width:100%;font-size:13px;margin-bottom:6px;text-align:left}
+/* Ô giải thích phải TRÔNG như một ô: bản đầu chỉ đặt cỡ chữ nên nó thành một dòng chữ trơn, không ai
+   biết bấm được vào đó. */
+.lesson-edit-q-hint{display:block;width:100%;font-size:12.5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb, var(--panel) 96%, var(--text) 4%);color:var(--text)}
+/* Nút "+ phương án" đứng cuối hàng, có khoảng thở với nút "−" của phương án cuối. */
+.lesson-edit-opts [data-question-add-option]{margin-left:12px}
+.lesson-edit-opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.lesson-edit-opt{display:flex;align-items:center;gap:5px;flex:1 1 210px;min-width:180px}
+.lesson-edit-opt-text{flex:1 1 auto;min-width:0;font-size:12.5px;padding:4px 6px}
+.lesson-edit-opt-drop{padding:2px 7px;min-width:0}
+.lesson-edit-qproblem{margin:0;font-size:12px;color:#e0a33e}
+.lesson-edit-q-na{margin:8px 0 0;font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
 .lesson-edit-lib{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:8px 0 2px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
 .lesson-edit-lib-select{flex:1 1 320px;min-width:220px;margin:0}
 .lesson-edit-lib .btn{flex:0 0 auto}

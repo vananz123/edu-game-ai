@@ -6488,3 +6488,24 @@ soạn.
    hai hành vi khác nhau của cùng một tính năng.
 5. **Chạm trần 12 chặng thì báo, không lặng lẽ cắt.** Một chặng biến mất im lặng là kiểu hỏng tệ nhất
    trong một trình soạn.
+
+### #394 — Trình sửa câu hỏi mở ĐÚNG một nơi (`game.questions`), và nói ra chỗ nó không mở
+
+**Bối cảnh:** chặng do AI soạn không sửa được từng câu; muốn đổi một chữ phải đổi loại trò và mất hết nội
+dung. Đây là chỗ hở lớn nhất còn lại của "Bài học trò chơi".
+
+**Quyết định:**
+1. **Chỉ mở `game.questions`** (Đấu trường, Tình huống). Ba trò còn lại giữ câu hỏi ở ba nơi khác nhau
+   (`matchingGame.pairs`, `treasureHunt.stages[].question`, `race.questions`); một ô văn bản chung cho cả
+   ba là cách nhanh nhất để tạo dữ liệu chết lúc chạy. Chặng ngoài phạm vi hiện một câu **NÓI RA** điều
+   đó — im lặng bỏ trống sẽ khiến giáo viên tưởng câu hỏi đã biến mất.
+2. **Luật dữ liệu sống được giữ ngay trong lúc sửa, không đợi "Lưu":** 2–4 phương án, không bỏ được
+   phương án đang là đáp án đúng, không xoá câu cuối cùng của chặng, đáp án đúng chỉ nhận mã có thật.
+   Câu hỏng được tô viền + một câu nói đúng chỗ hỏng ngay tại câu đó.
+3. **Sửa chữ thì cập nhật TẠI CHỖ; thêm/xoá thì vẽ lại.** Vẽ lại trang khi đang gõ làm mất con trỏ và
+   làm người dùng mất chỗ đang điền (cùng luật #377).
+4. **Phép đo phải đi tới ĐĨA.** Cổng đổi đề + đổi đáp án đúng + thêm câu, bấm Lưu, rồi đọc lại **từ kho**;
+   một phép đo dừng ở "thẻ trên màn hình đã đổi" sẽ không bắt được lỗi ghi thiếu trường.
+5. **Ảnh chụp vẫn tìm ra lỗi mà cổng không thấy:** ô giải thích không có viền (đọc như chữ trơn), đề canh
+   `justify` (chữ giãn như báo in), và nút "＋ phương án" dính sát nút "−". Cả ba là lỗi thị giác, không
+   phải lỗi logic — nên một tính năng mới chưa xong chỉ vì các phép đo xanh.

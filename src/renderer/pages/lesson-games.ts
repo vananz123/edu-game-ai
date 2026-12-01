@@ -355,6 +355,46 @@ function renderLessonGamesPage() {
 }
 
 /**
+ * #394 — sửa TỪNG CÂU HỎI của một chặng. Chỉ hiện với chặng mà nội dung là `game.questions` (Đấu
+ * trường, Tình huống); ba trò còn lại giữ câu hỏi ở nơi khác nhau nên hiện đúng một câu nói ra điều đó
+ * — không im lặng bỏ trống, để giáo viên không tưởng câu hỏi đã biến mất.
+ */
+function lessonEditQuestionsHtml(stage) {
+  const view = stage && stage.game && typeof gameQuestionEditView === 'function' ? gameQuestionEditView(stage.game) : null;
+  if (!view || !view.supported) {
+    return `<p class="lesson-edit-q-na">Chặng “${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)}”: câu hỏi của trò này nằm trong nội dung riêng của nó (ghép cặp / kho báu / đường đua) — sửa ở trình soạn của trò đó, không sửa ở đây được.</p>`;
+  }
+  if (!view.questions.length) {
+    return `<div class="lesson-edit-questions"><p class="lesson-edit-q-na">Chặng này chưa có câu hỏi nào.</p></div>`;
+  }
+  const rows = view.questions.map((question, index) => {
+    const problem = questionDraftProblem(question);
+    const options = (question.options || []).map((option) => `<span class="lesson-edit-opt">
+          <input type="radio" name="correct-${escapeHtml(stage.id)}-${index}" data-question-correct="${escapeHtml(option.id)}" data-question-stage="${escapeHtml(stage.id)}" data-question-index="${index}" aria-label="Đáp án đúng: ${escapeHtml(option.id)}"${String(question.correctOptionId) === String(option.id) ? ' checked' : ''}>
+          <input class="lesson-edit-opt-text" data-question-option="${escapeHtml(option.id)}" data-question-stage="${escapeHtml(stage.id)}" data-question-index="${index}" value="${escapeHtml(String(option.text || ''))}" placeholder="Phương án ${escapeHtml(option.id)}">
+          <button type="button" class="btn btn-secondary btn-small lesson-edit-opt-drop" data-question-remove-option="${escapeHtml(option.id)}" data-question-stage="${escapeHtml(stage.id)}" data-question-index="${index}" title="Bỏ phương án này">−</button>
+        </span>`).join('');
+    return `<div class="lesson-edit-qrow" data-lesson-question="${escapeHtml(stage.id)}-${index}"${problem ? ' data-question-problem="1"' : ''}>
+        <div class="lesson-edit-qrow-head">
+          <strong>Câu ${index + 1}</strong>
+          <button type="button" class="btn btn-secondary btn-small" data-question-remove-option="" data-question-remove-question="${index}" data-question-stage="${escapeHtml(stage.id)}" title="Xoá câu này">Xoá câu</button>
+        </div>
+        <textarea data-question-field="prompt" data-question-stage="${escapeHtml(stage.id)}" data-question-index="${index}" rows="2" placeholder="Đề câu hỏi">${escapeHtml(String(question.prompt || ''))}</textarea>
+        <div class="lesson-edit-opts">${options}
+          <button type="button" class="btn btn-secondary btn-small" data-question-add-option="" data-question-index="${index}" data-question-stage="${escapeHtml(stage.id)}" title="Thêm phương án">＋ phương án</button>
+        </div>
+        <input class="lesson-edit-q-hint" data-question-field="explanation" data-question-stage="${escapeHtml(stage.id)}" data-question-index="${index}" value="${escapeHtml(String(question.explanation || ''))}" placeholder="Giải thích khi chữa bài (không bắt buộc)">
+        ${problem ? `<p class="lesson-edit-qproblem">${escapeHtml(problem)}</p>` : ''}
+      </div>`;
+  }).join('');
+  return `<div class="lesson-edit-questions">
+      <div class="lesson-edit-questions-head"><span>${view.questions.length} câu hỏi</span>
+        <button type="button" class="btn btn-secondary btn-small" data-question-add="" data-question-stage="${escapeHtml(stage.id)}">＋ Thêm câu</button></div>
+      ${rows}
+    </div>`;
+}
+
+/**
  * #393 — thêm MỘT chặng từ trò chơi có sẵn NGAY TRONG trình soạn: bổ sung một trò vào bài đã có mà
  * không phải ghép lại từ đầu. Một `<select>` + một nút, không mở hộp thoại thứ hai: giáo viên đang ở
  * giữa form sửa, một lớp phủ nữa chỉ làm họ mất chỗ đang đứng.
@@ -412,6 +452,7 @@ function renderLessonGameEditor() {
         <label class="field lesson-edit-wide"><span>Mục tiêu chặng</span><input data-lesson-field="objective" data-lesson-stage-id="${stage.id}" value="${escapeHtml(stage.objective)}"></label>
         <label class="field lesson-edit-wide"><span>Vì sao chọn trò này</span><input data-lesson-field="reason" data-lesson-stage-id="${stage.id}" value="${escapeHtml(stage.reason)}"></label>
       </div>
+      ${lessonEditQuestionsHtml(stage)}
     </li>`;
   }).join('');
   const objectivesText = (draft.objectives || []).join('\n');
@@ -484,6 +525,42 @@ function wireLessonGameEditor() {
   });
   const addBtn = $('#lessonEditAddStageBtn');
   if (addBtn) addBtn.addEventListener('click', () => lessonGameEditAddStage());
+  // #394: câu hỏi của từng chặng. Sửa chữ ⇒ không vẽ lại trang (giữ con trỏ); thêm/xoá ⇒ cấu trúc đổi
+  // nên có vẽ lại, và mọi nút ở đây được nối lại ngay sau lần vẽ đó.
+  $('#pageContent').querySelectorAll('[data-question-field]').forEach((node) => {
+    const handler = () => lessonGameEditQuestion(node.dataset.questionStage, node.dataset.questionIndex, node.dataset.questionField, node.value);
+    node.addEventListener('input', handler);
+  });
+  $('#pageContent').querySelectorAll('[data-question-option]').forEach((node) => {
+    node.addEventListener('input', () => lessonGameEditQuestionOption(
+      node.dataset.questionStage, node.dataset.questionIndex, node.dataset.questionOption, node.value));
+    node.addEventListener('change', () => lessonGameEditQuestionOption(
+      node.dataset.questionStage, node.dataset.questionIndex, node.dataset.questionOption, node.value));
+    if (node.dataset.questionRemoveOption) {
+      node.addEventListener('click', () => lessonGameEditQuestionRemoveOption(
+        node.dataset.questionStage, node.dataset.questionIndex, node.dataset.questionRemoveOption));
+    }
+  });
+  $('#pageContent').querySelectorAll('[data-question-correct]').forEach((node) => {
+    node.addEventListener('change', () => {
+      if (!node.checked) return;
+      lessonGameEditQuestionCorrect(node.dataset.questionStage, node.dataset.questionIndex, node.dataset.questionCorrect);
+    });
+  });
+  $('#pageContent').querySelectorAll('[data-question-add]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditQuestionAdd(button.dataset.questionStage));
+  });
+  $('#pageContent').querySelectorAll('[data-question-remove-question]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditQuestionRemove(button.dataset.questionStage, button.dataset.questionRemoveQuestion));
+  });
+  $('#pageContent').querySelectorAll('[data-question-add-option]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditQuestionAddOption(button.dataset.questionStage, button.dataset.questionIndex));
+  });
+  $('#pageContent').querySelectorAll('[data-question-remove-option]').forEach((button) => {
+    if (!button.dataset.questionRemoveOption) return;
+    button.addEventListener('click', () => lessonGameEditQuestionRemoveOption(
+      button.dataset.questionStage, button.dataset.questionIndex, button.dataset.questionRemoveOption));
+  });
   const addFromLibrary = $('#lessonEditAddFromLibraryBtn');
   const librarySelect = $('#lessonEditLibrarySelect');
   if (addFromLibrary && librarySelect) {

@@ -791,6 +791,87 @@ const CREATE = String.raw`(async () => {
       'sau Huỷ: ' + addFromLibrary.after.stages + ' chặng · đĩa trước/sau: ' +
         addFromLibrary.before.disk + ' / ' + addFromLibrary.after.disk);
 
+  /* 6a3. #394 — SỬA TỪNG CÂU HỎI của chặng đầu (Đấu trường): đổi đề một câu, thêm một câu, rồi LƯU;
+     sau đó mở lại từ kho và đọc chính câu ấy. Đây là phép đo duy nhất chứng minh nội dung đã XUỐNG ĐĨA,
+     không chỉ đổi trên màn hình. */
+  const questionEdit = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const lessonId = lessonGamesState.open.lesson.id;
+    document.querySelector('#lessonGameEditBtn').click();
+    await sleep(800);
+    const stage = lessonGamesState.editing.stages.find((entry) => entry.gameType === 'quiz');
+    if (!stage) return { error: 'không có chặng Đấu trường để sửa câu hỏi' };
+    const before = {
+      questions: stage.game.questions.length,
+      prompt: String(stage.game.questions[0].prompt || '')
+    };
+    const marker = 'CÂU ĐÃ SỬA #394';
+    const promptBox = document.querySelector('[data-question-field="prompt"][data-question-stage="' + stage.id + '"][data-question-index="0"]');
+    if (!promptBox) return { error: 'trình soạn không hiện ô sửa đề câu hỏi' };
+    promptBox.value = marker;
+    promptBox.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(200);
+    // Đổi đáp án đúng sang phương án thứ hai (radio) — cũng là một trường phải xuống đĩa.
+    const radios = document.querySelectorAll('[data-question-correct][data-question-stage="' + stage.id + '"][data-question-index="0"]');
+    const secondOptionId = stage.game.questions[0].options[1] ? stage.game.questions[0].options[1].id : '';
+    if (radios.length > 1) { radios[1].checked = true; radios[1].dispatchEvent(new Event('change', { bubbles: true })); await sleep(150); }
+    // Thêm một câu rồi điền đủ để nó hợp schema.
+    document.querySelector('[data-question-add][data-question-stage="' + stage.id + '"]').click();
+    await sleep(700);
+    const afterAdd = lessonGamesState.editing.stages.find((entry) => entry.id === stage.id).game.questions;
+    const lastIndex = afterAdd.length - 1;
+    const stageId = stage.id;
+    const fill = (selector, value) => {
+      const node = document.querySelector(selector);
+      if (!node) return false;
+      node.value = value;
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    };
+    fill('[data-question-field="prompt"][data-question-stage="' + stageId + '"][data-question-index="' + lastIndex + '"]', 'CÂU THÊM MỚI #394');
+    const optionBoxes = [...document.querySelectorAll('[data-question-option][data-question-stage="' + stageId + '"][data-question-index="' + lastIndex + '"]')];
+    optionBoxes.forEach((box, index) => {
+      box.value = 'Phương án ' + (index + 1) + ' #394';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await sleep(250);
+    const draftQuestions = lessonGamesState.editing.stages.find((entry) => entry.id === stageId).game.questions;
+    const draftState = {
+      count: draftQuestions.length,
+      firstPrompt: String(draftQuestions[0].prompt || ''),
+      lastPrompt: String(draftQuestions[lastIndex].prompt || ''),
+      lastOptions: draftQuestions[lastIndex].options.map((option) => String(option.text || ''))
+    };
+    document.querySelector('#lessonEditSaveBtn').click();
+    await sleep(1600);
+    const savedOn = lessonGamesState.open && lessonGamesState.open.lesson.id === lessonId;
+    const saved = (await desktop.call('getGameLesson', lessonId)) || {};
+    const savedStage = ((saved.lesson && saved.lesson.stages) || []).find((entry) => entry.gameType === 'quiz');
+    return {
+      before,
+      draftState,
+      savedOn,
+      savedQuestions: savedStage ? savedStage.game.questions.length : -1,
+      savedFirstPrompt: savedStage ? String(savedStage.game.questions[0].prompt || '') : '',
+      savedCorrect: savedStage ? String(savedStage.game.questions[0].correctOptionId || '') : '',
+      expectedCorrect: secondOptionId,
+      savedLastPrompt: savedStage && savedStage.game.questions.length ? String(savedStage.game.questions[savedStage.game.questions.length - 1].prompt || '') : ''
+    };
+  })()`);
+  check('sửa TỪNG CÂU HỎI: đổi đề + thêm câu + đổi đáp án đúng rồi LƯU ⇒ cả ba đều xuống đĩa',
+    !questionEdit.error && questionEdit.savedOn === true &&
+      questionEdit.draftState.firstPrompt === 'CÂU ĐÃ SỬA #394' &&
+      questionEdit.draftState.count === questionEdit.before.questions + 1 &&
+      questionEdit.savedQuestions === questionEdit.before.questions + 1 &&
+      questionEdit.savedFirstPrompt === 'CÂU ĐÃ SỬA #394' &&
+      questionEdit.savedLastPrompt === 'CÂU THÊM MỚI #394' &&
+      questionEdit.savedCorrect === questionEdit.expectedCorrect,
+    questionEdit.error ? questionEdit.error :
+      'câu: ' + questionEdit.before.questions + ' → ' + questionEdit.draftState.count + ' (đĩa ' + questionEdit.savedQuestions + ')' +
+        ' · đề trên đĩa: "' + questionEdit.savedFirstPrompt.slice(0, 24) + '"' +
+        ' · đáp án đúng trên đĩa: ' + questionEdit.savedCorrect + ' (mong đợi ' + questionEdit.expectedCorrect + ')' +
+        ' · câu thêm: "' + String(questionEdit.savedLastPrompt).slice(0, 20) + '"');
+
   /* 6b. #385b — TRÌNH SOẠN BÀI HỌC (yêu cầu §9): sửa, đổi loại trò, thêm/xoá/sắp chặng, lưu, và
      KHÔNG lưu được một chặng sai. Mọi thao tác trên bản nháp nên "Huỷ" phải trả lại nguyên trạng. */
   await c.evaluate(`document.querySelector('#lessonGameEditBtn').click(); 1`);

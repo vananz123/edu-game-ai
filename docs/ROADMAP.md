@@ -6,6 +6,16 @@
 
 
 
+
+## Sửa từng câu hỏi trong trình soạn (#394, 2026-12-01)
+
+- Mỗi câu của chặng Đấu trường/Tình huống sửa được: đề, phương án (2–4, radio đáp án đúng), giải thích,
+  thêm/xoá câu; luật dữ liệu sống giữ ngay lúc sửa; sai thì tô viền + nói rõ tại câu đó.
+- Cổng `ui-lesson-games-check` **39 → 40/40** (phép đo đi trọn: đổi đề + đổi đáp án đúng + thêm câu →
+  Lưu → đọc lại TỪ KHO); unit **127/127**.
+- Còn treo: trình sửa cho `matchingGame.pairs` (ghép cặp) và kho báu/đường đua; chạy một chặng vừa sửa để
+  xác nhận điểm tính theo đáp án mới.
+
 ## Thêm một chặng từ Thư viện trong trình soạn (#393, 2026-12-01)
 
 - Hàng "Thêm một chặng từ Thư viện" trong trình soạn: select + "＋ Thêm chặng này" → chặng là bản sao

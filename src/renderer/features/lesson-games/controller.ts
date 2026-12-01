@@ -754,3 +754,121 @@ async function lessonGameEditAddStageFromLibrary(gameId) {
   toast('Đã thêm chặng "' + stage.title + '" từ Thư viện — bấm “Lưu bài học” để giữ.');
   return true;
 }
+
+// --- #394: sửa TỪNG CÂU HỎI của một chặng --------------------------------------------------------
+//
+// Mọi thao tác trên BẢN NHÁP (như mọi trường khác của trình soạn). Sửa chữ thì cập nhật TẠI CHỖ (không
+// `render()`), vì vẽ lại cả trang khi đang gõ làm mất chỗ con trỏ; thêm/xoá câu thì cấu trúc ĐỔI nên
+// phải vẽ lại.
+//
+// Bốn trò có bốn nơi giữ câu hỏi khác nhau; lượt này chỉ mở `game.questions` (quiz, tình huống). Ba trò
+// còn lại hiện dòng "sửa trong trình soạn của trò đó" — nói ra, không im lặng.
+
+function lessonEditStageById(stageId) {
+  const draft = lessonGamesState.editing;
+  if (!draft) return null;
+  return (draft.stages || []).find((stage) => stage.id === stageId) || null;
+}
+
+/** Câu hỏi của một chặng đang sửa được (null = chặng không thuộc phạm vi trình sửa câu). */
+function lessonEditQuestionView(stageId) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return null;
+  const view = gameQuestionEditView(stage.game);
+  return view && view.supported ? view : null;
+}
+
+function lessonEditQuestionTouch(stageId) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage) return;
+  const draft = lessonGamesState.editing;
+  draft.updatedAt = new Date().toISOString();
+  lessonGamesState.editProblems = [];
+  // Dòng tóm tắt của chặng ("4 câu hỏi") phải nói đúng ngay, không đợi vẽ lại cả trang.
+  const head = document.querySelector('[data-lesson-edit-stage="' + stageId + '"] .lesson-edit-stage-head .small');
+  if (head) head.textContent = lessonStageContentSummary(stage);
+  const problemNode = document.querySelector('[data-lesson-question-problem="' + stageId + '"]');
+  if (problemNode) problemNode.textContent = '';
+}
+
+function lessonGameEditQuestion(stageId, index, field, value) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const question = questionDraftSet(stage.game, Number(index), field, value);
+  if (!question) return false;
+  lessonEditQuestionTouch(stageId);
+  const problem = questionDraftProblem(question);
+  const row = document.querySelector('[data-lesson-question="' + stageId + '-' + Number(index) + '"]');
+  if (row) row.dataset.questionProblem = problem ? '1' : '';
+  return true;
+}
+
+function lessonGameEditQuestionOption(stageId, index, optionId, value) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const option = questionDraftSetOption(stage.game, Number(index), optionId, value);
+  if (!option) return false;
+  lessonEditQuestionTouch(stageId);
+  return true;
+}
+
+function lessonGameEditQuestionCorrect(stageId, index, optionId) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const question = questionDraftSetCorrect(stage.game, Number(index), optionId);
+  if (!question) return false;
+  lessonEditQuestionTouch(stageId);
+  return true;
+}
+
+function lessonGameEditQuestionAdd(stageId) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const added = questionDraftAdd(stage.game);
+  if (!added) {
+    toast('Chặng này không sửa được câu hỏi ở đây (chỉ Đấu trường và Tình huống).');
+    return false;
+  }
+  lessonEditQuestionTouch(stageId);
+  render();
+  return true;
+}
+
+function lessonGameEditQuestionRemove(stageId, index) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const removed = questionDraftRemove(stage.game, Number(index));
+  if (!removed) {
+    toast('Mỗi chặng phải còn ít nhất một câu hỏi.');
+    return false;
+  }
+  lessonEditQuestionTouch(stageId);
+  render();
+  return true;
+}
+
+function lessonGameEditQuestionAddOption(stageId, index) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const added = questionDraftAddOption(stage.game, Number(index));
+  if (!added) {
+    toast('Mỗi câu có tối đa 4 phương án.');
+    return false;
+  }
+  lessonEditQuestionTouch(stageId);
+  render();
+  return true;
+}
+
+function lessonGameEditQuestionRemoveOption(stageId, index, optionId) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const kept = questionDraftRemoveOption(stage.game, Number(index), optionId);
+  if (!kept) {
+    toast('Mỗi câu cần ít nhất 2 phương án, và không bỏ được phương án đang là đáp án đúng.');
+    return false;
+  }
+  lessonEditQuestionTouch(stageId);
+  render();
+  return true;
+}
