@@ -6530,3 +6530,30 @@ trong lúc giáo viên đang tick bảng chọn trò ⇒ listener gắn theo nú
 được: tick hai ô xong vẫn "Chưa chọn trò nào"). Luật: **sự kiện đến từ một vùng có thể bị vẽ lại thì
 listener phải nằm trên phần tử cha không bị vẽ lại** (`#pageContent` + cờ trên chính phần tử), và trạng
 thái hiển thị phải dựng lại từ **state** (`composeOrder`) sau mỗi lần vẽ.
+
+### #397 — Một trình soạn trò chơi, hai đích lưu (bài học / Thư viện)
+
+**Bối cảnh:** ba đường sửa nội dung (trình soạn Thư viện, ô câu hỏi #394, ô cặp ghép #395) là ba nơi phải
+sửa mỗi khi luật nội dung đổi — và kho báu/đường đua không có đường nào.
+
+**Quyết định:**
+1. **Không viết trình sửa thứ hai.** Chặng mở ĐÚNG trình soạn trò chơi trên một bản sao của `stage.game`;
+   chỉ đích của nút Lưu khác. Một bộ ô nhập cho mọi loại trò là hệ quả trực tiếp của #386 ("AI viết câu
+   hỏi, app dựng trò chơi"): app đã có một trình soạn đầy đủ, viết bản sao rút gọn là tự tạo hai chuẩn.
+2. **Một đích lưu duy nhất (`commitEditorGame`).** Bốn nhánh lưu (ghép cặp, kho báu, đường đua, câu hỏi)
+   trước đây mỗi nhánh tự `saveGame` + `navigate('library')`. Bốn bản sao là bốn chỗ để quên; nay cả bốn
+   đi qua một hàm, và chế độ "sửa một chặng" chỉ là một nhánh của hàm ấy.
+3. **Chế độ sửa chặng không được ghi vào Thư viện và không được ghi đĩa.** Nút nói **"Lưu vào chặng"**,
+   "Lưu và xuất" **không có mặt** (một nút nói sai việc nó làm là một lời hứa sai). Cổng đo cả ba điều:
+   Thư viện 24 → 24, đĩa chưa đổi, và chỉ "Lưu bài học" mới ghi.
+4. **Mã trò của chặng là bất biến** (`lesson-stage-N`): nó liên kết tiến trình đã chơi với chặng. Giữ mã,
+   đổi nội dung; đổi loại trò thì chỉ `stage.gameType` đi theo `template`.
+5. **Đường về là nơi ĐÃ MỞ, không phải bảng breadcrumb.** `pageTrailParent('editor','lesson-game')` trả
+   **'library'** (không phải `''`), nên mọi `x || 'library'` đều đưa giáo viên ra khỏi bài học. Một bảng
+   tra cứu không biết một trang cha thì phải để trang cha tự khai — `editorReturnPage()`.
+6. **Một kết quả rỗng có hạn dùng.** Danh sách rỗng vì lần đọc đầu chạy trước khi kho sẵn sàng, mà
+   `loaded` lại bật, thì trang trống vĩnh viễn dù dữ liệu có. Rỗng ⇒ đọc lại sau 3 giây. Và **không bao
+   giờ tự bật cờ `loading` trước khi gọi hàm nạp**: hàm thấy cờ bật thì trả về ngay, `loadedAt` không được
+   cập nhật, và trang rơi vào vòng lặp đọc lại làm **treo giao diện** (đã tự gây ra và đã đo được).
+7. **Cổng không được đỏ vì dữ liệu thật.** Phép đo "trang có trạng thái trống" chỉ chạy khi máy thật sự
+   không có bài học; có bài thì đo thẻ, và nói rõ đã đo trạng thái nào.

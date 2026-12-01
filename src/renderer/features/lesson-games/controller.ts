@@ -47,6 +47,8 @@ const lessonGamesState = {
   autoRunToken: 0,
   /** #385b: bản nháp đang sửa (null = chỉ xem mục lục). */
   editing: null,
+  /** Mốc thời gian của lần đọc danh sách gần nhất (xem `renderLessonGamesPage`). */
+  loadedAt: 0,
   /** Câu lỗi của luật kiểm, hiện ngay trên trang soạn. */
   editProblems: [],
   error: ''
@@ -66,6 +68,7 @@ async function lessonGamesLoad(force) {
   } finally {
     lessonGamesState.loading = false;
     lessonGamesState.loaded = true;
+    lessonGamesState.loadedAt = Date.now();
   }
   return lessonGamesState.lessons;
 }
@@ -705,6 +708,9 @@ async function lessonGameComposeFromLibrary(gameIds) {
   }
   const saved = await desktop.call('saveGameLesson', built.lesson);
   lessonGamesState.composeOpen = false;
+  // Ghép xong thì lựa chọn cũng hết: mở lại bảng chọn phải là danh sách trống, không phải hai trò đã
+  // tick từ lượt trước (cổng đo được đúng hiện tượng này khi chạy hai lượt trong một phiên).
+  lessonGamesState.composeOrder = [];
   await lessonGamesLoad(true);
   await lessonGameOpen(saved.id);
   toast('Đã ghép bài học ' + saved.stages.length + ' chặng từ trò chơi có sẵn — kiểm tra rồi bấm Lưu nếu muốn sửa.');
@@ -920,4 +926,53 @@ function lessonGameEditPairRemove(stageId, index) {
   lessonEditQuestionTouch(stageId);
   render();
   return true;
+}
+
+// --- #397: mở TRÌNH SOẠN TRÒ CHƠI thật cho một chặng -------------------------------------------
+//
+// Không có trình sửa thứ hai: chặng mở đúng trình soạn của Thư viện (kho báu, đường đua, ghép cặp,
+// minh họa, cách chơi — mọi thứ), chỉ khác đích của nút Lưu. Nhờ vậy mọi loại trò đều sửa được ngay
+// trong bài học mà không phải viết thêm một bộ ô nhập cho từng loại.
+
+function lessonGameEditStageInEditor(stageId) {
+  const draft = lessonGamesState.editing;
+  if (!draft || !Array.isArray(draft.stages)) return false;
+  const index = draft.stages.findIndex((entry) => entry.id === stageId);
+  if (index < 0) return false;
+  const stage = draft.stages[index];
+  if (!stage.game) return false;
+  const copy = JSON.parse(JSON.stringify(stage.game));
+  openEditor(
+    copy,
+    false,
+    'Đang sửa chặng ' + (index + 1) + ' của bài học “' + draft.title + '”. Nội dung quay về bài học, không ghi vào Thư viện.',
+    null,
+    { lessonId: draft.id, stageId: stage.id }
+  );
+  return true;
+}
+
+/**
+ * #397 — đưa nội dung vừa sửa trong trình soạn trò chơi về BẢN NHÁP của bài học.
+ * Mã trò của chặng (`lesson-stage-N`) được GIỮ NGUYÊN: mã ấy là thứ liên kết tiến trình đã chơi với
+ * chặng, đổi nó là làm mất dấu "đã hoàn thành".
+ */
+function lessonStageEditorCommit(returnStage, game) {
+  const draft = lessonGamesState.editing;
+  if (!draft || !Array.isArray(draft.stages)) return { ok: false, problem: 'Bài học đang sửa không còn mở.' };
+  if (String(returnStage.lessonId || '') && String(returnStage.lessonId) !== String(draft.id)) {
+    return { ok: false, problem: 'Bài học đã đổi trong lúc sửa chặng. Hãy mở lại chặng.' };
+  }
+  const stage = draft.stages.find((entry) => entry.id === returnStage.stageId);
+  if (!stage) return { ok: false, problem: 'Chặng này không còn trong bài học.' };
+  const type = lessonComposeGameType(game && game.template);
+  if (!type) return { ok: false, problem: 'Loại trò chơi này không dùng được trong một chặng.' };
+  const next = JSON.parse(JSON.stringify(game));
+  next.id = String((stage.game && stage.game.id) || next.id || '');
+  stage.game = next;
+  stage.gameType = type;
+  draft.updatedAt = new Date().toISOString();
+  lessonGamesState.editProblems = validateGameLesson(draft);
+  render();
+  return { ok: true, stageId: stage.id, gameType: type, problems: lessonGamesState.editProblems.length };
 }

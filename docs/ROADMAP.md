@@ -8,6 +8,19 @@
 
 
 
+
+## Một trình soạn trò chơi cho cả bài học (#397, 2026-12-01)
+
+- Mỗi chặng có "✎ Sửa trò này" mở ĐÚNG trình soạn trò chơi trên bản sao của chặng; nút lưu đổi thành
+  "Lưu vào chặng" và chỉ ghi vào BẢN NHÁP bài học (Thư viện + đĩa không đổi) — kho báu/đường đua nay có
+  đường sửa thật. Một đích lưu duy nhất `commitEditorGame` cho cả bốn nhánh.
+- Ba lỗi thật đã sửa: lưu xong rơi về danh sách, "Hủy" đưa ra Thư viện (bảng breadcrumb trả 'library'
+  cho cha `lesson-game`), và trang danh sách trống vĩnh viễn khi lần đọc đầu về rỗng.
+- Cổng `ui-lesson-games-check` **41 → 44/44** (đo hình nút, trình soạn đúng loại trò, Lưu chỉ vào nháp,
+  xuống đĩa sau "Lưu bài học", "Hủy" không đụng nháp).
+- Còn treo: phép đo "sửa trò trong chặng → chạy chặng → điểm theo nội dung mới"; cân nhắc bỏ hai bộ ô
+  nhập nhỏ (#394/#395) khi trình soạn trò chơi đã phủ hết nhu cầu.
+
 ## Sửa cặp ghép + bảng chọn trò sống sót qua lần vẽ lại (#395/#396, 2026-12-01)
 
 - Chặng Ghép cặp sửa được từng cặp (hai vế một hàng, thêm/xoá, ≥2 cặp, tô viền khi thiếu chữ); cổng

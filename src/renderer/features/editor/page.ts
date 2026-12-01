@@ -171,8 +171,19 @@ function editorCloudDrawUsage(root) {
   if (button) button.disabled = cloudUsageExhausted(editorCloudUsage);
 }
 
-function openEditor(game, isNew, note = '', aiContext = null) {
+/**
+ * #397 — trình soạn trò chơi cũng chạy được CHO MỘT CHẶNG của bài học.
+ *
+ * Giáo viên đứng trong "Sửa bài học" cần sửa đúng nội dung của một chặng: kho báu, đường đua, ghép cặp,
+ * minh họa, cách chơi. Viết trình sửa thứ hai cho từng loại là việc phải làm ba lần và ba lần có thể lệch
+ * nhau — nên chặng mở ĐÚNG trình soạn này, chỉ khác đích của nút Lưu: nội dung quay về **bản nháp bài
+ * học**, KHÔNG ghi vào Thư viện, KHÔNG ghi đĩa. Đĩa chỉ đổi khi giáo viên bấm "Lưu bài học".
+ */
+let editorReturnStage = null;
+
+function openEditor(game, isNew, note = '', aiContext = null, returnStage = null) {
   editorCancelPending();
+  editorReturnStage = returnStage && returnStage.stageId ? { lessonId: String(returnStage.lessonId || ''), stageId: String(returnStage.stageId) } : null;
   editorAiContext = aiContext && aiContext.projectId && editorAiSupported(aiContext.gameType)
     ? {
       projectId: String(aiContext.projectId),
@@ -183,7 +194,7 @@ function openEditor(game, isNew, note = '', aiContext = null) {
   editorAiBusy = false;
   editorAiRequestId = '';
   editorPicturesBeforeSave = null;
-  editorPageState = { game, isNew: Boolean(isNew), note };
+  editorPageState = { game, isNew: Boolean(isNew), note, returnStage: editorReturnStage ? { ...editorReturnStage } : null };
   // #369: mang theo trang đã mở trình soạn thảo. Đọc `state.page` NGAY TRƯỚC khi navigate —
   // sau đó nó đã là 'editor' và không còn biết đường về. Wizard gọi openEditor() khi đang ở
   // trang 'create-wizard', thư viện gọi khi đang ở 'library': cả hai đều là cha thật.
@@ -199,13 +210,31 @@ function closeEditorPage(options = {}) {
     editorPicturesBeforeSave = null;
   }
   editorPageState = null;
+  editorReturnStage = null;
   // #369: quay về đúng trang đã mở, không phải luôn luôn về thư viện.
-  navigate((typeof pageTrailParent === 'function' ? pageTrailParent('editor', state.pageParent) : '') || 'library');
+  // #397: bảng breadcrumb chỉ biết vài trang cha ("library", "create-wizard") nên trả '' cho
+  // `lesson-game`. Rơi về 'library' ở đó là đưa giáo viên ra khỏi bài học họ đang sửa — nên lấy chính
+  // `state.pageParent` (nơi đã mở trình soạn) làm đường về.
+  navigate(editorReturnPage());
+}
+
+/**
+ * #397 — trang sẽ quay về khi rời trình soạn.
+ *
+ * Bảng breadcrumb chỉ biết "library" và "create-wizard": với cha `lesson-game` nó **trả 'library'**
+ * (không phải ''), nên rơi về bảng là đưa giáo viên ra khỏi bài học họ đang sửa. Nơi ĐÃ MỞ trình soạn
+ * mới là đường về thật — trừ khi chính nó là 'library' (đường mặc định, giữ nguyên như trước).
+ */
+function editorReturnPage() {
+  const parent = String(state.pageParent || '');
+  if (parent && parent !== 'library' && parent !== 'editor') return parent;
+  return (typeof pageTrailParent === 'function' ? pageTrailParent('editor', state.pageParent) : '') || 'library';
 }
 
 /** #369 — tên trang sẽ quay về (cùng bảng với breadcrumb, không hardcode "Thư viện"). */
 function editorParentLabel() {
-  const parent = (typeof pageTrailParent === 'function' ? pageTrailParent('editor', state.pageParent) : '') || 'library';
+  const parent = editorReturnPage();
+  if (parent === 'lesson-game') return 'Bài học trò chơi';
   const label = typeof pageTrailTitle === 'function' ? pageTrailTitle(parent) : '';
   return label || 'Thư viện trò chơi';
 }
@@ -228,8 +257,9 @@ function editorPageHtml(game, isNew, note) {
       <span class="editor-save-hint" data-editor-save-hint></span>
       <div class="editor-save-actions">
         <button class="btn btn-secondary" id="editorCancelBtn">Hủy</button>
-        <button class="btn btn-secondary" id="saveExportBtn">Lưu và xuất</button>
-        <button class="btn btn-primary" id="saveGameBtn">${uiIcon('save', '', 13)} Lưu vào thư viện</button>
+        ${editorPageState && editorPageState.returnStage ? ''
+          : `<button class="btn btn-secondary" id="saveExportBtn">Lưu và xuất</button>`}
+        <button class="btn btn-primary" id="saveGameBtn">${uiIcon('save', '', 13)} ${editorPageState && editorPageState.returnStage ? 'Lưu vào chặng' : 'Lưu vào thư viện'}</button>
       </div>
     </div>
     <div class="editor-page-body"><details class="editor-card editor-setup"><summary class="editor-card-head"><h2>Thông tin trò chơi</h2><span class="editor-card-note">Tên, môn, lớp, cách chơi và minh họa</span><span class="editor-card-toggle">Mở để sửa</span></summary><div class="editor-field-grid">      <div class="field-row"><div class="field"><label>Tên trò chơi</label><input id="editTitle" value="${escapeHtml(game.title)}"></div><div class="field"><label>Thể loại</label><select id="editTemplate">${[['quiz','Đấu trường kiến thức'],['scenario','Thử thách tình huống'],['matching','Ghép cặp kiến thức'],['treasure-hunt','Giải mã kho báu'],['race','Đường đua chinh phục']].map(([v,l])=>`<option value="${v}" ${game.template===v?'selected':''}>${l}</option>`).join('')}</select></div></div>    <div class="field-row"><div class="field"><label>Môn học</label><input id="editSubject" value="${escapeHtml(game.subject||'')}"></div><div class="field"><label>Lớp</label><input id="editGrade" value="${escapeHtml(game.grade||'')}"></div></div>    <div class="field"><label>Mô tả</label><input id="editDescription" value="${escapeHtml(game.description||'')}"></div>    <div class="field"><label>Minh họa</label><select id="editIllustrationMode"><option value="auto" ${editorIllustrationMode(game)==='auto'?'selected':''}>Tự động theo lĩnh vực nội dung</option><option value="manual" ${editorIllustrationMode(game)==='manual'?'selected':''}>Chọn thủ công từng mục</option><option value="off" ${editorIllustrationMode(game)==='off'?'selected':''}>Tắt minh họa</option></select><p class="field-hint">Giáo viên luôn kiểm soát hình minh họa. Tắt minh họa chỉ ẩn hình nội dung; icon chức năng của giao diện vẫn hoạt động.</p></div>    <div class="field ${answerModeSupportsTemplate(game.template) ? '' : 'hidden'}" id="answerModeField"><label>Cách trả lời</label><select id="editAnswerMode">${editorAnswerModeOptionMarkup(game)}</select><p class="field-hint">${escapeHtml(answerModeHint(editorAnswerMode(game)))} Điểm mỗi câu vẫn lấy từ “Điểm / câu” của câu hỏi.</p></div>    <div class="field ${game.template === 'quiz' ? '' : 'hidden'}" id="gameplayModeField"><label>Cách chơi</label><select id="editGameplayMode"><option value="classic" ${editorGameplayMode(game)==='classic'?'selected':''}>Cổ điển — trả lời câu hỏi nhận điểm</option><option value="house" ${editorGameplayMode(game)==='house'?'selected':''}>Xây nhà — câu đúng dần dựng ngôi nhà 3D</option></select><p class="field-hint">Chế độ Xây nhà biến mỗi câu trả lời đúng thành vật liệu dựng nhà (tường → mái → cửa sổ → vườn). Ngôi nhà chia đều theo số câu hỏi (tối đa 8 phần): trả lời đúng tất cả sẽ hoàn thiện ngôi nhà. Chế độ Cổ điển giữ nguyên cách chơi hiện tại.</p></div>    <div class="field ${game.template === 'quiz' ? '' : 'hidden'}" id="houseStyleField"><label>Mẫu nhà 3D</label><select id="editHouseStyle"><option value="auto" ${editorHouseStyle(game)==='auto'?'selected':''}>Tự động — mỗi trò một mẫu riêng</option>${houseStyleOptions().map(option=>`<option value="${option.id}" ${editorHouseStyle(game)===option.id?'selected':''}>${escapeHtml(option.label)}</option>`).join('')}</select><p class="field-hint">Chỉ dùng ở chế độ Xây nhà. “Tự động” chọn mẫu cố định theo trò chơi để ngôi nhà không đổi giữa các lần chơi; chọn tay để hợp chủ đề bài học.</p></div>      </div></details><div class="section-head editor-questions-head"><h3>Câu hỏi / tình huống <span class="tag">${game.questions.length}</span></h3><div><button class="btn btn-secondary btn-small" id="downloadQuestionsTemplateBtn" title="Tải tệp CSV mẫu: mở bằng Excel, điền theo 4 dòng ví dụ rồi lưu lại">${uiIcon('download', '', 13)} Tải tệp mẫu</button> <button class="btn btn-secondary btn-small" id="importQuestionsBtn" title="Nhập câu hỏi từ tệp CSV, TSV hoặc XLSX có dòng tiêu đề">${uiIcon('upload', '', 13)} Nhập CSV/XLSX</button> <button class="btn btn-secondary btn-small" id="addQuestionBtn">${uiIcon('plus', '', 13)} Thêm câu hỏi</button></div></div>
@@ -464,7 +494,8 @@ root.addEventListener('click', event => {
   if (!closeButton) return;
   const panel = closeButton.closest('[data-editor-import-report]');
   if (panel) panel.remove();
-});  $('#addQuestionBtn', root).addEventListener('click', () => { const i = $$('.editor-question', $('#editorQuestions', root) || root).length; const type=$('#editTemplate',root).value==='scenario'?'scenario':'multiple-choice'; const existing=currentEditorQuestions(root); $('#editorQuestions', root).insertAdjacentHTML('beforeend', questionEditor({id:newQuestionId(),type,prompt:type==='scenario'?'Tình huống mới':'Câu hỏi mới',options:[{id:'a',text:'Phương án A'},{id:'b',text:'Phương án B'},{id:'c',text:'Phương án C'}],correctOptionId:'a',explanation:'',points:100},i,existing)); refreshScenarioBranches(root); });  $('#saveGameBtn', root).addEventListener('click', () => saveEditedGame(game, false));  $('#saveExportBtn', root).addEventListener('click', () => saveEditedGame(game, true));
+});  $('#addQuestionBtn', root).addEventListener('click', () => { const i = $$('.editor-question', $('#editorQuestions', root) || root).length; const type=$('#editTemplate',root).value==='scenario'?'scenario':'multiple-choice'; const existing=currentEditorQuestions(root); $('#editorQuestions', root).insertAdjacentHTML('beforeend', questionEditor({id:newQuestionId(),type,prompt:type==='scenario'?'Tình huống mới':'Câu hỏi mới',options:[{id:'a',text:'Phương án A'},{id:'b',text:'Phương án B'},{id:'c',text:'Phương án C'}],correctOptionId:'a',explanation:'',points:100},i,existing)); refreshScenarioBranches(root); });  $('#saveGameBtn', root).addEventListener('click', () => saveEditedGame(game, false));  const exportBtn = $('#saveExportBtn', root);
+  if (exportBtn) exportBtn.addEventListener('click', () => saveEditedGame(game, true));
   $('#editTemplate', root).addEventListener('change', () => toggleEditorSections(root));
   // The three hidden panels exist so the teacher can switch template on this page,
   // but their defaults belong to the panel, not to the game: writing them onto the
@@ -539,6 +570,40 @@ function bindEditorPageFields(root, game) {
   toggleEditorSections(root);
 }
 
+/**
+ * #397 — một đích lưu duy nhất cho cả hai chế độ.
+ *
+ * Mọi nhánh của `saveEditedGame` (ghép cặp, kho báu, đường đua, câu hỏi) đều gọi hàm này thay vì tự
+ * `saveGame`: nếu đang sửa một chặng thì nội dung quay về bản nháp bài học, nếu không thì vào Thư viện.
+ * Có một đích lưu nghĩa là một chỗ để sửa — bốn bản sao của "saveGame rồi navigate" là bốn chỗ để quên.
+ */
+async function commitEditorGame(game, exportAfter) {
+  if (editorReturnStage) {
+    if (exportAfter) {
+      return toast('Đang sửa một chặng của bài học: nút “Lưu và xuất” chỉ dùng khi lưu trò chơi riêng vào Thư viện.');
+    }
+    const result = typeof lessonStageEditorCommit === 'function'
+      ? lessonStageEditorCommit(editorReturnStage, game)
+      : { ok: false, problem: 'Không tìm thấy bài học đang sửa.' };
+    if (!result || !result.ok) return toast((result && result.problem) || 'Không đưa được nội dung về bài học.');
+    editorReturnStage = null;
+    editorPageState = null;
+    // Quay về ĐÚNG trang chi tiết bài học (`lesson-game`, không phải danh sách `lesson-games`): bản nháp
+    // vẫn còn nên trang chi tiết vẽ ngay trình soạn bài học ở chỗ giáo viên vừa đứng.
+    navigate('lesson-game');
+    toast(result.problems
+      ? `Đã cập nhật chặng, nhưng bài học còn ${result.problems} chỗ cần sửa — xem dòng báo trong trình soạn.`
+      : 'Đã cập nhật chặng. Bấm “Lưu bài học” để ghi lại thay đổi.');
+    return;
+  }
+  const saved = await desktop.call('saveGame', game);
+  if (exportAfter) await desktop.call('exportGame', saved);
+  editorPageState = null;
+  await refreshDb();
+  navigate('library');
+  toast(`Đã lưu “${saved.title}”.`);
+}
+
 async function saveEditedGame(original, exportAfter) {
   if (editorAiBusy) return toast('AI đang viết lại một mục. Hãy chờ hoặc bấm “Huỷ” trước khi lưu.');
   const root = editorPageRoot();
@@ -566,14 +631,8 @@ async function saveEditedGame(original, exportAfter) {
       description: $('#editDescription', root).value.trim(),
       matchingGame: matching
     };
-    try {
-      const saved = await desktop.call('saveGame', game);
-      if (exportAfter) await desktop.call('exportGame', saved);
-      editorPageState = null;
-      await refreshDb();
-      navigate('library');
-      toast(`Đã lưu “${saved.title}”.`);
-    } catch (e) { toast(e.message || 'Không lưu được trò chơi.'); }
+    try { return await commitEditorGame(game, exportAfter); }
+    catch (e) { return toast(e.message || 'Không lưu được trò chơi.'); }
     return;
   }
   if ($('#editTemplate', root).value === 'treasure-hunt') {
@@ -590,14 +649,8 @@ async function saveEditedGame(original, exportAfter) {
       description: $('#editDescription', root).value.trim(),
       treasureHunt: hunt
     };
-    try {
-      const saved = await desktop.call('saveGame', game);
-      if (exportAfter) await desktop.call('exportGame', saved);
-      editorPageState = null;
-      await refreshDb();
-      navigate('library');
-      toast(`Đã lưu “${saved.title}”.`);
-    } catch (e) { toast(e.message || 'Không lưu được trò chơi.'); }
+    try { return await commitEditorGame(game, exportAfter); }
+    catch (e) { return toast(e.message || 'Không lưu được trò chơi.'); }
     return;
   }
   if ($('#editTemplate', root).value === 'race') {
@@ -614,14 +667,8 @@ async function saveEditedGame(original, exportAfter) {
       description: $('#editDescription', root).value.trim(),
       race
     };
-    try {
-      const saved = await desktop.call('saveGame', game);
-      if (exportAfter) await desktop.call('exportGame', saved);
-      editorPageState = null;
-      await refreshDb();
-      navigate('library');
-      toast(`Đã lưu “${saved.title}”.`);
-    } catch (e) { toast(e.message || 'Không lưu được trò chơi.'); }
+    try { return await commitEditorGame(game, exportAfter); }
+    catch (e) { return toast(e.message || 'Không lưu được trò chơi.'); }
     return;
   }
   const questions = $$('.editor-question', $('#editorQuestions', root) || root).map((el,i) => {
@@ -685,11 +732,9 @@ async function saveEditedGame(original, exportAfter) {
     questions
   };
   try {
-    const saved = await desktop.call('saveGame', game);
-    if (exportAfter) await desktop.call('exportGame', saved);
-    root.innerHTML = '';
-    await refreshDb();
-    navigate('library');
-    toast(`Đã lưu “${saved.title}”.`);
-  } catch (e) { toast(e.message || 'Không lưu được trò chơi.'); }
+    // #397: ở chế độ sửa chặng, dọn DOM của trình soạn là việc của lần vẽ kế tiếp — `root.innerHTML=''`
+    // chỉ cần khi về Thư viện.
+    if (!editorReturnStage) root.innerHTML = '';
+    return await commitEditorGame(game, exportAfter);
+  } catch (e) { return toast(e.message || 'Không lưu được trò chơi.'); }
 }

@@ -361,14 +361,22 @@ function wireLessonGamePage() {
  * xong, rỗng, vẽ, thấy rỗng lại nạp… Trạng thái trống chỉ có nghĩa khi `loaded` đã bật.
  */
 function renderLessonGamesPage() {
-  if (!lessonGamesState.loaded && !lessonGamesState.loading) {
-    lessonGamesState.loading = true;
-    render();
+  /* #397b — danh sách rỗng vì lần đọc ĐẦU xảy ra trước khi kho sẵn sàng thì `loaded` vẫn bật, và trang
+     sẽ trống mãi dù kho có bài học (đo được: `listGameLessons` trả 1, danh sách vẽ 0, chỉ `render()` tay
+     mới hiện). Một kết quả RỖNG vì thế có hạn dùng: quá 3 giây thì đọc lại khi mở trang. Danh sách có
+     bài thì không đọc lại — không có vòng lặp. */
+  const staleEmpty = lessonGamesState.loaded && !lessonGamesState.lessons.length &&
+    (!lessonGamesState.loadedAt || Date.now() - lessonGamesState.loadedAt > 3000);
+  if ((!lessonGamesState.loaded || staleEmpty) && !lessonGamesState.loading) {
+    /* #397b — KHÔNG tự bật `loading` rồi mới gọi `lessonGamesLoad`: hàm đó trả về NGAY khi `loading`
+       đang bật, nên việc đọc không bao giờ chạy và `loadedAt` không bao giờ được cập nhật ⇒ mỗi lần vẽ
+       lại thấy "danh sách rỗng đã cũ" và đọc lại mãi: một vòng lặp làm treo giao diện (đo được: cửa sổ
+       đứng, `Runtime.evaluate` không trả lời). Để chính `lessonGamesLoad` bật cờ và đặt `loadedAt`. */
     void lessonGamesLoad(true).then(() => {
       lessonGamesState.loaded = true;
       lessonGamesState.loading = false;
-      if (state.page === 'lesson-games') render();
-      else render();
+      lessonGamesState.loadedAt = Date.now();
+      render();
     });
   }
   return renderLessonGames();
@@ -385,7 +393,9 @@ function lessonEditQuestionsHtml(stage) {
   if (pairView && pairView.supported) return lessonEditPairsHtml(stage, pairView);
   const view = stage && stage.game && typeof gameQuestionEditView === 'function' ? gameQuestionEditView(stage.game) : null;
   if (!view || !view.supported) {
-    return `<p class="lesson-edit-q-na">Chặng “${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)}”: câu hỏi của trò này nằm trong nội dung riêng của nó (ghép cặp / kho báu / đường đua) — sửa ở trình soạn của trò đó, không sửa ở đây được.</p>`;
+    // #397: kho báu và đường đua giữ câu hỏi trong dữ liệu riêng — nhưng KHÔNG bỏ trống: nút "✎ Sửa trò
+    // này" ở đầu chặng mở đúng trình soạn trò chơi, nên lời hứa trên màn hình vẫn có đường đi thật.
+    return `<p class="lesson-edit-q-na">Chặng “${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)}”: câu hỏi của trò này nằm trong dữ liệu riêng của nó. Bấm <strong>✎ Sửa trò này</strong> ở trên để sửa bằng trình soạn trò chơi (thêm câu, sửa đáp án, chọn minh họa).</p>`;
   }
   if (!view.questions.length) {
     return `<div class="lesson-edit-questions"><p class="lesson-edit-q-na">Chặng này chưa có câu hỏi nào.</p></div>`;
@@ -489,6 +499,7 @@ function renderLessonGameEditor() {
         <span class="lesson-edit-stage-move">
           <button class="btn btn-secondary btn-small" data-lesson-move="${stage.id}" data-delta="-1" title="Đưa lên"${index === 0 ? ' disabled' : ''}>↑</button>
           <button class="btn btn-secondary btn-small" data-lesson-move="${stage.id}" data-delta="1" title="Đưa xuống"${index === draft.stages.length - 1 ? ' disabled' : ''}>↓</button>
+          <button class="btn btn-secondary btn-small" data-lesson-edit-game="${stage.id}" title="Sửa nội dung trò chơi của chặng này trong trình soạn trò chơi">✎ Sửa trò này</button>
           <button class="btn btn-secondary btn-small" data-lesson-remove="${stage.id}" title="Xoá chặng">Xoá</button>
         </span>
       </div>
@@ -610,6 +621,10 @@ function wireLessonGameEditor() {
       button.dataset.questionStage, button.dataset.questionIndex, button.dataset.questionRemoveOption));
   });
   // #395: hai vế của từng cặp ghép.
+  // #397: mở trình soạn trò chơi cho đúng chặng này — một trình soạn, không phải bản sao thứ hai.
+  $('#pageContent').querySelectorAll('[data-lesson-edit-game]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditStageInEditor(button.dataset.lessonEditGame));
+  });
   $('#pageContent').querySelectorAll('[data-pair-field]').forEach((node) => {
     const handler = () => lessonGameEditPair(node.dataset.pairStage, node.dataset.pairIndex, node.dataset.pairField, node.value);
     node.addEventListener('input', handler);

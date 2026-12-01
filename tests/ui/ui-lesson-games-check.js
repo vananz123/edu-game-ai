@@ -104,23 +104,31 @@ const CREATE = String.raw`(async () => {
   await c.settle(600);
   // Trang đọc danh sách BẤT ĐỒNG BỘ: cổng phải chờ trạng thái loading xong, nếu không nó đo trạng thái
   // "Đang tải danh sách bài học…" và tưởng đó là nội dung.
+  // #397b: chờ ĐÚNG thứ mình sắp đo (nút tạo) chứ không chờ một khoảng thời gian — trang nạp danh sách
+  // bất đồng bộ nên "settle 400ms" có lúc đo trúng khung đang tải và đỏ oan.
   await c.evaluate(String.raw`(async () => {
-    for (let i = 0; i < 40; i += 1) {
-      if (!lessonGamesState.loading) break;
+    for (let i = 0; i < 60; i += 1) {
+      if (document.querySelector('#lessonGameFromTextBtn') && !lessonGamesState.loading) break;
       await new Promise((r) => setTimeout(r, 150));
     }
     return 1;
   })()`);
-  await c.settle(400);
+  await c.settle(300);
   const listPage = await c.evaluate(String.raw`(() => ({
     page: state.page,
     heading: (document.querySelector('#pageContent h3') || {}).textContent || '',
     hasCreate: !!document.querySelector('#lessonGameFromTextBtn'),
+    cards: document.querySelectorAll('[data-lesson-card]').length,
     empty: (document.querySelector('#pageContent .lib-empty') || {}).textContent || ''
   }))()`);
+  // Máy này có thể đã có bài học thật ("di-tim-le-song-viktor-emil-frankl") — cổng không được đòi trạng
+  // thái trống (đó là lỗi "cổng đỏ oan vì dữ liệu thật" đã gặp ở #388). Đo MỘT trong hai trạng thái, và
+  // nói rõ đã đo trạng thái nào.
   check('trang danh sách mở được, có lối tạo bài học và trạng thái trống khi chưa có bài nào',
-    listPage.page === 'lesson-games' && listPage.hasCreate === true && /Chưa có bài học trò chơi/u.test(listPage.empty),
-    listPage.heading + ' · trống: ' + listPage.empty.slice(0, 40));
+    listPage.page === 'lesson-games' && listPage.hasCreate === true &&
+      (listPage.cards > 0 ? true : /Chưa có bài học trò chơi/u.test(listPage.empty)),
+    listPage.heading + ' · ' + listPage.cards + ' thẻ' +
+      (listPage.cards > 0 ? ' (máy có bài học thật nên không đo trạng thái trống)' : ' · trống: ' + listPage.empty.slice(0, 40)));
 
   /* 1a. #385d — nút AI phải THẤY ĐƯỢC ngay ở trạng thái mặc định của trang.
      Lần đầu nút này nằm trong <details> đang đóng ("Hoặc dán thẳng nội dung bài học"), nên mọi phép
@@ -944,9 +952,144 @@ const CREATE = String.raw`(async () => {
         ' · vế phải cặp mới trên đĩa: "' + String(pairEdit.savedLastRight).slice(0, 24) + '"' +
         ' · hàng cặp: ' + JSON.stringify(pairEdit.draftState.geometry));
 
+  /* 6a5. #397 — chặng mở ĐÚNG trình soạn trò chơi của Thư viện (một trình soạn, không phải bản sao thứ
+     hai). Đo ba điều không thể đoán: (a) nút "✎ Sửa trò này" có thật và bấm trúng; (b) trình soạn mở ra
+     đúng loại trò của chặng, nút Lưu nói "Lưu vào chặng" và KHÔNG còn "Lưu và xuất"; (c) bấm Lưu thì nội
+     dung chỉ về BẢN NHÁP — Thư viện không có trò mới, đĩa CHƯA đổi. Sau đó "Lưu bài học" mới ghi đĩa. */
+  const stageEditor = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const lessonId = lessonGamesState.open.lesson.id;
+    document.querySelector('#lessonGameEditBtn').click();
+    await sleep(900);
+    const stage = lessonGamesState.editing.stages.find((entry) => entry.gameType === 'treasure-hunt');
+    if (!stage) return { error: 'bài kiểm thử không có chặng kho báu' };
+    const button = document.querySelector('[data-lesson-edit-game="' + stage.id + '"]');
+    if (!button) return { error: 'không có nút "Sửa trò này" ở đầu chặng' };
+    button.scrollIntoView({ block: 'center' });
+    await sleep(300);
+    const rect = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const geometry = {
+      w: Math.round(rect.width), h: Math.round(rect.height),
+      inView: rect.top >= 0 && rect.bottom <= window.innerHeight + 1,
+      lands: Boolean(hit) && (hit === button || button.contains(hit))
+    };
+    const libraryBefore = await desktop.call('getLibrary');
+    const gamesBefore = ((libraryBefore && libraryBefore.games) || []).length;
+    button.click();
+    await sleep(1200);
+    const pageOpen = state.page === 'editor';
+    const template = document.querySelector('#editTemplate') ? document.querySelector('#editTemplate').value : '';
+    const saveLabel = document.querySelector('#saveGameBtn') ? document.querySelector('#saveGameBtn').textContent.trim() : '';
+    const hasExport = Boolean(document.querySelector('#saveExportBtn'));
+    const promptBox = document.querySelector('[data-stage-prompt]');
+    if (!promptBox) return { error: 'trình soạn trò chơi không mở phần câu đố của kho báu', geometry, pageOpen, template };
+    const beforePrompt = promptBox.value;
+    promptBox.value = 'CÂU ĐỐ ĐÃ SỬA #397';
+    promptBox.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(250);
+    document.querySelector('#saveGameBtn').click();
+    await sleep(1600);
+    const draftStage = (lessonGamesState.editing.stages || []).find((entry) => entry.id === stage.id);
+    const draftPrompt = draftStage && draftStage.game && draftStage.game.treasureHunt
+      ? String(draftStage.game.treasureHunt.stages[0].question.prompt || '') : '';
+    const libraryAfter = await desktop.call('getLibrary');
+    const gamesAfter = ((libraryAfter && libraryAfter.games) || []).length;
+    const disk = (await desktop.call('getGameLesson', lessonId)) || {};
+    const diskStage = ((disk.lesson && disk.lesson.stages) || []).find((entry) => entry.gameType === 'treasure-hunt');
+    const diskPrompt = diskStage && diskStage.game && diskStage.game.treasureHunt
+      ? String(diskStage.game.treasureHunt.stages[0].question.prompt || '') : '';
+    return {
+      geometry, pageOpen, template, saveLabel, hasExport, beforePrompt,
+      backOnLesson: state.page === 'lesson-game',
+      editorStillOpen: Boolean(lessonGamesState.editing),
+      draftPrompt, gamesBefore, gamesAfter, diskPrompt,
+      stageKeptId: draftStage ? String(draftStage.game.id) : ''
+    };
+  })()`);
+  check('#397 chặng mở ĐÚNG trình soạn trò chơi, Lưu chỉ về BẢN NHÁP (Thư viện và đĩa chưa đổi)',
+    !stageEditor.error && stageEditor.geometry.lands && stageEditor.geometry.inView &&
+      stageEditor.geometry.w >= 80 && stageEditor.geometry.h >= 24 &&
+      stageEditor.pageOpen === true && stageEditor.template === 'treasure-hunt' &&
+      stageEditor.saveLabel === 'Lưu vào chặng' && stageEditor.hasExport === false &&
+      stageEditor.backOnLesson === true && stageEditor.editorStillOpen === true &&
+      stageEditor.draftPrompt === 'CÂU ĐỐ ĐÃ SỬA #397' &&
+      stageEditor.diskPrompt === stageEditor.beforePrompt &&
+      stageEditor.gamesAfter === stageEditor.gamesBefore,
+    stageEditor.error ? stageEditor.error :
+      'nút: ' + stageEditor.geometry.w + '×' + stageEditor.geometry.h + ' · trình soạn: ' + stageEditor.template +
+        ' · nút lưu: "' + stageEditor.saveLabel + '" · có "Lưu và xuất": ' + stageEditor.hasExport +
+        ' · nháp: "' + String(stageEditor.draftPrompt).slice(0, 22) + '"' +
+        ' · đĩa: "' + String(stageEditor.diskPrompt).slice(0, 22) + '" (mong đợi chưa đổi)' +
+        ' · Thư viện: ' + stageEditor.gamesBefore + ' → ' + stageEditor.gamesAfter);
+
+  const stageEditorDisk = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const lessonId = lessonGamesState.open.lesson.id;
+    const saveBtn = document.querySelector('#lessonEditSaveBtn');
+    if (!saveBtn) return { error: 'không thấy nút "Lưu bài học"' };
+    saveBtn.click();
+    await sleep(1800);
+    const disk = (await desktop.call('getGameLesson', lessonId)) || {};
+    const stage = ((disk.lesson && disk.lesson.stages) || []).find((entry) => entry.gameType === 'treasure-hunt');
+    const prompt = stage && stage.game && stage.game.treasureHunt
+      ? String(stage.game.treasureHunt.stages[0].question.prompt || '') : '';
+    return { prompt, gameId: stage ? String(stage.game.id) : '' };
+  })()`);
+  check('#397 nội dung sửa qua trình soạn trò chơi XUỐNG ĐĨA sau "Lưu bài học" và chặng giữ mã trò của nó',
+    !stageEditorDisk.error && stageEditorDisk.prompt === 'CÂU ĐỐ ĐÃ SỬA #397' &&
+      /^lesson-stage-\d+$/u.test(stageEditorDisk.gameId),
+    stageEditorDisk.error ? stageEditorDisk.error :
+      'đĩa: "' + String(stageEditorDisk.prompt).slice(0, 26) + '" · mã trò của chặng: ' + stageEditorDisk.gameId);
+
+  /* 6a6. #397 — "Hủy" trong trình soạn trò chơi mở từ một chặng phải quay về ĐÚNG trình soạn bài học
+     và KHÔNG đụng bản nháp. Không sửa gì trước khi bấm, nên không có câu hỏi "rời trình chỉnh sửa?" của
+     một trang bẩn — phép đo này đo đường về, không đo hộp thoại. */
+  const stageEditorCancel = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Phép đo trước đã bấm "Lưu bài học" nên trình soạn đã đóng — phải mở lại trước khi đo đường về.
+    if (!lessonGamesState.editing) {
+      document.querySelector('#lessonGameEditBtn').click();
+      await sleep(900);
+    }
+    if (!lessonGamesState.editing) return { error: 'không mở lại được trình soạn bài học' };
+    const draftBefore = JSON.stringify(lessonGamesState.editing);
+    const stage = lessonGamesState.editing.stages.find((entry) => entry.gameType === 'treasure-hunt');
+    const button = document.querySelector('[data-lesson-edit-game="' + stage.id + '"]');
+    if (!button) return { error: 'mất nút "Sửa trò này" sau lần lưu trước' };
+    button.click();
+    await sleep(1100);
+    const opened = state.page === 'editor';
+    document.querySelector('#editorCancelBtn').click();
+    await sleep(900);
+    return {
+      opened,
+      backOnLesson: state.page === 'lesson-game',
+      editorOpen: Boolean(lessonGamesState.editing),
+      draftUnchanged: JSON.stringify(lessonGamesState.editing) === draftBefore
+    };
+  })()`);
+  check('#397 "Hủy" trong trình soạn trò chơi ⇒ về trình soạn bài học, bản nháp KHÔNG đổi',
+    !stageEditorCancel.error && stageEditorCancel.opened === true &&
+      stageEditorCancel.backOnLesson === true && stageEditorCancel.editorOpen === true &&
+      stageEditorCancel.draftUnchanged === true,
+    stageEditorCancel.error ? stageEditorCancel.error :
+      'mở trình soạn: ' + stageEditorCancel.opened + ' · về bài học: ' + stageEditorCancel.backOnLesson +
+        ' · bản nháp nguyên trạng: ' + stageEditorCancel.draftUnchanged);
+
   /* 6b. #385b — TRÌNH SOẠN BÀI HỌC (yêu cầu §9): sửa, đổi loại trò, thêm/xoá/sắp chặng, lưu, và
      KHÔNG lưu được một chặng sai. Mọi thao tác trên bản nháp nên "Huỷ" phải trả lại nguyên trạng. */
-  await c.evaluate(`document.querySelector('#lessonGameEditBtn').click(); 1`);
+  // Phép đo #397 ngay trên vừa để trình soạn MỞ (đường về của "Hủy"), nên chỉ bấm mở khi nó đang đóng —
+  // một phép đo không được giả định trạng thái mà phép đo trước để lại.
+  await c.evaluate(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    if (!document.querySelector('.lesson-edit-page')) {
+      const button = document.querySelector('#lessonGameEditBtn');
+      if (button) button.click();
+      await sleep(800);
+    }
+    return 1;
+  })()`);
   await c.settle(700);
   const editor = await c.evaluate(String.raw`(() => ({
     open: !!document.querySelector('.lesson-edit-page'),
