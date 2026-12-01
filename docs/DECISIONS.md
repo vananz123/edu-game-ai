@@ -6557,3 +6557,11 @@ sửa mỗi khi luật nội dung đổi — và kho báu/đường đua không 
    cập nhật, và trang rơi vào vòng lặp đọc lại làm **treo giao diện** (đã tự gây ra và đã đo được).
 7. **Cổng không được đỏ vì dữ liệu thật.** Phép đo "trang có trạng thái trống" chỉ chạy khi máy thật sự
    không có bài học; có bài thì đo thẻ, và nói rõ đã đo trạng thái nào.
+
+### #397c — "Xuống đĩa" chưa bằng "học sinh thấy": phép đo phải chạy tới màn hình chơi
+
+Một chặng có thể lưu đúng mà vẫn chạy bằng bản cũ (chặng đang chạy giữ `running.game` đã chụp trước đó,
+hoặc dữ liệu còn trong `state`). Vì vậy mọi thay đổi nội dung đi qua trình soạn phải có **một** phép đo
+đi hết đường: **sửa → Lưu → CHẠY chặng → trả lời**, và kết quả phải đọc từ **trạng thái của trò**
+(`treasurePlay.earned` tăng, `results[…].correct === true`) chứ không từ chữ trên màn hình — chữ "Đúng"
+có thể đến từ chỗ khác và làm phép đo xanh oan.

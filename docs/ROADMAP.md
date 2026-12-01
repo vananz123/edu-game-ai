@@ -9,6 +9,15 @@
 
 
 
+
+## Đo nội dung sửa được tới màn hình chơi (#397c, 2026-12-01)
+
+- Phép đo mới đi hết đường: đổi ba đáp án + đổi đáp án đúng của chặng kho báu trong trình soạn ⇒ Lưu bài
+  học ⇒ chạy chặng ⇒ câu đố mới hiện trên màn hình, bấm đáp án mới được tính đúng (điểm 0 → 120).
+- Cổng `ui-lesson-games-check` **44 → 45/45**.
+- Còn treo: đổi loại trò của chặng trong trình soạn rồi chạy; đường đua sửa trong trình soạn; cân nhắc
+  gộp hai bộ ô nhập nội tuyến (#394/#395) thành lối tắt trên cùng một nguồn dữ liệu.
+
 ## Một trình soạn trò chơi cho cả bài học (#397, 2026-12-01)
 
 - Mỗi chặng có "✎ Sửa trò này" mở ĐÚNG trình soạn trò chơi trên bản sao của chặng; nút lưu đổi thành

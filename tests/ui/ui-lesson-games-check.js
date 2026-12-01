@@ -1042,6 +1042,99 @@ const CREATE = String.raw`(async () => {
     stageEditorDisk.error ? stageEditorDisk.error :
       'đĩa: "' + String(stageEditorDisk.prompt).slice(0, 26) + '" · mã trò của chặng: ' + stageEditorDisk.gameId);
 
+  /* 6a5b. #397c — nội dung sửa qua trình soạn trò chơi phải ĐI TỚI HỌC SINH: đổi đáp án đúng của chặng
+     kho báu trong trình soạn ⇒ Lưu bài học ⇒ CHẠY chặng đó ⇒ câu đố trên màn hình là câu mới và bấm đúng
+     đáp án mới được tính đúng. Một phép đo dừng ở "đã xuống đĩa" vẫn có thể để học sinh thấy câu cũ. */
+  const playEditedStage = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const lessonId = lessonGamesState.open.lesson.id;
+    if (!lessonGamesState.editing) {
+      const open = document.querySelector('#lessonGameEditBtn');
+      if (open) open.click();
+      await sleep(900);
+    }
+    const stage = (lessonGamesState.editing.stages || []).find((entry) => entry.gameType === 'treasure-hunt');
+    if (!stage) return { error: 'không có chặng kho báu' };
+    document.querySelector('[data-lesson-edit-game="' + stage.id + '"]').click();
+    await sleep(1200);
+    const rows = [...document.querySelectorAll('[data-stage-options] .treasure-option-row')];
+    if (rows.length < 2) return { error: 'trình soạn kho báu không có 2 đáp án để sửa' };
+    const markers = ['ĐÁP ÁN A #397', 'ĐÁP ÁN B #397', 'ĐÁP ÁN C #397'];
+    rows.forEach((row, index) => {
+      const text = row.querySelector('[data-opt-text]');
+      if (!text) return;
+      text.value = markers[index] || ('ĐÁP ÁN ' + (index + 1) + ' #397');
+      text.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const radios = [...document.querySelectorAll('[data-stage-options] [data-opt-correct]')];
+    const target = radios[1] || radios[0];
+    target.checked = true;
+    target.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(300);
+    const chosenId = target.closest('.treasure-option-row').dataset.optId;
+    document.querySelector('#saveGameBtn').click();
+    await sleep(1500);
+    const saveLesson = document.querySelector('#lessonEditSaveBtn');
+    if (!saveLesson) return { error: 'không về được trình soạn bài học để lưu' };
+    saveLesson.click();
+    await sleep(1800);
+    const disk = (await desktop.call('getGameLesson', lessonId)) || {};
+    const diskStage = ((disk.lesson && disk.lesson.stages) || []).find((entry) => entry.gameType === 'treasure-hunt');
+    const savedQuestion = diskStage && diskStage.game && diskStage.game.treasureHunt
+      ? diskStage.game.treasureHunt.stages[0].question : null;
+    const diskOptions = savedQuestion ? savedQuestion.options.map((option) => String(option.text || '')) : [];
+    // Chạy chính chặng ấy.
+    const playButton = document.querySelector('[data-lesson-stage="' + stage.id + '"]');
+    if (!playButton) return { error: 'không có nút chạy chặng', diskOptions, chosenId };
+    playButton.click();
+    await sleep(2000);
+    const modal = document.querySelector('#modalRoot .modal[data-player-theme]');
+    if (!modal) return { error: 'sân chơi không mở', diskOptions, chosenId };
+    const onScreen = String(modal.textContent || '');
+    const correctButton = savedQuestion ? modal.querySelector('[data-answer="' + savedQuestion.correctOptionId + '"]') : null;
+    const correctText = correctButton ? String(correctButton.textContent || '').trim() : '';
+    const earnedBefore = state.treasurePlay ? Number(state.treasurePlay.earned || 0) : -1;
+    if (correctButton) correctButton.click();
+    await sleep(1200);
+    // "Tính đúng" đo bằng TRẠNG THÁI của trò, không bằng chữ trên màn hình: số điểm đã kiếm phải tăng và
+    // bản ghi kết quả phải nói câu này đúng — chữ "Đúng" có thể đến từ một chỗ khác trên màn hình.
+    const play = state.treasurePlay || null;
+    const earnedAfter = play ? Number(play.earned || 0) : -1;
+    const lastResult = play && Array.isArray(play.results) && play.results.length
+      ? play.results[play.results.length - 1] : null;
+    const answeredCorrect = Boolean(play) && play.answered === true && earnedAfter > earnedBefore &&
+      Boolean(lastResult) && lastResult.correct === true;
+    const closeButton = document.querySelector('[data-play-close]');
+    if (closeButton) closeButton.click();
+    await sleep(600);
+    return {
+      diskOptions,
+      chosenId,
+      savedCorrect: savedQuestion ? String(savedQuestion.correctOptionId || '') : '',
+      playOpen: Boolean(modal),
+      promptOnScreen: onScreen.indexOf('CÂU ĐỐ ĐÃ SỬA #397') >= 0,
+      correctText,
+      earnedBefore,
+      earnedAfter,
+      answeredCorrect,
+      stageGameType: diskStage ? String(diskStage.gameType || '') : ''
+    };
+  })()`);
+  check('#397c sửa đáp án đúng trong trình soạn ⇒ chạy chặng: câu đố mới hiện trên màn hình và đáp án mới được tính đúng',
+    !playEditedStage.error && playEditedStage.diskOptions.length >= 2 &&
+      playEditedStage.diskOptions[0] === 'ĐÁP ÁN A #397' && playEditedStage.diskOptions[1] === 'ĐÁP ÁN B #397' &&
+      playEditedStage.savedCorrect === playEditedStage.chosenId &&
+      playEditedStage.promptOnScreen === true &&
+      String(playEditedStage.correctText).indexOf('ĐÁP ÁN B #397') >= 0 &&
+      playEditedStage.answeredCorrect === true,
+    playEditedStage.error ? playEditedStage.error :
+      'đĩa: ' + JSON.stringify(playEditedStage.diskOptions) + ' · đáp án đúng trên đĩa: ' + playEditedStage.savedCorrect +
+        ' (đã chọn ' + playEditedStage.chosenId + ')' +
+        ' · câu đố mới hiện trên màn hình: ' + playEditedStage.promptOnScreen +
+        ' · nút đáp án đúng: "' + playEditedStage.correctText + '"' +
+        ' · điểm: ' + playEditedStage.earnedBefore + ' → ' + playEditedStage.earnedAfter +
+        ' · tính đúng: ' + playEditedStage.answeredCorrect);
+
   /* 6a6. #397 — "Hủy" trong trình soạn trò chơi mở từ một chặng phải quay về ĐÚNG trình soạn bài học
      và KHÔNG đụng bản nháp. Không sửa gì trước khi bấm, nên không có câu hỏi "rời trình chỉnh sửa?" của
      một trang bẩn — phép đo này đo đường về, không đo hộp thoại. */
