@@ -710,3 +710,47 @@ async function lessonGameComposeFromLibrary(gameIds) {
   toast('Đã ghép bài học ' + saved.stages.length + ' chặng từ trò chơi có sẵn — kiểm tra rồi bấm Lưu nếu muốn sửa.');
   return saved;
 }
+
+// --- #393: thêm MỘT chặng từ trò chơi có sẵn, ngay trong trình soạn ----------------------------
+//
+// Cùng bộ dựng với #392 (`lessonComposeStage`) nên chặng thêm vào cũng là một BẢN SAO: sửa/xoá trò
+// trong Thư viện sau đó không đổi bài học. Chỉ đụng vào BẢN NHÁP — "Huỷ" vẫn trả lại nguyên trạng, và
+// chỉ "Lưu bài học" mới ghi đĩa (qua đúng `validateGameLesson`).
+async function lessonGameEditAddStageFromLibrary(gameId) {
+  const draft = lessonGamesState.editing;
+  if (!draft) return false;
+  const id = String(gameId || '');
+  if (!id) return false;
+  let game = null;
+  try {
+    const library = await desktop.call('getLibrary');
+    const games = library && Array.isArray(library.games) ? library.games : [];
+    game = games.find((entry) => String(entry.id) === id) || null;
+  } catch (error) {
+    toast('Không đọc được Thư viện: ' + (error && error.message ? error.message : error));
+    return false;
+  }
+  if (!game) {
+    toast('Không tìm thấy trò chơi này trong Thư viện.');
+    return false;
+  }
+  if ((draft.stages || []).length >= 12) {
+    toast('Một bài học chỉ có tối đa 12 chặng.');
+    return false;
+  }
+  const stageNumber = (draft.stages || []).length + 1;
+  const stage = lessonComposeStage(game, stageNumber - 1, new Date().toISOString());
+  if (!stage) {
+    toast('Trò chơi này chưa có loại trò dùng được trong bài học.');
+    return false;
+  }
+  // Mã chặng/mã trò phải theo VỊ TRÍ MỚI trong bài, không theo vị trí trong Thư viện.
+  stage.id = lessonStageId(stageNumber);
+  stage.game.id = 'lesson-stage-' + stageNumber;
+  draft.stages.push(stage);
+  draft.totalMinutes = draft.stages.reduce((sum, entry) => sum + (Number(entry.durationMinutes) || 0), 0);
+  lessonGamesState.editProblems = [];
+  render();
+  toast('Đã thêm chặng "' + stage.title + '" từ Thư viện — bấm “Lưu bài học” để giữ.');
+  return true;
+}

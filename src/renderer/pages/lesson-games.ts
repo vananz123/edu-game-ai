@@ -355,6 +355,26 @@ function renderLessonGamesPage() {
 }
 
 /**
+ * #393 — thêm MỘT chặng từ trò chơi có sẵn NGAY TRONG trình soạn: bổ sung một trò vào bài đã có mà
+ * không phải ghép lại từ đầu. Một `<select>` + một nút, không mở hộp thoại thứ hai: giáo viên đang ở
+ * giữa form sửa, một lớp phủ nữa chỉ làm họ mất chỗ đang đứng.
+ */
+function lessonEditLibraryHtml() {
+  const candidates = lessonComposeCandidates();
+  if (!candidates.length) {
+    return `<p class="field-hint">Thư viện chưa có trò chơi nào dùng được để thêm vào bài học.</p>`;
+  }
+  const options = candidates
+    .map((game) => `<option value="${escapeHtml(game.id)}">${escapeHtml(game.title)} — ${escapeHtml(LESSON_STAGE_GAME_LABELS[game.gameType] || game.gameType)} · ${game.questions} mục</option>`)
+    .join('');
+  return `<div class="lesson-edit-lib">
+      <label class="field lesson-edit-lib-select"><span>Thêm một chặng từ Thư viện</span>
+        <select id="lessonEditLibrarySelect">${options}</select></label>
+      <button class="btn btn-secondary btn-small" id="lessonEditAddFromLibraryBtn">＋ Thêm chặng này</button>
+    </div>`;
+}
+
+/**
  * #385b — trình soạn bài học (yêu cầu §9): sửa tên/mô tả/mục tiêu, sửa từng chặng, đổi loại trò,
  * thêm/xoá/đổi thứ tự chặng, rồi LƯU. Mọi thao tác sửa trên BẢN NHÁP (`lessonGamesState.editing`),
  * nên "Huỷ" trả lại đúng bài học đang có và mục lục không bị ảnh hưởng.
@@ -406,6 +426,7 @@ function renderLessonGameEditor() {
       <label class="field lesson-edit-wide"><span>Mục tiêu chung (mỗi dòng một mục tiêu)</span><textarea id="lessonEditObjectives" rows="3">${escapeHtml(objectivesText)}</textarea></label>
     </div>
     <ol class="lesson-edit-stages">${stageForms}</ol>
+    ${lessonEditLibraryHtml()}
     <div class="lesson-edit-actions">
       <button class="btn btn-secondary btn-small" id="lessonEditAddStageBtn">＋ Thêm chặng</button>
       <button class="btn btn-primary btn-small" id="lessonEditSaveBtn">Lưu bài học</button>
@@ -463,6 +484,15 @@ function wireLessonGameEditor() {
   });
   const addBtn = $('#lessonEditAddStageBtn');
   if (addBtn) addBtn.addEventListener('click', () => lessonGameEditAddStage());
+  const addFromLibrary = $('#lessonEditAddFromLibraryBtn');
+  const librarySelect = $('#lessonEditLibrarySelect');
+  if (addFromLibrary && librarySelect) {
+    addFromLibrary.addEventListener('click', () => {
+      const picked = librarySelect.value;
+      if (!picked) return;
+      void lessonGameEditAddStageFromLibrary(picked);
+    });
+  }
   const saveBtn = $('#lessonEditSaveBtn');
   if (saveBtn) saveBtn.addEventListener('click', () => { void lessonGameSaveEdit(); });
   const cancelBtn = $('#lessonEditCancelBtn');

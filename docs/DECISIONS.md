@@ -6468,3 +6468,23 @@ giữ `gameId` trỏ vào bản ghi trong Thư viện — và đó là cách sai
    biệt được chặng soạn mới với chặng lấy từ trò có sẵn.
 7. **Phép đo phải chứng minh Thư viện không bị đụng:** cổng đếm số trò trước/sau khi ghép và xoá bài
    ghép (24/24 trên máy này) — "ghép" không được phép là "di chuyển".
+
+### #393 — Thêm một chặng từ Thư viện là thao tác trên BẢN NHÁP, không mở hộp thoại thứ hai
+
+**Bối cảnh:** #392 ghép cả bài từ Thư viện. Yêu cầu tiếp: bổ sung MỘT trò vào bài đã có, ngay trong trình
+soạn.
+
+**Quyết định:**
+1. **Thao tác này cũng chỉ đụng bản nháp.** Chặng thêm vào nằm trong `editing`; "Huỷ" trả lại nguyên
+   trạng, và chỉ "Lưu bài học" mới ghi đĩa qua `validateGameLesson`. Cổng đo cả hai chiều: +1 chặng khi
+   thêm, và **đĩa không đổi** sau khi Huỷ.
+2. **Không mở hộp thoại thứ hai trong lúc đang sửa form.** Giáo viên đang đứng giữa form; một lớp phủ
+   nữa làm họ mất chỗ đang điền và không biết quay lại đâu. Một `<select>` + một nút, đủ cho một lựa
+   chọn đơn.
+3. **Mã chặng/mã trò theo VỊ TRÍ MỚI TRONG BÀI**, không theo vị trí trong Thư viện — chặng thêm vào cuối
+   bài là `lesson-stage-N` với N = số chặng mới, và `lesson-stage-N` là thứ `playGame()` nhận.
+4. **Cùng một bộ dựng cho cả hai lối vào** (`lessonComposeStage`): ghép cả bài và thêm một chặng phải
+   cho ra cùng hình dạng chặng (bản sao, thời lượng ước lượng, `reason` nói nguồn gốc). Hai bộ dựng là
+   hai hành vi khác nhau của cùng một tính năng.
+5. **Chạm trần 12 chặng thì báo, không lặng lẽ cắt.** Một chặng biến mất im lặng là kiểu hỏng tệ nhất
+   trong một trình soạn.

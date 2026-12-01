@@ -735,6 +735,62 @@ const CREATE = String.raw`(async () => {
     Boolean(cardInfo) && /1\/\d+ đã xong/u.test(cardStats),
     cardInfo ? cardInfo.title + ' · ' + cardStats + ' · trong kho: ' + diskSummary : 'không thấy thẻ');
 
+  /* 6a2. #393 — thêm MỘT chặng từ trò chơi có sẵn NGAY TRONG trình soạn, trên BẢN NHÁP, rồi Huỷ.
+     Đo: số chặng tăng 1, chặng mới mang loại trò của trò đã chọn và mã trò lesson-stage-N; sau khi Huỷ
+     số chặng trở lại và ĐĨA không đổi. */
+  const addFromLibrary = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.querySelector('#lessonGameEditBtn').click();
+    await sleep(700);
+    const select = document.querySelector('#lessonEditLibrarySelect');
+    if (!select) return { error: 'trình soạn không có ô chọn trò từ Thư viện' };
+    const before = {
+      stages: lessonGamesState.editing.stages.length,
+      disk: ((await desktop.call('listGameLessons')) || []).map((x) => x.stageCount).join(',')
+    };
+    const library = await desktop.call('getLibrary');
+    const games = (library && library.games) || [];
+    const picked = games.find((g) => String(g.id) === select.value) || games[0];
+    const pickedTemplate = picked ? String(picked.template) : '';
+    select.value = picked.id;
+    document.querySelector('#lessonEditAddFromLibraryBtn').click();
+    await sleep(900);
+    const stages = lessonGamesState.editing.stages;
+    const added = stages[stages.length - 1];
+    const middle = {
+      stages: stages.length,
+      gameType: added ? added.gameType : null,
+      gameId: added && added.game ? added.game.id : null,
+      reason: added ? String(added.reason || '') : '',
+      title: added ? String(added.title || '') : '',
+      pickedTemplate,
+      layoutOverflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+    document.querySelector('#lessonEditCancelBtn').click();
+    await sleep(700);
+    const after = {
+      stages: lessonGamesState.open.lesson.stages.length,
+      disk: ((await desktop.call('listGameLessons')) || []).map((x) => x.stageCount).join(',')
+    };
+    return { before, middle, after };
+  })()`);
+  const expectType = addFromLibrary.middle ? String(addFromLibrary.middle.pickedTemplate) === 'treasure' ? 'treasure-hunt' : addFromLibrary.middle.pickedTemplate : '';
+  check('thêm chặng từ Thư viện ngay trong trình soạn ⇒ +1 chặng, đúng loại trò, mã trò lesson-stage-N',
+    !addFromLibrary.error && addFromLibrary.middle.stages === addFromLibrary.before.stages + 1 &&
+      addFromLibrary.middle.gameType === expectType &&
+      /^lesson-stage-\d+$/u.test(String(addFromLibrary.middle.gameId)) &&
+      /Lấy từ Thư viện/u.test(addFromLibrary.middle.reason),
+    addFromLibrary.error ? addFromLibrary.error :
+      'chặng: ' + addFromLibrary.before.stages + ' → ' + addFromLibrary.middle.stages +
+        ' · loại trò=' + addFromLibrary.middle.gameType + ' (mong đợi ' + expectType + ')' +
+        ' · mã trò=' + addFromLibrary.middle.gameId);
+  check('"Huỷ" sau khi thêm từ Thư viện ⇒ bản nháp mất chặng đó và ĐĨA không đổi',
+    !addFromLibrary.error && addFromLibrary.after.stages === addFromLibrary.before.stages &&
+      addFromLibrary.after.disk === addFromLibrary.before.disk,
+    addFromLibrary.error ? addFromLibrary.error :
+      'sau Huỷ: ' + addFromLibrary.after.stages + ' chặng · đĩa trước/sau: ' +
+        addFromLibrary.before.disk + ' / ' + addFromLibrary.after.disk);
+
   /* 6b. #385b — TRÌNH SOẠN BÀI HỌC (yêu cầu §9): sửa, đổi loại trò, thêm/xoá/sắp chặng, lưu, và
      KHÔNG lưu được một chặng sai. Mọi thao tác trên bản nháp nên "Huỷ" phải trả lại nguyên trạng. */
   await c.evaluate(`document.querySelector('#lessonGameEditBtn').click(); 1`);

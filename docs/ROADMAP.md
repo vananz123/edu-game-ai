@@ -5,6 +5,15 @@
 
 
 
+
+## Thêm một chặng từ Thư viện trong trình soạn (#393, 2026-12-01)
+
+- Hàng "Thêm một chặng từ Thư viện" trong trình soạn: select + "＋ Thêm chặng này" → chặng là bản sao
+  của trò, mã `lesson-stage-N` theo vị trí mới, `reason` = "Lấy từ Thư viện: …". Chỉ đụng bản nháp.
+- Cổng `ui-lesson-games-check` **37 → 39/39** (thêm +1 chặng đúng loại trò; Huỷ ⇒ đĩa không đổi).
+- Còn treo: đo "thêm từ Thư viện → Lưu → mở lại" thành phép đo của cổng; chạm trần 12 chặng qua giao
+  diện; trình soạn câu hỏi theo từng câu.
+
 ## Ghép trò chơi có sẵn thành bài học (#392, 2026-12-01)
 
 - Nút "🖇 Ghép từ trò có sẵn" → bảng chọn trò trong Thư viện (thứ tự bấm = thứ tự chặng) → mỗi trò

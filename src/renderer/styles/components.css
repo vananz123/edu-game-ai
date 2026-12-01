@@ -1693,6 +1693,10 @@ html[data-theme="dark"] .lesson-stage-status.is-interrupted { color: #f3c168; }
 .lesson-compose-order{display:grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:color-mix(in srgb, var(--purple) 18%, transparent);font-size:11.5px;font-weight:700;color:var(--text)}
 .lesson-compose-title{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lesson-compose-meta{font-size:11.5px;color:var(--muted);white-space:nowrap}
+/* #393 — hàng "Thêm một chặng từ Thư viện" trong trình soạn: select co giãn, nút không xuống dòng. */
+.lesson-edit-lib{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:8px 0 2px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
+.lesson-edit-lib-select{flex:1 1 320px;min-width:220px;margin:0}
+.lesson-edit-lib .btn{flex:0 0 auto}
 .lesson-compose-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .lesson-game-edit-btn { margin-top: 6px; }
 .lesson-edit-page .lesson-edit-grid {

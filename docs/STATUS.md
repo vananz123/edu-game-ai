@@ -6,6 +6,35 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #393 Thêm MỘT chặng từ Thư viện ngay trong trình soạn bài học
+
+- **Yêu cầu (bước tiếp của #392):** bổ sung một trò có sẵn vào một bài học ĐÃ CÓ, không phải ghép lại
+  từ đầu.
+- **Giao diện:** trong trình soạn, ngay dưới danh sách chặng có hàng **"Thêm một chặng từ Thư viện"**:
+  một `<select>` (24 trò trên máy này, mỗi dòng ghi "tên — loại trò · số mục") + nút **"＋ Thêm chặng
+  này"**. Đo: hàng cao 77px, select 915px + nút 129px **cùng một dòng**, không tràn ngang ở 1366. Ảnh:
+  `tests/ui/shots/lesson-editor-add-from-library-393.png`.
+- **Chỉ đụng BẢN NHÁP:** chặng thêm vào nằm trong `lessonGamesState.editing` (`lessonGameEditAddStageFromLibrary`),
+  nên "Huỷ" trả lại nguyên trạng và chỉ "Lưu bài học" mới ghi đĩa — qua đúng `validateGameLesson` như mọi
+  đường khác.
+- **Cùng bộ dựng với #392:** chặng mới là một BẢN SAO (`lessonComposeStage`), mang loại trò của chính
+  trò đó, `reason` = "Lấy từ Thư viện: …", và mã trò **theo VỊ TRÍ MỚI trong bài** (`lesson-stage-N`),
+  không theo vị trí trong Thư viện. Chạm trần 12 chặng thì báo và không thêm.
+- **Không mở hộp thoại thứ hai:** giáo viên đang đứng giữa form sửa; một lớp phủ nữa chỉ làm họ mất chỗ
+  đang điền. Một select + một nút, cập nhật tại chỗ (`render()` sau khi thêm là chấp nhận được vì form
+  đã đổi thật).
+- **Cổng `ui-lesson-games-check` 37 → 39/39:** (a) thêm từ Thư viện ⇒ **+1 chặng**, đúng loại trò của
+  trò đã chọn, mã trò `lesson-stage-N`, `reason` nói "Lấy từ Thư viện"; (b) bấm **Huỷ** ⇒ số chặng trở
+  lại và **đĩa không đổi** (5,5 → 5,5 trước/sau).
+- **Kiểm lại:** `tsc` sạch · unit **126/126** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1305 hàm / 10 538 chỗ gọi) · `cargo tauri build` OK ·
+  `ui-lesson-games-check` **39/39**.
+- **Chưa kiểm:** thêm 12 chặng từ Thư viện để chạm trần qua giao diện (câu báo đã viết, chưa bấm tới);
+  một chặng vừa thêm rồi LƯU thì mở lại có đúng thứ tự và đếm đúng trong thẻ danh sách (đã có luồng lưu
+  chung của #385b, nhưng chưa đo riêng cho ca "thêm từ Thư viện rồi lưu").
+- **Việc nên làm tiếp:** đo "thêm từ Thư viện → Lưu → mở lại" thành một phép đo của cổng; sau đó là
+  trình soạn câu hỏi theo TỪNG CÂU của một chặng (chỗ hở lớn nhất còn lại của bài học do AI soạn).
+
 ### 2026-12-01 — #392 Ghép nhiều trò chơi CÓ SẴN trong Thư viện thành một bài học theo chặng
 
 - **Yêu cầu:** "thêm tính năng cho phép ghép nhiều trò chơi có sẵn thành 1 bài học cũng theo chặng".
@@ -85,49 +114,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   lưu xuống đĩa nên lần mở sau luôn TẮT — đúng ý, nhưng chưa đo).
 - **Việc nên làm tiếp:** đưa `ui-lesson-autorun-full` vào bộ cổng chạy trước khi phát hành; sau đó là
   trình soạn câu hỏi theo TỪNG CÂU của một chặng (hiện chỉ sửa được ở mức chặng).
-
-### 2026-12-01 — #388 "Chạy cả bài": bật một nút thì đi một mạch từ chặng 1 đến chặng cuối
-
-- **Yêu cầu:** thêm cơ chế giao diện ở đầu bài học cho phép tự chạy từ chặng 1 đến chặng cuối (việc
-  #385 cố ý KHÔNG có), và rà lại giao diện trang Bài học trò chơi.
-- **Quyết định:** đây là chế độ **do giáo viên bật**, mặc định TẮT — "không tự chuyển chặng" của #385
-  vẫn là hành vi mặc định, còn đi một mạch là một lựa chọn có tên trên màn hình, không phải một bất ngờ.
-- **Thanh "Chạy cả bài"** ngay dưới phần mô tả: nút "▶ Chạy cả bài", một câu nói ĐÚNG việc nút làm, và
-  nút "■ Dừng" chỉ hiện khi đang chạy. Câu đổi theo trạng thái: tắt → "Chạy một mạch từ chặng 1 (kể cả N
-  chặng đã xong) đến chặng 5, tự sang chặng kế khi hết mỗi chặng."; bật → "Đang chạy liên tục · chặng
-  2/5. Hết mỗi chặng tự sang chặng kế; bấm “Dừng” để quay lại tự chọn."
-- **Hành vi:** bật ⇒ mở NGAY chặng 1 (không bắt bấm từng chặng). Hết một chặng ⇒ chờ **2,2 giây** (để
-  đọc bảng điểm) rồi mở chặng kế, kèm toast "Chặng 2/5". Hết chặng cuối ⇒ tự tắt chế độ, về mục lục,
-  toast "Đã chạy hết 5 chặng. Điểm từng chặng ở mục lục." **Đóng sân chơi giữa chừng ⇒ chế độ tự tắt**:
-  một chế độ tự chạy còn bật sẽ tự mở trò tiếp theo giữa một tiết khác.
-- **Không có bất ngờ trễ:** mỗi lần bật/tắt tăng `autoRunToken`; lượt chuyển chặng đang chờ chết nếu
-  token đổi, nếu giáo viên đã bấm chặng khác, hoặc nếu trang không còn là trang bài học. Không có
-  `setTimeout` mồ côi nào bấm hộ giáo viên.
-- **Không đổi chiều cao:** thanh này cao **48px ở cả hai trạng thái** (nút "Dừng" hiện bằng `hidden`,
-  có luật riêng cho `hidden` vì `.btn` đặt `display:inline-flex`) — đo ở 1366×768 và 1024×700, không
-  tràn ngang ở cả hai.
-- **Rà giao diện trang (ảnh chụp + mô hình nhìn ảnh):** thanh và danh sách chặng thẳng hàng, không cắt
-  chữ; **một lỗi thật được sửa**: câu khi bật đọc "chặng 1." thiếu tổng số, vì vị trí lấy từ
-  `running` (rỗng khi đang ở mục lục) — nay luôn "chặng 1/5". Ảnh:
-  `tests/ui/shots/lesson-game-autorun-on-388.png`, `lesson-game-runbar-off-1366.png`,
-  `lesson-game-autorun-on-1024.png`. Ghi nhận (không phải lỗi): chặng 5 bị cắt ở đáy khung nhìn vì
-  trang dài hơn màn hình — cuộn được như mọi trang.
-- **Cổng `ui-lesson-games-check` 27 → 31/31:** (1) bật ⇒ tự mở chặng 1, banner `on`, nút Dừng hiện;
-  (2) xong một chặng ⇒ `running.stageId` là chặng **2** (không phải bấm tay) và chặng 1 "Đã hoàn thành";
-  (3) hết chặng **cuối** ⇒ tắt chế độ, không mở vòng lại chặng 1; (4) đóng sân chơi ⇒ tự tắt, "Dừng" trả
-  lại mục lục. **Canary đã chứng minh cổng biết đỏ:** bỏ lời gọi lập lịch trong `lessonStageFinished`
-  ⇒ **30/31**, đỏ đúng phép đo "tự sang chặng kế"; dựng lại thì 31/31.
-- **Sửa thêm một lỗi của chính cổng:** phép "dọn dẹp" đòi danh sách bài học RỖNG, nhưng máy này có một
-  bài học THẬT của chủ dự án (`di-tim-le-song-viktor-emil-frankL`) ⇒ cổng đỏ oan và có nguy cơ xoá dữ
-  liệu thật. Nay nó chỉ đòi **bài kiểm thử của mình** biến mất (đếm theo mã), và vẫn in tổng số bài học
-  trên máy để người đọc thấy nó không xoá nhầm gì.
-- **Kiểm lại:** `tsc` sạch · unit **125/125** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1295 hàm / 10 414 chỗ gọi) · `cargo tauri build` OK (installer
-  **16 476 628 B**) · `ui-lesson-games-check` **31/31** · `ui-dark-surface-check` **35/35 / 16 bề mặt** ·
-  `ui-page-trail-check` **38/38**.
-- **Chưa kiểm:** chạy trọn một bài học 5 chặng bằng tay trong tiết thật (cổng chỉ chơi hết chặng 1 rồi
-  đo bước tự chuyển; ba trò ghép cặp/kho báu/đường đua không được chơi hết trong cổng); bật chế độ rồi
-  đóng app giữa chừng (chế độ không được lưu xuống đĩa, nên lần mở sau luôn TẮT — đúng ý, nhưng chưa đo).
-- **Việc nên làm tiếp:** chạy thử cả bài ở 1366 và ở máy chiếu; nếu giáo viên muốn "chạy tiếp từ chặng
-  đang dở" thay vì luôn từ chặng 1 thì đó là một lựa chọn thứ hai đáng bàn (hiện chỉ có một nút, một
-  nghĩa).
