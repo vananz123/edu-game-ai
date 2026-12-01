@@ -204,29 +204,32 @@ function wireLessonGames() {
   $('#pageContent').querySelectorAll('[data-lesson-delete]').forEach((button) => {
     button.addEventListener('click', () => lessonGameDelete(button.dataset.lessonDelete, button.dataset.lessonTitle));
   });
-  const composeButton = $('#lessonGameComposeBtn');
-  if (composeButton) composeButton.addEventListener('click', () => lessonGameToggleCompose());
-  const composeCreate = $('#lessonComposeCreateBtn');
-  if (composeCreate) {
-    // Thứ tự bấm chọn là thứ tự chặng, và nó nằm trong STATE: đọc thứ tự từ DOM sẽ ra thứ tự của
-    // Thư viện (đã sai một lần — cổng đo được "2,1").
-    // Cập nhật TẠI CHỖ, không dựng lại trang: một lần `render()` ở đây thay cả danh sách DOM và làm
-    // rơi chính ô vừa bấm (cổng đo được: bấm ô thứ hai sau khi trang đã vẽ lại ⇒ ô đó không còn tồn
-    // tại, lần chọn thứ hai mất im lặng). Đây cũng là luật #377: cập nhật tại chỗ, đừng vẽ lại.
+  /* #392/#396 — bảng chọn trò chơi dùng listener UỶ NHIỆM trên `#pageContent`: danh sách bài học nạp
+     bất đồng bộ và có thể vẽ lại trang trong lúc giáo viên đang tick, làm mọi listener gắn theo nút cũ
+     biến mất (cổng đo được: tick hai ô xong mà "Chưa chọn trò nào"). Một listener cho cả trang, gắn
+     MỘT lần (cờ trên chính phần tử), nên render lại bao nhiêu lần cũng không mất tương tác.
+     Chữa lại số thứ tự thì cập nhật tại chỗ, không vẽ lại — vẽ lại sẽ thay chính ô vừa bấm. */
+  const listContent = $('#pageContent');
+  if (listContent && listContent.dataset.lessonComposeBound !== '1') {
+    listContent.dataset.lessonComposeBound = '1';
     const updateComposeUi = () => {
       const order = lessonGamesState.composeOrder || [];
-      document.querySelectorAll('[data-compose-game]').forEach((row) => {
-        const id = String(row.dataset.composeGame);
+      listContent.querySelectorAll('[data-compose-game]').forEach((row) => {
         const badge = row.querySelector('[data-compose-order]');
-        const position = order.indexOf(id);
+        const position = order.indexOf(String(row.dataset.composeGame));
         if (badge) badge.textContent = position >= 0 ? String(position + 1) : '';
       });
       const count = $('#lessonComposeCount');
       if (count) count.textContent = order.length ? order.length + ' trò đã chọn' : 'Chưa chọn trò nào';
-      composeCreate.disabled = order.length < 2;
-      composeCreate.textContent = order.length ? 'Tạo bài học (' + order.length + ' chặng)' : 'Tạo bài học';
+      const create = $('#lessonComposeCreateBtn');
+      if (create) {
+        create.disabled = order.length < 2;
+        create.textContent = order.length ? 'Tạo bài học (' + order.length + ' chặng)' : 'Tạo bài học';
+      }
     };
-    document.querySelectorAll('[data-compose-pick]').forEach((box) => box.addEventListener('change', () => {
+    listContent.addEventListener('change', (event) => {
+      const box = event.target && event.target.closest ? event.target.closest('[data-compose-pick]') : null;
+      if (!box) return;
       const id = String(box.dataset.composePick);
       const order = lessonGamesState.composeOrder || [];
       const at = order.indexOf(id);
@@ -234,18 +237,35 @@ function wireLessonGames() {
       if (!box.checked && at >= 0) order.splice(at, 1);
       lessonGamesState.composeOrder = order;
       updateComposeUi();
-    }));
-    composeCreate.addEventListener('click', async () => {
+    });
+    listContent.addEventListener('click', async (event) => {
+      const target = event.target && event.target.closest ? event.target.closest('#lessonGameComposeBtn, #lessonComposeCreateBtn') : null;
+      if (!target) return;
+      if (target.id === 'lessonGameComposeBtn') {
+        lessonGameToggleCompose();
+        return;
+      }
       const picked = (lessonGamesState.composeOrder || []).slice();
-      composeCreate.disabled = true;
-      composeCreate.textContent = 'Đang ghép…';
+      if (picked.length < 2) return;
+      target.disabled = true;
+      target.textContent = 'Đang ghép…';
       try {
         await lessonGameComposeFromLibrary(picked);
       } catch (error) {
         toast('Không ghép được bài học: ' + (error && error.message ? error.message : error), 6000);
-        composeCreate.disabled = false;
-        composeCreate.textContent = 'Tạo bài học';
+        target.disabled = false;
+        target.textContent = 'Tạo bài học';
       }
+    });
+  }
+  // Trạng thái hiển thị (số đã chọn, nút bật/tắt) phải đúng ngay sau mỗi lần vẽ.
+  if (lessonGamesState.composeOpen) {
+    listContent.querySelectorAll('[data-compose-game]').forEach((row) => {
+      const badge = row.querySelector('[data-compose-order]');
+      const position = (lessonGamesState.composeOrder || []).indexOf(String(row.dataset.composeGame));
+      if (badge) badge.textContent = position >= 0 ? String(position + 1) : '';
+      const box = row.querySelector('[data-compose-pick]');
+      if (box) box.checked = position >= 0;
     });
   }
   const planButton = $('#lessonGameFromPlanBtn');
@@ -360,6 +380,9 @@ function renderLessonGamesPage() {
  * — không im lặng bỏ trống, để giáo viên không tưởng câu hỏi đã biến mất.
  */
 function lessonEditQuestionsHtml(stage) {
+  // #395: chặng ghép cặp có trình sửa RIÊNG (hai vế của từng cặp), không phải danh sách câu hỏi.
+  const pairView = stage && stage.game && typeof gamePairEditView === 'function' ? gamePairEditView(stage.game) : null;
+  if (pairView && pairView.supported) return lessonEditPairsHtml(stage, pairView);
   const view = stage && stage.game && typeof gameQuestionEditView === 'function' ? gameQuestionEditView(stage.game) : null;
   if (!view || !view.supported) {
     return `<p class="lesson-edit-q-na">Chặng “${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)}”: câu hỏi của trò này nằm trong nội dung riêng của nó (ghép cặp / kho báu / đường đua) — sửa ở trình soạn của trò đó, không sửa ở đây được.</p>`;
@@ -390,6 +413,31 @@ function lessonEditQuestionsHtml(stage) {
   return `<div class="lesson-edit-questions">
       <div class="lesson-edit-questions-head"><span>${view.questions.length} câu hỏi</span>
         <button type="button" class="btn btn-secondary btn-small" data-question-add="" data-question-stage="${escapeHtml(stage.id)}">＋ Thêm câu</button></div>
+      ${rows}
+    </div>`;
+}
+
+/**
+ * #395 — sửa các CẶP GHÉP của một chặng: mỗi cặp là hai vế, sửa được từng chữ, thêm/xoá cặp (≥2).
+ * Cặp thiếu chữ được tô viền + nói rõ vế nào trống — luật kiểm của bài học cần cả hai vế.
+ */
+function lessonEditPairsHtml(stage, view) {
+  const rows = view.pairs.map((pair, index) => {
+    const problem = pairDraftProblem(pair);
+    return `<div class="lesson-edit-qrow lesson-edit-pairrow" data-lesson-pair="${escapeHtml(stage.id)}-${index}"${problem ? ' data-pair-problem="1"' : ''}>
+        <div class="lesson-edit-qrow-head"><strong>Cặp ${index + 1}</strong>
+          <button type="button" class="btn btn-secondary btn-small" data-pair-remove="${index}" data-pair-stage="${escapeHtml(stage.id)}" title="Xoá cặp này">Xoá cặp</button></div>
+        <div class="lesson-edit-pair">
+          <input data-pair-field="left" data-pair-stage="${escapeHtml(stage.id)}" data-pair-index="${index}" value="${escapeHtml(String(pair.left || ''))}" placeholder="Vế trái (ví dụ: Lá cây)">
+          <span class="lesson-edit-pair-arrow" aria-hidden="true">↔</span>
+          <input data-pair-field="right" data-pair-stage="${escapeHtml(stage.id)}" data-pair-index="${index}" value="${escapeHtml(String(pair.right || ''))}" placeholder="Vế phải (ví dụ: Quang hợp)">
+        </div>
+        ${problem ? `<p class="lesson-edit-qproblem">${escapeHtml(problem)}</p>` : ''}
+      </div>`;
+  }).join('');
+  return `<div class="lesson-edit-questions">
+      <div class="lesson-edit-questions-head"><span>${view.pairs.length} cặp ghép</span>
+        <button type="button" class="btn btn-secondary btn-small" data-pair-add="" data-pair-stage="${escapeHtml(stage.id)}">＋ Thêm cặp</button></div>
       ${rows}
     </div>`;
 }
@@ -560,6 +608,17 @@ function wireLessonGameEditor() {
     if (!button.dataset.questionRemoveOption) return;
     button.addEventListener('click', () => lessonGameEditQuestionRemoveOption(
       button.dataset.questionStage, button.dataset.questionIndex, button.dataset.questionRemoveOption));
+  });
+  // #395: hai vế của từng cặp ghép.
+  $('#pageContent').querySelectorAll('[data-pair-field]').forEach((node) => {
+    const handler = () => lessonGameEditPair(node.dataset.pairStage, node.dataset.pairIndex, node.dataset.pairField, node.value);
+    node.addEventListener('input', handler);
+  });
+  $('#pageContent').querySelectorAll('[data-pair-add]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditPairAdd(button.dataset.pairStage));
+  });
+  $('#pageContent').querySelectorAll('[data-pair-remove]').forEach((button) => {
+    button.addEventListener('click', () => lessonGameEditPairRemove(button.dataset.pairStage, button.dataset.pairRemove));
   });
   const addFromLibrary = $('#lessonEditAddFromLibraryBtn');
   const librarySelect = $('#lessonEditLibrarySelect');

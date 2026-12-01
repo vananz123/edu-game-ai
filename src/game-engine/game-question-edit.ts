@@ -132,8 +132,79 @@ function questionDraftProblem(question) {
   return '';
 }
 
+// --- #395: ghép cặp — sửa hai vế của từng cặp ------------------------------------------------
+//
+// `matchingGame.pairs` là CÙNG một loại nội dung như câu hỏi (một vế trái, một vế phải) nhưng luật riêng:
+// `validateGameLesson` đòi **≥2 cặp**, và mã cặp phải duy nhất. Vì vậy nó có bộ hàm riêng thay vì nhét
+// vào ô "câu hỏi" — chép câu hỏi thành cặp là cách nhanh nhất để tạo ra chặng chết lúc chạy.
+
+const PAIR_EDIT_TEMPLATES = ['matching', 'treasure'];
+
+/** Các cặp ghép của một chặng ghép cặp (hoặc nhiệm vụ `matching` trong kho báu). */
+function gamePairEditView(game) {
+  const template = String((game && game.template) || '');
+  if (template !== 'matching') return { supported: false, template, pairs: [] };
+  const pairs = game && game.matchingGame && Array.isArray(game.matchingGame.pairs) ? game.matchingGame.pairs : null;
+  if (!pairs) return { supported: false, template, pairs: [] };
+  return { supported: true, template, pairs };
+}
+
+function pairEditGuard(game, index) {
+  const view = gamePairEditView(game);
+  if (!view.supported) return null;
+  return view.pairs[Number(index)] || null;
+}
+
+/** Sửa một vế của cặp: `side` ∈ {left, right}. */
+function pairDraftSet(game, index, side, value) {
+  const pair = pairEditGuard(game, index);
+  if (!pair) return null;
+  if (side !== 'left' && side !== 'right') return null;
+  pair[side] = String(value == null ? '' : value);
+  return pair;
+}
+
+/** Thêm một cặp trống ở cuối; mã cặp mới không trùng mã đã có. */
+function pairDraftAdd(game) {
+  const view = gamePairEditView(game);
+  if (!view.supported) return null;
+  if (view.pairs.length >= 12) return null;
+  const used = view.pairs.map((pair) => String(pair.id));
+  let number = view.pairs.length + 1;
+  while (used.indexOf('p' + number) >= 0) number += 1;
+  const pair = { id: 'p' + number, left: '', right: '' };
+  view.pairs.push(pair);
+  return pair;
+}
+
+/** Xoá một cặp — không cho xuống dưới 2 (luật kiểm của bài học). */
+function pairDraftRemove(game, index) {
+  const view = gamePairEditView(game);
+  if (!view.supported || view.pairs.length <= 2) return null;
+  const at = Number(index);
+  if (!Number.isInteger(at) || at < 0 || at >= view.pairs.length) return null;
+  return view.pairs.splice(at, 1)[0] || null;
+}
+
+/** Một cặp dùng được cần CHỮ ở cả hai vế. */
+function pairDraftProblem(pair) {
+  if (!pair) return 'Cặp không đọc được.';
+  const left = String(pair.left || '').trim();
+  const right = String(pair.right || '').trim();
+  if (!left && !right) return 'Cặp này còn trống cả hai vế.';
+  if (!left) return 'Vế trái còn trống.';
+  if (!right) return 'Vế phải còn trống.';
+  return '';
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
+    PAIR_EDIT_TEMPLATES,
+    gamePairEditView,
+    pairDraftSet,
+    pairDraftAdd,
+    pairDraftRemove,
+    pairDraftProblem,
     QUESTION_EDIT_TEMPLATES,
     gameQuestionEditView,
     questionDraftSet,

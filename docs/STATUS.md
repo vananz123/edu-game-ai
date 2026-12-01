@@ -6,6 +6,36 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #395 Sửa cặp ghép trong trình soạn; #396 bảng chọn trò mất tick khi trang vẽ lại
+
+- **#395 — sửa CẶP GHÉP:** chặng Ghép cặp nay có trình sửa riêng (`gamePairEditView` + `pairDraftSet/
+  Add/Remove/Problem` trong `src/game-engine/game-question-edit.ts`): mỗi cặp là **hai vế trên một hàng**
+  (vế trái ↔ vế phải), thêm cặp, xoá cặp, và cặp thiếu chữ được **tô viền + nói rõ vế nào trống**.
+  Luật: **≥2 cặp** (luật kiểm của bài học), tối đa 12 cặp, mã cặp mới không trùng mã đã có.
+- **Vì sao cần:** ghép cặp là loại trò hay dùng thứ hai; trước lượt này muốn đổi một chữ phải **đổi loại
+  trò** (mất hết nội dung) hoặc ghép lại bài học.
+- **#396 — một lỗi thật của chính bảng chọn #392:** danh sách bài học nạp **bất đồng bộ** và vẽ lại trang
+  trong lúc giáo viên đang tick, làm mọi listener gắn theo nút cũ biến mất — cổng đo được đúng hiện
+  tượng: tick hai ô xong vẫn "Chưa chọn trò nào". Nay bảng chọn dùng **listener uỷ nhiệm trên
+  `#pageContent`**, gắn MỘT lần (cờ trên chính phần tử), và số thứ tự/câu đếm cập nhật **tại chỗ**. Đây
+  là cùng bài học #309 (một listener cho cả trang) ở một bề mặt mới.
+- **Cổng `ui-lesson-games-check` 40 → 41/41:** thêm phép đo **đi trọn đường** cho cặp ghép — đổi vế trái
+  cặp 1 thành "VẾ TRÁI ĐÃ SỬA #395", thêm một cặp và điền đủ hai vế, bấm **Lưu**, rồi đọc lại **từ kho**:
+  4 → 5 cặp, vế trái mới và vế phải cặp mới đều có trên đĩa. Phép đo này cũng đo **hình học** của hàng
+  cặp (2 ô, cùng một hàng, mỗi ô ≥150px, không tràn ngang) — cần đo ở đây vì **máy này không có trò ghép
+  cặp nào trong Thư viện** để đo riêng.
+- **Unit:** `tests/unit/game-question-edit.test.ts` thêm nhóm thứ 7 (cặp ghép: hai vế, ≥2 cặp, mã không
+  trùng, chẩn đoán đúng vế trống, template khác trả `supported:false`). Bộ unit giữ **127/127**.
+- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1337 hàm / 10 809 chỗ gọi) · `cargo tauri build` OK (installer
+  **16 502 243 B**) · `ui-lesson-games-check` **41/41** · `ui-dark-surface-check` **35/35** ·
+  `ui-lesson-autorun-full` **5/5 chặng** · hàng cặp đo được: 2 ô, cùng hàng, 501px mỗi ô, không tràn.
+- **Chưa kiểm:** sửa câu hỏi của **kho báu / đường đua** (vẫn chưa có trình sửa — câu nói ra đã có);
+  chạy một chặng vừa sửa cặp để thấy điểm tính theo cặp mới (đã gián tiếp qua luật kiểm + đọc đĩa); ô
+  chữ của cặp ở cửa sổ ≤600px.
+- **Việc nên làm tiếp:** trình sửa cho `treasureHunt.stages[].question` và `race.questions` (hai nơi còn
+  lại), rồi một phép đo "sửa nội dung → chạy chặng → điểm đúng theo nội dung mới".
+
 ### 2026-12-01 — #394 Sửa TỪNG CÂU HỎI của một chặng (chỗ hở lớn nhất của bài học do AI soạn)
 
 - **Vì sao:** chặng do AI soạn (hoặc lấy từ Thư viện) mang nội dung có sẵn, mà trình soạn chỉ sửa được ở
@@ -73,44 +103,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   chung của #385b, nhưng chưa đo riêng cho ca "thêm từ Thư viện rồi lưu").
 - **Việc nên làm tiếp:** đo "thêm từ Thư viện → Lưu → mở lại" thành một phép đo của cổng; sau đó là
   trình soạn câu hỏi theo TỪNG CÂU của một chặng (chỗ hở lớn nhất còn lại của bài học do AI soạn).
-
-### 2026-12-01 — #392 Ghép nhiều trò chơi CÓ SẴN trong Thư viện thành một bài học theo chặng
-
-- **Yêu cầu:** "thêm tính năng cho phép ghép nhiều trò chơi có sẵn thành 1 bài học cũng theo chặng".
-- **Lối vào:** nút **"🖇 Ghép từ trò có sẵn"** ở hàng LUÔN THẤY của khung tạo bài học (cạnh "Tạo từ giáo
-  án này", "✨ Tạo bằng AI") — cổng đo bằng **hình** (hộp 141×29, trong khung nhìn, `elementFromPoint`
-  trả về chính nó), không chỉ "phần tử có được chèn".
-- **Bảng chọn:** danh sách trò trong Thư viện (chỉ trò có `template` dùng được), mỗi dòng có ô chọn, số
-  thứ tự chặng, tên, và "loại trò · số mục". Danh sách cuộn trong 260px (24 trò trên máy này), chân
-  bảng có "N trò đã chọn" + "Tạo bài học (N chặng)"; nút chỉ mở khi đã chọn ≥2.
-- **Thứ tự bấm = thứ tự chặng.** Thứ tự nằm trong `lessonGamesState.composeOrder` (state), **không đọc
-  từ DOM**: bản đầu đánh số theo thứ tự DOM nên chọn "trò thứ hai rồi trò thứ nhất" vẫn ra chặng 1 là
-  trò thứ nhất — cổng bắt được đúng chữ "thứ tự: 2,1".
-- **Mỗi chặng mang một BẢN SAO của trò** (`src/game-engine/game-lesson-compose.ts`), không phải tham
-  chiếu tới `games.id`: xoá/sửa trò trong Thư viện sau đó không làm chết hay đổi chặng của bài học
-  đang dạy. Mã trò trong bài học đổi thành `lesson-stage-N` để `playGame()` không nhầm với trò gốc.
-  Loại trò lấy từ `template` của chính trò (`treasure` → `treasure-hunt`); template lạ ⇒ **loại chặng**,
-  và nếu còn dưới 2 chặng thì cả bài học hỏng kèm câu "đã bỏ: <tên trò>".
-- **Ghi chú tự động:** mỗi chặng có `reason` = "Lấy từ Thư viện: <tên trò>." và `description` tương tự
-  — giáo viên nhìn mục lục biết ngay chặng nào là trò có sẵn. Thời lượng ước lượng theo số mục (5–25
-  phút), tổng thời lượng cộng đúng. Trần 12 chặng (luật kiểm của bài học).
-- **Hai lỗi tự bắt trong lúc làm:**
-  1. Đánh số chặng theo DOM (xem trên) — sửa bằng state.
-  2. `render()` sau MỖI lần tick ô chọn làm rơi chính ô vừa bấm (lần chọn thứ hai mất im lặng). Nay cập
-     nhật **tại chỗ** (số thứ tự, câu đếm, nút) — đúng luật #377 "cập nhật tại chỗ, đừng vẽ lại".
-- **Unit `tests/unit/game-lesson-compose.test.ts` (mới, 5 nhóm):** thứ tự + qua `validateGameLesson`;
-  chặng là **bản sao** (sửa trò gốc không đổi chặng, mã trò `lesson-stage-1`); template lạ bị loại;
-  dưới 2 chặng ⇒ hỏng và nói rõ trò nào bị bỏ; quá 15 trò ⇒ cắt ở 12. Bộ unit **125 → 126**.
-- **Cổng `ui-lesson-games-check` 33 → 37/37:** (a) nút ghép thấy được + bấm trúng; (b) đánh số theo thứ
-  tự bấm và nút nói đúng số chặng; (c) ghép xong ⇒ đúng số chặng, ĐÚNG thứ tự chọn, đúng loại trò, mã
-  trò `lesson-stage-N`, `reason` nói "Lấy từ Thư viện"; (d) bài ghép được dọn sạch và **Thư viện không
-  bị đụng** (24 trò trước/sau). Phép đo (b) đã **đỏ thật** ở bản đánh số theo DOM ⇒ cố định chỗ sửa.
-- **Rà giao diện bằng ảnh chụp** (`tests/ui/shots/lesson-compose-392.png`): bảng chọn 357px, danh sách
-  cuộn 260px, 24 dòng, chân bảng "2 trò đã chọn · Tạo bài học (2 chặng)", không tràn ngang ở 1366.
-- **Kiểm lại:** `tsc` sạch · unit **126/126** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1303 hàm / 10 502 chỗ gọi) · `check:embedded` khớp ·
-  `cargo tauri build` OK · `ui-lesson-games-check` **37/37**.
-- **Chưa kiểm:** ghép từ trò chơi của giáo án khác (bản sao có placeholder ảnh/âm thanh hay không — chỉ
-  đo với trò đang có trên máy này); ghép hơn 12 trò qua giao diện (unit đã đo phần cắt).
-- **Việc nên làm tiếp:** cho phép chọn trò NGAY trong trình soạn bài học ("+ thêm chặng từ Thư viện")
-  để bổ sung một trò vào bài đã có; sau đó là trình soạn câu hỏi theo từng câu.

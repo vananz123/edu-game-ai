@@ -6509,3 +6509,24 @@ dung. Đây là chỗ hở lớn nhất còn lại của "Bài học trò chơi"
 5. **Ảnh chụp vẫn tìm ra lỗi mà cổng không thấy:** ô giải thích không có viền (đọc như chữ trơn), đề canh
    `justify` (chữ giãn như báo in), và nút "＋ phương án" dính sát nút "−". Cả ba là lỗi thị giác, không
    phải lỗi logic — nên một tính năng mới chưa xong chỉ vì các phép đo xanh.
+
+### #395/#396 — Cặp ghép có trình sửa riêng; và bảng chọn trò phải sống sót qua một lần vẽ lại
+
+**1. Cặp ghép không dùng chung ô với câu hỏi.** `matchingGame.pairs` là nội dung một-vế-trái-một-vế-phải
+gần giống câu hỏi, nhưng luật riêng: **≥2 cặp**, mã cặp duy nhất, và hai vế phải cùng một hàng để giáo
+viên thấy ngay cặp nào ghép với cặp nào. Chép câu hỏi thành cặp là cách nhanh nhất để tạo chặng chết lúc
+chạy, nên nó có bộ hàm riêng (`gamePairEditView`) và một khối HTML riêng.
+
+**2. Một hàng, hai vế, đo được.** Vế trái ↔ vế phải trên **một** hàng, mỗi ô `flex:1 1 0` và **≥150px** —
+cổng đo bằng hình chữ nhật chứ không bằng cảm giác. Đo ngay trong phép đo sửa cặp, vì **máy này không có
+trò ghép cặp nào trong Thư viện** để đo riêng; một phép đo không có dữ liệu thì phải tạo dữ liệu tại chỗ.
+
+**3. Thêm nội dung cho một loại trò là phải ĐO ĐƯỜNG XUỐNG ĐĨA của loại trò đó.** Cổng #395 đổi vế trái,
+thêm cặp, Lưu, rồi đọc lại **từ kho** — không dừng ở "thẻ trên màn hình đã đổi". Một trình sửa chỉ đổi
+được bản nháp là một trình sửa chưa xong.
+
+**4. Một listener uỷ nhiệm cho cả trang, gắn MỘT lần.** Danh sách bài học nạp bất đồng bộ và vẽ lại trang
+trong lúc giáo viên đang tick bảng chọn trò ⇒ listener gắn theo nút cũ biến mất, tick bị nuốt (cổng đo
+được: tick hai ô xong vẫn "Chưa chọn trò nào"). Luật: **sự kiện đến từ một vùng có thể bị vẽ lại thì
+listener phải nằm trên phần tử cha không bị vẽ lại** (`#pageContent` + cờ trên chính phần tử), và trạng
+thái hiển thị phải dựng lại từ **state** (`composeOrder`) sau mỗi lần vẽ.

@@ -7,6 +7,16 @@
 
 
 
+
+## Sửa cặp ghép + bảng chọn trò sống sót qua lần vẽ lại (#395/#396, 2026-12-01)
+
+- Chặng Ghép cặp sửa được từng cặp (hai vế một hàng, thêm/xoá, ≥2 cặp, tô viền khi thiếu chữ); cổng
+  `ui-lesson-games-check` **40 → 41/41** với phép đo đi trọn tới đĩa + hình học của hàng cặp.
+- Lỗi thật của #392: tick trong bảng chọn trò bị nuốt khi trang vẽ lại giữa lúc nạp danh sách ⇒ chuyển
+  sang listener uỷ nhiệm trên `#pageContent`, trạng thái dựng lại từ `composeOrder`.
+- Còn treo: trình sửa cho kho báu/đường đua; một phép đo "sửa nội dung → chạy chặng → điểm theo nội dung
+  mới".
+
 ## Sửa từng câu hỏi trong trình soạn (#394, 2026-12-01)
 
 - Mỗi câu của chặng Đấu trường/Tình huống sửa được: đề, phương án (2–4, radio đáp án đúng), giải thích,

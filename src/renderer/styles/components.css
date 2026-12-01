@@ -1712,6 +1712,11 @@ html[data-theme="dark"] .lesson-stage-status.is-interrupted { color: #f3c168; }
 .lesson-edit-opt{display:flex;align-items:center;gap:5px;flex:1 1 210px;min-width:180px}
 .lesson-edit-opt-text{flex:1 1 auto;min-width:0;font-size:12.5px;padding:4px 6px}
 .lesson-edit-opt-drop{padding:2px 7px;min-width:0}
+/* #395 — một cặp ghép: vế trái ↔ vế phải trên MỘT hàng, hai ô chia đều. */
+.lesson-edit-pair{display:flex;align-items:center;gap:8px}
+.lesson-edit-pair input{flex:1 1 0;min-width:0;font-size:13px}
+.lesson-edit-pair-arrow{color:var(--muted);font-size:13px}
+.lesson-edit-pairrow[data-pair-problem="1"]{border-color:#e0a33e}
 .lesson-edit-qproblem{margin:0;font-size:12px;color:#e0a33e}
 .lesson-edit-q-na{margin:8px 0 0;font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
 .lesson-edit-lib{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:8px 0 2px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}

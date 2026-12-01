@@ -112,4 +112,36 @@ function game(overrides: Record<string, unknown> = {}) {
   assert.ok(/đề câu hỏi/u.test(edit.questionDraftProblem({ prompt: '', options: [] })));
 }
 
-console.log('game-question-edit: 6 nhóm hành vi (phạm vi, sửa chữ, đáp án đúng, phương án 2–4, thêm/xoá câu, chẩn đoán) — qua');
+// 7. #395 — cặp ghép: hai vế, ≥2 cặp, mã cặp không trùng, và chẩn đoán đúng vế trống.
+{
+  const matching = {
+    id: 'lesson-stage-2',
+    title: 'Ghép cặp',
+    template: 'matching',
+    questions: [],
+    matchingGame: { mode: 'columns', pairs: [ { id: 'p1', left: 'Lá', right: 'Quang hợp' }, { id: 'p2', left: 'Rễ', right: 'Hút nước' } ] }
+  };
+  assert.equal(edit.gamePairEditView(matching).supported, true, 'chặng ghép cặp phải mở được trình sửa cặp');
+  assert.equal(edit.gamePairEditView({ template: 'quiz', questions: [] }).supported, false);
+  assert.equal(edit.gamePairEditView({ template: 'matching' }).supported, false, 'thiếu matchingGame thì không sửa được');
+
+  const pair = edit.pairDraftSet(matching, 0, 'left', 'Lá cây');
+  assert.equal(pair.left, 'Lá cây');
+  assert.equal(edit.pairDraftSet(matching, 0, 'sai-ve', 'x'), null, 'chỉ nhận left/right');
+  assert.equal(edit.pairDraftSet(matching, 5, 'left', 'x'), null);
+
+  const added = edit.pairDraftAdd(matching);
+  assert.equal(matching.matchingGame.pairs.length, 3);
+  assert.ok(['p3'].includes(added.id), 'mã cặp mới phải không trùng: ' + added.id);
+  assert.equal(edit.pairDraftProblem(added), 'Cặp này còn trống cả hai vế.');
+  edit.pairDraftSet(matching, 2, 'left', 'Thân');
+  assert.equal(edit.pairDraftProblem(matching.matchingGame.pairs[2]), 'Vế phải còn trống.');
+
+  assert.ok(edit.pairDraftRemove(matching, 2));
+  assert.equal(matching.matchingGame.pairs.length, 2);
+  assert.equal(edit.pairDraftRemove(matching, 0), null, 'không xuống dưới 2 cặp');
+  assert.equal(edit.pairDraftProblem(matching.matchingGame.pairs[0]), '');
+  assert.equal(edit.pairDraftAdd({ template: 'quiz', questions: [] }), null);
+}
+
+console.log('game-question-edit: 7 nhóm hành vi (phạm vi, sửa chữ, đáp án đúng, phương án 2–4, thêm/xoá câu, chẩn đoán, cặp ghép) — qua');

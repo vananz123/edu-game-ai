@@ -872,6 +872,78 @@ const CREATE = String.raw`(async () => {
         ' · đáp án đúng trên đĩa: ' + questionEdit.savedCorrect + ' (mong đợi ' + questionEdit.expectedCorrect + ')' +
         ' · câu thêm: "' + String(questionEdit.savedLastPrompt).slice(0, 20) + '"');
 
+  /* 6a4. #395 — SỬA CẶP GHÉP của chặng ghép cặp: đổi vế trái một cặp, thêm một cặp có đủ hai vế, LƯU,
+     rồi đọc lại TỪ KHO. Đây là loại trò hay dùng thứ hai, trước lượt này chỉ sửa được bằng cách đổi loại
+     trò (mất hết nội dung). */
+  const pairEdit = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const lessonId = lessonGamesState.open.lesson.id;
+    document.querySelector('#lessonGameEditBtn').click();
+    await sleep(800);
+    const stage = lessonGamesState.editing.stages.find((entry) => entry.gameType === 'matching');
+    if (!stage) return { error: 'bài kiểm thử không có chặng ghép cặp' };
+    const before = {
+      pairs: stage.game.matchingGame.pairs.length,
+      firstLeft: String(stage.game.matchingGame.pairs[0].left || '')
+    };
+    const box = document.querySelector('[data-pair-field="left"][data-pair-stage="' + stage.id + '"][data-pair-index="0"]');
+    if (!box) return { error: 'trình soạn không hiện ô sửa vế trái của cặp' };
+    box.value = 'VẾ TRÁI ĐÃ SỬA #395';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await sleep(200);
+    document.querySelector('[data-pair-add][data-pair-stage="' + stage.id + '"]').click();
+    await sleep(700);
+    const pairs = lessonGamesState.editing.stages.find((entry) => entry.id === stage.id).game.matchingGame.pairs;
+    const last = pairs.length - 1;
+    const fillPair = (side, value) => {
+      const node = document.querySelector('[data-pair-field="' + side + '"][data-pair-stage="' + stage.id + '"][data-pair-index="' + last + '"]');
+      if (!node) return false;
+      node.value = value;
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    };
+    fillPair('left', 'VẾ TRÁI MỚI #395');
+    fillPair('right', 'VẾ PHẢI MỚI #395');
+    await sleep(250);
+    // Hình học của hàng cặp: hai vế phải nằm CÙNG MỘT HÀNG và chia đều chỗ — đo ngay ở đây vì
+    // máy này không có trò ghép cặp nào trong Thư viện để đo riêng.
+    const row = document.querySelector('[data-lesson-pair]');
+    const pairInputs = row ? [...row.querySelectorAll('.lesson-edit-pair input')] : [];
+    const rects = pairInputs.map((el) => { const b = el.getBoundingClientRect(); return { w: Math.round(b.width), y: Math.round(b.top) }; });
+    const geometry = {
+      inputs: rects.length,
+      sameLine: new Set(rects.map((rect) => rect.y)).size === 1,
+      minWidth: rects.length ? Math.min(...rects.map((rect) => rect.w)) : 0,
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1
+    };
+    const draftState = { pairs: pairs.length, firstLeft: String(pairs[0].left || ''), lastRight: String(pairs[last].right || ''), geometry };
+    document.querySelector('#lessonEditSaveBtn').click();
+    await sleep(1600);
+    const saved = (await desktop.call('getGameLesson', lessonId)) || {};
+    const savedStage = ((saved.lesson && saved.lesson.stages) || []).find((entry) => entry.gameType === 'matching');
+    const savedPairs = savedStage && savedStage.game.matchingGame ? savedStage.game.matchingGame.pairs : [];
+    return {
+      before,
+      draftState,
+      savedPairs: savedPairs.length,
+      savedFirstLeft: savedPairs.length ? String(savedPairs[0].left || '') : '',
+      savedLastRight: savedPairs.length ? String(savedPairs[savedPairs.length - 1].right || '') : ''
+    };
+  })()`);
+  check('sửa CẶP GHÉP: đổi vế trái + thêm cặp mới rồi LƯU ⇒ cả hai đều xuống đĩa',
+    !pairEdit.error && pairEdit.draftState.geometry &&
+      pairEdit.draftState.geometry.inputs === 2 && pairEdit.draftState.geometry.sameLine &&
+      pairEdit.draftState.geometry.minWidth >= 150 && pairEdit.draftState.geometry.overflow === false &&
+      pairEdit.draftState.pairs === pairEdit.before.pairs + 1 &&
+      pairEdit.savedPairs === pairEdit.before.pairs + 1 &&
+      pairEdit.savedFirstLeft === 'VẾ TRÁI ĐÃ SỬA #395' &&
+      pairEdit.savedLastRight === 'VẾ PHẢI MỚI #395',
+    pairEdit.error ? pairEdit.error :
+      'cặp: ' + pairEdit.before.pairs + ' → ' + pairEdit.draftState.pairs + ' (đĩa ' + pairEdit.savedPairs + ')' +
+        ' · vế trái trên đĩa: "' + String(pairEdit.savedFirstLeft).slice(0, 24) + '"' +
+        ' · vế phải cặp mới trên đĩa: "' + String(pairEdit.savedLastRight).slice(0, 24) + '"' +
+        ' · hàng cặp: ' + JSON.stringify(pairEdit.draftState.geometry));
+
   /* 6b. #385b — TRÌNH SOẠN BÀI HỌC (yêu cầu §9): sửa, đổi loại trò, thêm/xoá/sắp chặng, lưu, và
      KHÔNG lưu được một chặng sai. Mọi thao tác trên bản nháp nên "Huỷ" phải trả lại nguyên trạng. */
   await c.evaluate(`document.querySelector('#lessonGameEditBtn').click(); 1`);

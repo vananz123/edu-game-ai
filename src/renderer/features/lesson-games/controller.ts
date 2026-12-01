@@ -872,3 +872,52 @@ function lessonGameEditQuestionRemoveOption(stageId, index, optionId) {
   render();
   return true;
 }
+
+// --- #395: sửa các CẶP GHÉP của một chặng ------------------------------------------------------
+//
+// Cùng nguyên tắc với #394: mọi thao tác trên bản nháp; sửa chữ tại chỗ; thêm/xoá cặp thì cấu trúc đổi
+// nên vẽ lại. Luật kiểm của bài học đòi ≥2 cặp, nên nút xoá phải dừng ở đúng chỗ đó.
+
+function lessonEditPairById(stageId) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return null;
+  const view = gamePairEditView(stage.game);
+  return view && view.supported ? view : null;
+}
+
+function lessonGameEditPair(stageId, index, side, value) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const pair = pairDraftSet(stage.game, Number(index), side, value);
+  if (!pair) return false;
+  lessonEditQuestionTouch(stageId);
+  const row = document.querySelector('[data-lesson-pair="' + stageId + '-' + Number(index) + '"]');
+  if (row) row.dataset.pairProblem = pairDraftProblem(pair) ? '1' : '';
+  return true;
+}
+
+function lessonGameEditPairAdd(stageId) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const added = pairDraftAdd(stage.game);
+  if (!added) {
+    toast('Chặng này không thêm được cặp nữa (tối đa 12 cặp).');
+    return false;
+  }
+  lessonEditQuestionTouch(stageId);
+  render();
+  return true;
+}
+
+function lessonGameEditPairRemove(stageId, index) {
+  const stage = lessonEditStageById(stageId);
+  if (!stage || !stage.game) return false;
+  const removed = pairDraftRemove(stage.game, Number(index));
+  if (!removed) {
+    toast('Một chặng ghép cặp cần ít nhất 2 cặp.');
+    return false;
+  }
+  lessonEditQuestionTouch(stageId);
+  render();
+  return true;
+}
