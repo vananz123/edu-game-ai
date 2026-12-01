@@ -6,6 +6,45 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #389 Chạy trọn 5 chặng bằng tay máy, và ba lỗi thật lộ ra dọc đường
+
+- **Việc đã làm:** viết một bộ tự chơi (`tests/ui/ui-lesson-autorun-full.js`) chơi **trọn** một bài học
+  5 chặng bằng chế độ "Chạy cả bài" trên bản dựng thật: tạo bài học từ chữ dán (bộ thiết kế cho ra
+  `quiz + matching + treasure-hunt + quiz(điền từ) + race`), bật chế độ, tự trả lời từng loại trò, và
+  dọn sạch bài học của chính nó. **Kết quả: cả 5 chặng "Đã hoàn thành", chế độ tự tắt ở chặng cuối,
+  `autoRun=false`, banner `off`** — phần chưa kiểm của #388 nay đã kiểm.
+- **Ba lỗi thật do phép đo này tìm ra:**
+  1. **Mở bài học KHÁC không xoá `running` của bài trước** ⇒ chặng của bài MỚI không được ghi dấu, và
+     tệ hơn: mã trò mỗi chặng chỉ là `lesson-stage-N` nên **hai bài khác nhau có mã trùng** ⇒ một dấu
+     có thể rơi sang bài cũ. Nay `lessonGameOpen` xoá `running` + `autoRun` khi mở bài khác, và
+     `lessonStageFinished` kiểm thêm: chặng đang chạy phải thật sự mang đúng trò đó, không thì không
+     ghi gì (một dấu sai bài học tệ hơn một dấu thiếu).
+  2. **`askText()` để lại tấm nền phủ toàn trang khi hộp trước chưa đóng** ⇒ đo được **150 tấm
+     `ask-text-backdrop` xếp chồng** trong một phiên; tấm cuối nuốt mọi cú bấm của trang. Đây là lỗi
+     người dùng thật (mở "✎ Đổi tên người chơi" hai lần là hỏng cả trang), không phải lỗi của cổng.
+     Nay `askText` dọn mọi tấm nền cũ trước khi mở hộp mới. Cổng `ui-results-rename-check` có thêm
+     phép đo: mở hai lần ⇒ **1** tấm nền, đóng ⇒ **0** (**9 → 10/10**).
+  3. **Cổng tự đỏ oan vì trạng thái sót của lần đo trước:** một sân chơi/hộp thoại còn mở phủ lên
+     trang làm phép "bấm trúng" đọc ra tấm nền khác. Nay cổng `ui-lesson-games-check` tự đóng sân chơi
+     và hộp thoại còn sót ở đầu lượt đo, và **nói ra** khi phải làm vậy.
+- **Cổng `ui-lesson-games-check` 31 → 33/33:** thêm (a) mở bài học KHÁC ⇒ `running`/`autoRun` bị xoá,
+  (b) bài học TẠM của phép đo đó đã bị xoá. Phép đo dùng bài tạm của riêng nó để không làm bẩn tiến
+  trình bài kiểm thử chính (đã từng làm: chặng "Đã hoàn thành" bị đổi thành "Đã gián đoạn").
+- **Bộ tự chơi học được gì (ghi lại để lần sau không đo lại):** `state.treasurePlay` không có
+  `stageIndex` (câu hỏi ở `game.treasureHunt.stages[i].question`); màn "hành trình" của kho báu chỉ đi
+  tiếp bằng `#journeyGoNextBtn`/`#confirmStoryModalBtn` (nút trên bản đồ là `div`, bấm không có gì);
+  đường đua dùng `state.racePlay.currentQ` + `#drawQuestionBtn` + `#raceContinueBtn`; câu điền từ cần
+  `#textAnswerInput` + `#textAnswerBtn`; thẻ ghép cặp đã ghép mang lớp **`matched`** (không phải
+  `is-matched`). Ba lần đầu bộ tự chơi đứng im ở đúng ba chỗ này — mỗi lần là một giả định sai của
+  chính nó, không phải lỗi của app.
+- **Kiểm lại:** `tsc` sạch · unit **125/125** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu · `cargo tauri build` OK · `ui-lesson-games-check` **33/33** ·
+  `ui-results-rename-check` **10/10** · `ui-lesson-autorun-full` **5/5 chặng** trên binary mới.
+- **Chưa kiểm:** chạy cả bài trên máy chiếu/LAN; hành vi khi bật chế độ rồi tắt app giữa chừng (không
+  lưu xuống đĩa nên lần mở sau luôn TẮT — đúng ý, nhưng chưa đo).
+- **Việc nên làm tiếp:** đưa `ui-lesson-autorun-full` vào bộ cổng chạy trước khi phát hành; sau đó là
+  trình soạn câu hỏi theo TỪNG CÂU của một chặng (hiện chỉ sửa được ở mức chặng).
+
 ### 2026-12-01 — #388 "Chạy cả bài": bật một nút thì đi một mạch từ chặng 1 đến chặng cuối
 
 - **Yêu cầu:** thêm cơ chế giao diện ở đầu bài học cho phép tự chạy từ chặng 1 đến chặng cuối (việc
@@ -101,39 +140,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Việc nên làm tiếp:** chủ dự án chạy lại bản mới và bấm "✨ Tạo bằng AI" — nếu vẫn hỏng thì câu trên
   màn hình sẽ nói ĐÚNG loại lỗi (hết lượt kèm 10/10 + kỳ, hay giới hạn tần suất); kỳ `19/11 – 02/12`
   cũng tự mở lại 10 lượt từ 03/12.
-
-### 2026-11-30 — #386c Đo model THẬT: lời khuyên chung bị bỏ qua, chỉ định từng chặng thì mô hình theo
-
-- **Việc đã làm:** gọi thật `POST /v1/generate` với `kind: 'lesson'` qua gateway đang chạy
-  (`scripts/probe-live-lesson.mjs`, mới): tạo **tài khoản tổng hợp** bằng admin API (email đã xác nhận),
-  lấy access token bằng password grant, gọi gateway, rồi **xoá tài khoản** trong `finally` — đo mà không
-  để lại rác và không đụng lượt của giáo viên thật. Script cũng chạy payload đó qua `gameLessonFromAi` +
-  `validateGameLesson` và lưu lại **`tests/fixtures/lesson-ai-live.json`** (payload model + bài học đã
-  dựng).
-- **Kết quả lần 1 (prompt cũ):** 200 sau 5,9 s, `provider=gemini-3.5-flash-lite`, usage `1/10` gói free;
-  bộ đọc phía máy chủ **chấp nhận** payload; 3 chặng / 7 câu; **cả 3 chặng đều `quiz`** dù prompt có câu
-  "dùng ít nhất hai loại trò khác nhau" ⇒ **lời khuyên chung bị bỏ qua**.
-- **Sửa prompt lần 1:** thêm câu đòi ít nhất hai loại trò ⇒ đo lại **vẫn toàn `quiz`**. Một lời khuyên
-  trừu tượng không phải một chỉ dẫn.
-- **Sửa prompt lần 2 (chốt):** `lessonPrompt` gán **đích danh** loại trò cho từng chặng
-  (`chặng 1 "quiz", chặng 2 "matching", chặng 3 "scenario", …`, xoay vòng 5 loại) ⇒ đo thật: **quiz +
-  matching**, lần sau **quiz + matching + scenario**. Đây là lý do prompt sinh danh sách thay vì nói
-  "hãy đa dạng".
-- **Một phát hiện phụ:** mô hình có lúc trả **2 chặng** khi xin 3 (nó tự bỏ một chặng vì không đủ dữ kiện).
-  Bộ đọc chấp nhận (`≥2` chặng), và câu báo trong app đọc đúng số chặng thật ("AI đã soạn 2 chặng"),
-  không hứa số đã xin.
-- **Fixture thật thay cho niềm tin:** `tests/unit/game-lesson-from-ai-live.test.ts` (mới) đọc fixture
-  và kiểm 4 điều — bài học qua `validateGameLesson` với 0 lỗi; dựng lại từ **payload** model trả ra cùng
-  số chặng/loại trò; mỗi chặng có ≥2 mục chơi được; đáp án đúng luôn nằm trong phương án của câu đó.
-  Cổng UI thay `cloudGenerateLesson` bằng payload dựng sẵn nên **không** chứng minh được điều này.
-- **Hai lỗi tự bắt khi viết fixture:** (1) test đọc fixture bằng đường dẫn `dist/tests/fixtures` — thư
-  mục đó không tồn tại vì fixture không được chép vào `dist`, phải đi ba cấp lên gốc repo; (2) test
-  "dựng lại" ban đầu đưa `fixture.lesson` (đã là `GameLesson`) vào `gameLessonFromAi` ⇒ đúng câu "ít hơn
-  2 chặng dùng được", vì đó là **sai đầu vào**, không phải lỗi mapper; nay fixture giữ cả `payload`.
-- **Kiểm lại:** `tsc` sạch · unit **124 → 125/125** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:embedded` khớp (6 228,9 KiB) · `smoke:gateway` **4/4** (0.5.7) · worker đã triển khai lại với
-  prompt mới (upload 200, 817 175 B) · ba lần gọi thật đều 200 và đều qua bộ kiểm.
-- **Chưa kiểm:** chất lượng câu hỏi do giáo viên chấm trong tiết thật; một lần chạy từ **app đã đăng
-  nhập** (đường Rust → gateway) — script đo trực tiếp gateway, không qua DPAPI của app.
-- **Việc nên làm tiếp:** chạy thử trọn đường trong app bằng một tài khoản thật (bấm "✨ Tạo bằng AI"),
-  rồi tới trình soạn câu hỏi theo **từng câu** của một chặng.

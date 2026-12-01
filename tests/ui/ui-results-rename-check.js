@@ -162,6 +162,25 @@ const SNAP = String.raw`(() => {
 
   await c.evaluate(`(() => { const x = document.querySelector('[data-play-close]'); if (x) x.click(); return 1; })()`);
   await c.settle(700);
+  /* #391 — CHỈ MỘT hộp askText tại một lúc. Mỗi lần mở là một tấm nền phủ toàn trang; hai lần mở
+     liền nhau từng để lại hai tấm, và một phiên đo tích lại 150 tấm làm cả trang không bấm được nữa
+     (cổng khác báo oan "nút bị che"). Phép đo: mở hai lần, đếm tấm nền, rồi đóng. */
+  const singleDialog = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    askText({ title: 'Lần một', label: 'Tên', value: 'A' });
+    await sleep(200);
+    askText({ title: 'Lần hai', label: 'Tên', value: 'B' });
+    await sleep(300);
+    const overlays = document.querySelectorAll('.ask-text-backdrop').length;
+    const cancel = document.querySelector('.ask-text-backdrop [data-ask-cancel]');
+    if (cancel) cancel.click();
+    await sleep(250);
+    return { overlays, afterClose: document.querySelectorAll('.ask-text-backdrop').length };
+  })()`);
+  check('mở askText hai lần liền ⇒ chỉ MỘT tấm nền (không xếp chồng, không nuốt cú bấm của trang)',
+    singleDialog.overlays === 1 && singleDialog.afterClose === 0,
+    'tấm nền khi mở hai lần: ' + singleDialog.overlays + ' · sau khi đóng: ' + singleDialog.afterClose);
+
   await c.send('Emulation.clearDeviceMetricsOverride', {});
 
   const failed = results.filter((row) => !row.ok).length;

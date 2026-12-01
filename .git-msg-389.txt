@@ -1,0 +1,29 @@
+#389 Chạy trọn 5 chặng bằng máy, và ba lỗi thật lộ ra dọc đường
+
+- tests/ui/ui-lesson-autorun-full.js (mới): tạo bài học 5 chặng từ chữ dán, bật "Chạy cả bài", tự chơi
+  đủ 5 loại trò (quiz, ghép cặp, kho báu, điền từ, đường đua) trên bản dựng thật, rồi xoá đúng bài học
+  của nó. Kết quả: cả 5 chặng "Đã hoàn thành", chế độ tự tắt ở chặng cuối.
+
+Ba lỗi thật lộ ra:
+- Mở bài học KHÁC không xoá running của bài trước => chặng của bài mới không được ghi dấu; và vì mã
+  trò mỗi chặng là lesson-stage-N (trùng giữa hai bài), một dấu có thể rơi sang bài cũ. Nay
+  lessonGameOpen xoá running + autoRun + token khi mở bài khác, và lessonStageFinished kiểm thêm
+  "chặng đang chạy phải thật sự mang đúng trò đó" — không khớp thì không ghi gì.
+- askText() để lại tấm nền phủ toàn trang khi hộp trước chưa đóng: đo được 150 tấm
+  ask-text-backdrop xếp chồng trong một phiên, tấm cuối nuốt mọi cú bấm. Nay chỉ MỘT hộp tại một lúc
+  (dọn tấm nền cũ trước khi mở). Cổng ui-results-rename-check thêm phép đo: mở hai lần => 1 tấm nền,
+  đóng => 0 (9 -> 10/10).
+- Cổng tự đỏ oan vì trạng thái sót của lượt trước (sân chơi/hộp thoại còn mở): nay cổng tự đóng và
+  nói ra. Cổng ui-lesson-games-check 31 -> 33/33, gồm phép đo "mở bài khác => running/autoRun bị xoá"
+  dùng bài học TẠM của riêng nó (để không đổi "Đã hoàn thành" thành "Đã gián đoạn" như lần đầu).
+
+Bộ tự chơi học đúng trạng thái từng trò: kho báu giữ câu hỏi ở treasureHunt.stages[i].question và chỉ
+đi tiếp bằng #journeyGoNextBtn/#confirmStoryModalBtn (nút trên bản đồ là div); đường đua dùng
+racePlay.currentQ + #drawQuestionBtn + #raceContinueBtn; điền từ cần #textAnswerInput; thẻ ghép cặp
+mang lớp "matched".
+
+Kiểm: tsc sạch · unit 125/125 · check sạch · verify:css 66/66 · cargo tauri build OK (installer
+16 479 140 B) · ui-lesson-games-check 33/33 · ui-results-rename-check 10/10 ·
+ui-lesson-autorun-full 5/5 chặng.
+
+docs: STATUS #389 (mới nhất; #387 -> docs/handoff/status/2026-12-01.md), DECISIONS #389, ROADMAP.

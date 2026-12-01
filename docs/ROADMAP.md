@@ -3,6 +3,18 @@
 
 
 
+
+## Chạy trọn bài học bằng máy + ba lỗi thật (#389, 2026-12-01)
+
+- `tests/ui/ui-lesson-autorun-full.js`: tạo bài học 5 chặng từ chữ dán, bật "Chạy cả bài", tự chơi cả
+  5 loại trò, đòi cả 5 chặng "Đã hoàn thành" và chế độ tự tắt ở chặng cuối; dọn sạch bài học của nó.
+- Sửa: mở bài học khác xoá `running`/`autoRun`; `lessonStageFinished` kiểm chặng-đang-chạy phải mang
+  đúng trò (mã `lesson-stage-N` trùng giữa hai bài); `askText` chỉ một hộp tại một lúc (150 tấm nền phủ
+  trang trong một phiên); cổng tự dọn sân chơi/hộp thoại sót và nói ra.
+- Cổng: `ui-lesson-games-check` **33/33** · `ui-results-rename-check` **10/10**.
+- Còn treo: chạy cả bài trên máy chiếu/LAN; đưa bộ tự chơi vào bộ cổng trước phát hành; trình soạn câu
+  hỏi theo từng câu.
+
 ## "Chạy cả bài" cho Bài học trò chơi (#388, 2026-12-01)
 
 - Thanh "▶ Chạy cả bài / ■ Dừng" ở đầu mục lục bài học: bật thì tự mở chặng 1, hết mỗi chặng tự sang

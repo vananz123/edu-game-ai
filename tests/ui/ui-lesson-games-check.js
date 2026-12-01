@@ -67,6 +67,27 @@ const CREATE = String.raw`(async () => {
     lessonGamesState.lessons = [];
     return 1;
   })()`);
+  /* Một sân chơi còn MỞ từ lần đo trước sẽ phủ lên trang và làm mọi phép đo "bấm trúng" đọc sai —
+     chính lỗi này xuất hiện trong lượt đo này ("nút AI bị che"). Đóng nó trước khi đo. */
+  const leftoverSurface = await c.evaluate(`(() => {
+    const close = document.querySelector('[data-play-close]');
+    if (!close) return false;
+    close.click();
+    return true;
+  })()`);
+  if (leftoverSurface) console.log('  (đã đóng một sân chơi còn mở từ lần đo trước)');
+  /* Và mọi HỘP THOẠI còn mở (askText/confirmAction) — chúng phủ lên trang và làm phép đo "bấm trúng"
+     đọc ra một tấm nền khác. Đo được: một hộp "Đổi tên người chơi" còn sót từ lần đo trước khiến cổng
+     báo nút AI "không bấm trúng được" trong khi nút vẫn nằm đúng chỗ. */
+  const leftoverDialog = await c.evaluate(`(() => {
+    const cancel = document.querySelector('.ask-text-backdrop [data-ask-cancel]') || document.querySelector('#modalRoot .modal [data-close]');
+    if (!cancel) return false;
+    cancel.click();
+    return true;
+  })()`);
+  if (leftoverDialog) console.log('  (đã đóng một hộp thoại còn mở từ lần đo trước)');
+  await c.settle(900);
+
   await c.evaluate(`window.__lessonText = ${JSON.stringify(LESSON_TEXT)}; 1`);
   await c.evaluate(`window.__errs385 = []; window.addEventListener('error', (e) => window.__errs385.push(String(e.message))); 1`);
 
@@ -516,6 +537,50 @@ const CREATE = String.raw`(async () => {
     autoStop.onAfterStop === false && autoStop.banner === 'off' && autoStop.playOpen === false &&
       /từ chặng 1/u.test(autoStop.note),
     'sau khi dừng: autoRun=' + autoStop.onAfterStop + ' · banner=' + autoStop.banner + ' · note="' + autoStop.note.slice(0, 60) + '"');
+
+  /* 5d. #390 — mở một bài học KHÁC thì chặng đang chạy và chế độ "chạy cả bài" phải rơi lại.
+     Lỗi thật đã đo được: sau khi tạo bài mới, running.lessonId vẫn là bài TRƯỚC, nên chặng của bài
+     mới không được ghi dấu (mã trò lesson-stage-1 lại trùng nhau giữa hai bài).
+     Phép đo dùng bài học TẠM của riêng nó: bật chạy cả bài ở bài tạm sẽ đánh dấu "gián đoạn" lên chặng
+     của bài đó, nên không được làm bẩn tiến trình của bài kiểm thử ở trên. */
+  const SCRATCH_TEXT = "Quang hợp là quá trình lá cây tạo chất hữu cơ nhờ ánh sáng mặt trời. Lá cây có lục lạp chứa chất diệp lục. Rễ cây hút nước và muối khoáng từ đất. Thân cây vận chuyển nước lên lá.";
+  const crossLesson = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const testLessonId = lessonGamesState.open.lesson.id;
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(900);
+    document.querySelector('#lessonGamePasteTitle').value = 'Bài tạm #390';
+    document.querySelector('#lessonGamePasteText').value = ${JSON.stringify(SCRATCH_TEXT)};
+    document.querySelector('#lessonGameFromTextBtn').click();
+    await sleep(2400);
+    const scratchId = lessonGamesState.open.lesson.id;
+    document.querySelector('[data-lesson-stage]').click();
+    await sleep(1500);
+    const before = {
+      running: lessonGamesState.running ? lessonGamesState.running.stageId : null,
+      autoRun: lessonGamesState.autoRun,
+      lessonId: scratchId
+    };
+    document.querySelector('[data-play-close]').click();
+    await sleep(800);
+    await lessonGameOpen(testLessonId);
+    await sleep(700);
+    const after = {
+      running: lessonGamesState.running,
+      autoRun: lessonGamesState.autoRun,
+      openLesson: lessonGamesState.open.lesson.id
+    };
+    await desktop.call('deleteGameLessons', [scratchId]);
+    return { before, after, testLessonId, scratchId };
+  })()`);
+  check('mở bài học KHÁC ⇒ chặng đang chạy và chế độ "chạy cả bài" bị xoá (không ghi dấu sang bài cũ)',
+    crossLesson.after.running === null && crossLesson.after.autoRun === false &&
+      crossLesson.after.openLesson === crossLesson.testLessonId,
+    'trước: chạy=' + (crossLesson.before.running || 'không') + ' auto=' + crossLesson.before.autoRun +
+      ' · sau: chạy=' + JSON.stringify(crossLesson.after.running) + ' auto=' + crossLesson.after.autoRun);
+  const scratchGone = await c.evaluate(
+    `desktop.call('listGameLessons').then((list) => (list || []).filter((x) => /Bài tạm #390/u.test(String(x.title || ''))).length)`);
+  check('bài học tạm của phép đo 5d đã bị xoá khỏi kho', scratchGone === 0, 'còn ' + scratchGone + ' bài tạm');
 
   // 6. Đóng bài học, mở lại từ danh sách ⇒ tiến trình còn nguyên, nội dung không đổi.
   await c.evaluate(`(() => { const x = document.querySelector('[data-play-close]'); if (x) x.click(); return 1; })()`);

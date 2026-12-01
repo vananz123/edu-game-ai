@@ -6420,3 +6420,29 @@ chạy là NGẦM.
    `display:inline-flex` của `.btn`), thanh giữ đúng 48px ở cả hai trạng thái — đo ở 1366 và 1024.
 7. **Phép "dọn dẹp" của cổng chỉ được đòi thứ cổng đã tạo.** Cổng từng đỏ oan vì máy có một bài học
    THẬT của chủ dự án; một phép dọn dẹp đòi "danh sách rỗng" là một phép dọn dẹp có thể xoá dữ liệu thật.
+
+### #389 — Mã trò của một chặng KHÔNG chứng minh chặng đó thuộc bài nào; và một hộp thoại phải là MỘT
+
+**Bối cảnh:** đo "chạy cả bài" trên bản dựng thật (5 chặng, đủ 5 loại trò) lộ ra ba lỗi mà các cổng
+trước không thể thấy, vì chúng chỉ đo một bài học trong một phiên sạch.
+
+**Quyết định:**
+1. **Khoá nhận dạng của một lần chơi phải trọn bộ (bài học + chặng + trò).** Mã trò của chặng là
+   `lesson-stage-N`, nên hai bài học khác nhau có mã trùng. `lessonStageFinished` nay kiểm thêm rằng
+   chặng đang chạy **thật sự mang trò đó**; không khớp thì không ghi gì. Một dấu ghi sai bài học tệ hơn
+   một dấu thiếu.
+2. **Mở một bài học khác phải xoá trạng thái chạy của bài trước** (`running`, `autoRun`, token) — nếu
+   không, chặng của bài mới không được ghi dấu và chế độ "chạy cả bài" của bài cũ sống tiếp.
+3. **Chỉ MỘT hộp thoại `askText` tại một lúc.** Mỗi hộp là một tấm nền phủ toàn trang; hộp trước chưa
+   đóng mà mở hộp mới thì các tấm nền xếp chồng (đo được **150** trong một phiên) và tấm cuối nuốt mọi
+   cú bấm — trang "hỏng" mà không có lỗi nào trong console. `askText` dọn tấm nền cũ trước khi mở.
+4. **Cổng phải dọn trạng thái phủ của lần đo trước** (sân chơi, hộp thoại) trước khi đo "bấm trúng", và
+   phải NÓI RA khi đã dọn. Một phép đo hình học trên một trang bị phủ là một phép đo vô nghĩa.
+5. **Bài học tạm của một phép đo phải là của CHÍNH phép đo đó.** Phép đo "mở bài khác" từng chạy trên
+   bài kiểm thử chính và biến một chặng "Đã hoàn thành" thành "Đã gián đoạn" — tức là cổng tự làm bẩn
+   thứ nó vừa đo.
+6. **Một bộ tự chơi phải học đúng trạng thái của từng trò, không đoán.** Ghép cặp đánh dấu lớp
+   `matched`; kho báu giữ câu hỏi trong `treasureHunt.stages[i].question` và chỉ đi tiếp bằng nút của
+   màn hành trình; đường đua dùng `racePlay.currentQ`; điền từ cần ô nhập. Ba lần đứng im đầu tiên đều
+   là giả định sai của bộ đo, không phải lỗi của app — nên khi một phép đo "đứng im", phải đọc mã của
+   trò trước khi kết luận sản phẩm hỏng.

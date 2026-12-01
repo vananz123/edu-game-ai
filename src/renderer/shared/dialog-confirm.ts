@@ -55,6 +55,11 @@ function askText(options) {
   // `resolve()` trần trong arrow function bị báo là "hàm chưa khai báo" (dương tính giả).
   const dialog = { settle: function () {} };
   const promise = new Promise((resolver) => { dialog.settle = resolver; });
+  /* #391 — CHỈ MỘT hộp tại một lúc. Mỗi lần gọi tạo một tấm nền phủ toàn trang; nếu lần trước chưa
+     đóng (một lớp gọi hai lần, hoặc lượt đo không bấm nút nào) thì các tấm nền xếp chồng và tấm cuối
+     nuốt mọi cú bấm của trang — đo được 150 tấm `ask-text-backdrop` chồng nhau trong một phiên, và
+     cổng báo "nút AI không bấm trúng được" trong khi nút vẫn nằm đúng chỗ. Dọn trước khi mở. */
+  document.querySelectorAll('.ask-text-backdrop').forEach((stale) => stale.remove());
   {
     const overlay = document.createElement('div');
     overlay.className = 'modal-backdrop ask-text-backdrop';

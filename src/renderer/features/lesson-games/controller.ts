@@ -70,6 +70,16 @@ async function lessonGameOpen(lessonId) {
       toast('Không tìm thấy bài học này.');
       return false;
     }
+    /* #390: mở một bài học KHÁC thì mọi thứ của bài trước phải rơi lại: `running` (chặng đang chạy) và
+       chế độ "chạy cả bài". Mã trò của chặng là `lesson-stage-1`... nên hai bài học khác nhau có mã
+       trùng nhau; một `running` còn sót lại từ bài trước sẽ khiến chặng của bài MỚI không được ghi
+       dấu (và tệ hơn: dấu rơi sang bài cũ). Đo được: sau khi tạo bài mới, `running.lessonId` vẫn là
+       bài trước và `lessonStageFinished` im lặng bỏ qua. */
+    if (!lessonGamesState.open || lessonGamesState.open.lesson.id !== (payload.lesson && payload.lesson.id)) {
+      lessonGamesState.running = null;
+      lessonGamesState.autoRun = false;
+      lessonGamesState.autoRunToken += 1;
+    }
     lessonGamesState.open = { lesson: payload.lesson, progress: payload.progress || null };
     // Mở một bài học là bắt đầu XEM nó: bản nháp sửa của bài khác (hoặc của lượt trước) phải bỏ đi,
     // nếu không trang sẽ mở thẳng vào form sửa của bài cũ.
@@ -311,6 +321,11 @@ function lessonStageFinished(game, summary) {
   if (running.gameId && game.id && String(game.id) !== String(running.gameId)) return;
   const open = lessonGamesState.open;
   if (!open || open.lesson.id !== running.lessonId) return;
+  /* Mã trò của một chặng chỉ là `lesson-stage-N`, nên nó KHÔNG chứng minh trò này thuộc bài học đang
+     mở. Kiểm thêm: chặng đang chạy phải thật sự mang trò đó. Không khớp ⇒ không ghi gì (một dấu sai
+     bài học còn tệ hơn một dấu thiếu). */
+  const stageOfRunning = (open.lesson.stages || []).find((stage) => stage.id === running.stageId);
+  if (!stageOfRunning || !stageOfRunning.game || String(stageOfRunning.game.id) !== String(game.id || '')) return;
   const now = new Date().toISOString();
   const points = Number(summary && summary.points);
   const maxPoints = Number(summary && summary.max);
