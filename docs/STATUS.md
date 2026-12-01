@@ -6,6 +6,52 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #388 "Chạy cả bài": bật một nút thì đi một mạch từ chặng 1 đến chặng cuối
+
+- **Yêu cầu:** thêm cơ chế giao diện ở đầu bài học cho phép tự chạy từ chặng 1 đến chặng cuối (việc
+  #385 cố ý KHÔNG có), và rà lại giao diện trang Bài học trò chơi.
+- **Quyết định:** đây là chế độ **do giáo viên bật**, mặc định TẮT — "không tự chuyển chặng" của #385
+  vẫn là hành vi mặc định, còn đi một mạch là một lựa chọn có tên trên màn hình, không phải một bất ngờ.
+- **Thanh "Chạy cả bài"** ngay dưới phần mô tả: nút "▶ Chạy cả bài", một câu nói ĐÚNG việc nút làm, và
+  nút "■ Dừng" chỉ hiện khi đang chạy. Câu đổi theo trạng thái: tắt → "Chạy một mạch từ chặng 1 (kể cả N
+  chặng đã xong) đến chặng 5, tự sang chặng kế khi hết mỗi chặng."; bật → "Đang chạy liên tục · chặng
+  2/5. Hết mỗi chặng tự sang chặng kế; bấm “Dừng” để quay lại tự chọn."
+- **Hành vi:** bật ⇒ mở NGAY chặng 1 (không bắt bấm từng chặng). Hết một chặng ⇒ chờ **2,2 giây** (để
+  đọc bảng điểm) rồi mở chặng kế, kèm toast "Chặng 2/5". Hết chặng cuối ⇒ tự tắt chế độ, về mục lục,
+  toast "Đã chạy hết 5 chặng. Điểm từng chặng ở mục lục." **Đóng sân chơi giữa chừng ⇒ chế độ tự tắt**:
+  một chế độ tự chạy còn bật sẽ tự mở trò tiếp theo giữa một tiết khác.
+- **Không có bất ngờ trễ:** mỗi lần bật/tắt tăng `autoRunToken`; lượt chuyển chặng đang chờ chết nếu
+  token đổi, nếu giáo viên đã bấm chặng khác, hoặc nếu trang không còn là trang bài học. Không có
+  `setTimeout` mồ côi nào bấm hộ giáo viên.
+- **Không đổi chiều cao:** thanh này cao **48px ở cả hai trạng thái** (nút "Dừng" hiện bằng `hidden`,
+  có luật riêng cho `hidden` vì `.btn` đặt `display:inline-flex`) — đo ở 1366×768 và 1024×700, không
+  tràn ngang ở cả hai.
+- **Rà giao diện trang (ảnh chụp + mô hình nhìn ảnh):** thanh và danh sách chặng thẳng hàng, không cắt
+  chữ; **một lỗi thật được sửa**: câu khi bật đọc "chặng 1." thiếu tổng số, vì vị trí lấy từ
+  `running` (rỗng khi đang ở mục lục) — nay luôn "chặng 1/5". Ảnh:
+  `tests/ui/shots/lesson-game-autorun-on-388.png`, `lesson-game-runbar-off-1366.png`,
+  `lesson-game-autorun-on-1024.png`. Ghi nhận (không phải lỗi): chặng 5 bị cắt ở đáy khung nhìn vì
+  trang dài hơn màn hình — cuộn được như mọi trang.
+- **Cổng `ui-lesson-games-check` 27 → 31/31:** (1) bật ⇒ tự mở chặng 1, banner `on`, nút Dừng hiện;
+  (2) xong một chặng ⇒ `running.stageId` là chặng **2** (không phải bấm tay) và chặng 1 "Đã hoàn thành";
+  (3) hết chặng **cuối** ⇒ tắt chế độ, không mở vòng lại chặng 1; (4) đóng sân chơi ⇒ tự tắt, "Dừng" trả
+  lại mục lục. **Canary đã chứng minh cổng biết đỏ:** bỏ lời gọi lập lịch trong `lessonStageFinished`
+  ⇒ **30/31**, đỏ đúng phép đo "tự sang chặng kế"; dựng lại thì 31/31.
+- **Sửa thêm một lỗi của chính cổng:** phép "dọn dẹp" đòi danh sách bài học RỖNG, nhưng máy này có một
+  bài học THẬT của chủ dự án (`di-tim-le-song-viktor-emil-frankL`) ⇒ cổng đỏ oan và có nguy cơ xoá dữ
+  liệu thật. Nay nó chỉ đòi **bài kiểm thử của mình** biến mất (đếm theo mã), và vẫn in tổng số bài học
+  trên máy để người đọc thấy nó không xoá nhầm gì.
+- **Kiểm lại:** `tsc` sạch · unit **125/125** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1295 hàm / 10 414 chỗ gọi) · `cargo tauri build` OK (installer
+  **16 476 628 B**) · `ui-lesson-games-check` **31/31** · `ui-dark-surface-check` **35/35 / 16 bề mặt** ·
+  `ui-page-trail-check` **38/38**.
+- **Chưa kiểm:** chạy trọn một bài học 5 chặng bằng tay trong tiết thật (cổng chỉ chơi hết chặng 1 rồi
+  đo bước tự chuyển; ba trò ghép cặp/kho báu/đường đua không được chơi hết trong cổng); bật chế độ rồi
+  đóng app giữa chừng (chế độ không được lưu xuống đĩa, nên lần mở sau luôn TẮT — đúng ý, nhưng chưa đo).
+- **Việc nên làm tiếp:** chạy thử cả bài ở 1366 và ở máy chiếu; nếu giáo viên muốn "chạy tiếp từ chặng
+  đang dở" thay vì luôn từ chặng 1 thì đó là một lựa chọn thứ hai đáng bàn (hiện chỉ có một nút, một
+  nghĩa).
+
 ### 2026-12-01 — #387 "Đã hết lượt" từng là câu trả lời cho MỌI 429, và trang AI không nói trước còn mấy lượt
 
 - **Báo cáo của chủ dự án:** "cứ báo không tạo được vì đã dùng hết lượt tạo AI của tháng, tuy nhiên tôi
@@ -91,68 +137,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   nhập** (đường Rust → gateway) — script đo trực tiếp gateway, không qua DPAPI của app.
 - **Việc nên làm tiếp:** chạy thử trọn đường trong app bằng một tài khoản thật (bấm "✨ Tạo bằng AI"),
   rồi tới trình soạn câu hỏi theo **từng câu** của một chặng.
-
-### 2026-11-30 — #386 "Tạo bài học bằng AI": model chỉ soạn CÂU HỎI, app dựng trò chơi
-
-- **Yêu cầu:** mục còn treo của #385 — sinh cấu trúc bài học bằng model (`kind: 'lesson'`), thay vì chỉ
-  có bộ thiết kế offline bóc cloze từ câu văn của giáo án.
-- **Ranh giới quyết định (điều quan trọng nhất của việc này):** AI **không được quyền dựng
-  `EducationalGame`**. Model trả `{title, subject, grade, description, objectives, stages[{title,
-  objective, description, durationMinutes, gameType, reason, questions[{prompt, options[],
-  correctIndex, explanation}]}]}`; `src/game-engine/game-lesson-from-ai.ts` biến câu hỏi đó thành đúng
-  schema của 5 trò đang có rồi tự kiểm bằng `validateGameLesson` — vẫn **một** luật kiểm, **một** đường
-  chơi, không schema game thứ hai.
-- **Hợp đồng mới, dùng chung hai gateway:** `server/lesson-prompt.ts` (không ném, không phụ thuộc
-  Express/Workers) chứa cả câu prompt lẫn bộ đọc `parseLessonPayload`. `server/index.ts` và
-  `worker/index.ts` chỉ thêm hai nhánh: `kind: z.enum(['game','lesson']).default('game')` +
-  `stageCount: 2..6`, và khi `kind === 'lesson'` thì gọi prompt/bộ đọc mới, trả `{lesson, provider,
-  usage}`.
-- **Luật kiểm ở phía máy chủ:** chặng có `gameType` ngoài danh sách trắng ⇒ **loại chặng** (không "đoán
-  gần nhất"); câu hỏi thiếu phương án / `correctIndex` trỏ ra ngoài ⇒ loại; còn **dưới 2 chặng dùng
-  được** ⇒ cả bài học hỏng (`not_enough_usable_stages`) và gateway `refund()` + `settle(failed)` + 502.
-  Trả một "bài học một chặng" sẽ khiến giáo viên tưởng AI làm đúng yêu cầu.
-- **Phía app:** `cloudGenerateLesson()` (cùng kênh, khác `kind`) → `gameLessonFromAi()` → mở thẳng **MỤC
-  LỤC**, **chưa ghi gì**; muốn giữ thì "Sửa bài học" → "Lưu bài học" (đúng luồng #385b đã có, nên kết quả
-  AI cũng qua `validateGameLesson` y như bài dựng offline). Hỏng ở bất kỳ bước nào ⇒ không ghi gì và câu
-  báo chỉ sang cách offline ("Tạo từ nội dung dán").
-- **Đáp án đúng tìm theo CHỮ, không theo chỉ số:** `correctIndex` của model đếm trên mảng gốc; app bỏ
-  phương án rỗng rồi ánh xạ lại ⇒ lệch chỉ số không thể biến đáp án đúng thành đáp án sai.
-- **Bốn lỗi tự bắt trong lúc làm:**
-  1. `CloudRequest` có hai trường mới ⇒ test Rust dựng struct bằng tay **không biên dịch** (E0063): sửa
-     cả test, và thêm test khẳng định request TRÒ CHƠI **không** gửi `kind` (gateway cũ không phải biết).
-  2. `parseLessonPayload('[]')` rơi vào nhánh "thiếu chặng" chứ không phải "sai hình dạng": nay từ chối
-     mảng ngay, để câu lỗi của gateway nói đúng chuyện.
-  3. `tests/unit/lesson-prompt.test.ts` trùng tên với `lesson-prompts.test.ts` có sẵn khi lọc theo tên —
-     không sai, nhưng phải chạy riêng để đọc đúng lỗi.
-  4. **Canary đầu tiên xanh oan:** tắt mapper rồi chỉ chạy `npm run build:tauri` — script này chép từ
-     `dist/src`, mà `dist/src` chỉ được `npm run build` sinh lại ⇒ binary vẫn chứa mã cũ. Canary đúng
-     phải `npm run build` **rồi** `build:tauri` **rồi** `cargo tauri build`; khi đó cổng đỏ đúng phép đo
-     ("0 chặng").
-- **Lỗi thứ năm, do ẢNH CHỤP bắt (cổng đã xanh oan):** nút "✨ Tạo bằng AI" được đặt trong
-  `<details>` **đang đóng** ("Hoặc dán thẳng nội dung bài học") ⇒ giáo viên không có đường nào tìm ra
-  tính năng, trong khi cổng vẫn 24/24 vì nó **gán giá trị vào `<textarea>` ẩn rồi bấm nút bằng DOM**.
-  Nay nút nằm ở hàng LUÔN THẤY cạnh "Tạo từ giáo án này", và nguồn chữ là: phần dán nếu đã có chữ, không
-  thì **giáo án đang chọn** (`getLessonDocument`); không có nguồn nào thì nói thẳng cần gì và KHÔNG gọi
-  máy chủ. Cổng thêm phép đo **bằng hình** (hộp ≥80×24, trong khung nhìn, không tổ tiên nào ẩn, bấm
-  trúng `elementFromPoint`), và phép đo này **đã chứng minh biết đỏ**: bọc lại nút trong `<details>` đóng
-  ⇒ `hiddenAncestor="details đóng"`, `onTop=false` ⇒ đỏ.
-- **Cổng `ui-lesson-games-check` 22 → 25/25:** thêm hai phép đo có thay `window.cloudGenerateLesson` (vì
-  đường thật cần đăng nhập + lượt + mạng): payload tốt ⇒ mục lục 2 chặng `['quiz','matching']`, **kho
-  vẫn 0**; payload lỗi (hết lượt) ⇒ toast nói rõ, **không tạo bài học nào**, nút trở lại bấm được. Canary
-  (mapper tắt) ⇒ **23/24**, đỏ đúng phép đo AI.
-- **Unit mới:** `tests/unit/lesson-prompt.test.ts` (7 nhóm: prompt có schema/số chặng/luật không bịa,
-  payload tốt, JSON hỏng, loại chặng hỏng, <2 chặng, tên + trần 6 chặng, kẹp thời lượng) và
-  `tests/unit/game-lesson-from-ai.test.ts` (6 nhóm: dựng hợp lệ qua `validateGameLesson`, đáp án theo
-  chữ, bỏ chặng hỏng, <2 chặng ⇒ null, đủ 5 loại trò, thời lượng). Bộ unit **122 → 124**.
-- **Kiểm lại:** `tsc` sạch · unit **124/124** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1285 hàm / 10339 chỗ gọi) · `check:embedded` **6 228,9 KiB** ·
-  `cargo test` **202/202** · `cargo tauri build` OK (installer 16 469 238 B) ·
-  `ui-lesson-games-check` **24/24** · `ui-answer-reveal-check` **13/13** · `ui-fill-blank-boxes-check`
-  **15/15** · `ui-dark-surface-check` **31/31**.
-- **Đã triển khai:** `node scripts/deploy-worker.js` (upload 200, 816 589 B, hai secret 200) ·
-  `smoke-gateway --expect-version 0.5.7` **4/4** · `POST /v1/generate` với `kind: "lesson"` không token
-  ⇒ **401** (không có đường nào sinh bài học mà không đăng nhập).
-- **Chưa kiểm:** một lần gọi model THẬT có token (cần tài khoản + lượt; cổng dùng payload dựng sẵn) —
-  chưa ai soạn bài học bằng AI trong tiết thật, nên chất lượng câu hỏi của model chưa được đo.
-- **Việc nên làm tiếp:** gọi thật một lần với `kind: 'lesson'` để đọc chất lượng câu hỏi; sau đó là
-  trình soạn câu hỏi theo từng câu cho một chặng.

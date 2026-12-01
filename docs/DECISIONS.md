@@ -6397,3 +6397,26 @@ trên giao diện nói hạn mức là của **tài khoản theo kỳ 14 ngày**
 6. **Không gán đè được `const` toàn cục thì đừng thử.** Cổng định thay `desktop.call` để đo hạn mức và
    thất bại IM LẶNG (`desktop` là `const` trong script toàn cục). Cách đúng: controller mở một cửa hẹp
    (`lessonGameQuotaSnapshot`) và cổng thay chính nó.
+
+### #388 — "Không tự chuyển chặng" vẫn là mặc định; đi một mạch là một lựa chọn CÓ TÊN
+
+**Bối cảnh:** #385 chốt "không auto-advance" sau khi đọc spec: giáo viên phải luôn biết mình đang ở chặng
+nào. Yêu cầu sau đó là "cho tự chạy từ chặng 1 đến chặng cuối". Hai điều này chỉ xung đột nếu chế độ tự
+chạy là NGẦM.
+
+**Quyết định:**
+1. **Chế độ tự chạy là do giáo viên bật, mặc định tắt**, và có tên trên màn hình ("▶ Chạy cả bài").
+   Không có đường nào để app tự đi tiếp mà giáo viên chưa từng bấm bật.
+2. **Nút nói đúng một nghĩa: bắt đầu từ chặng 1.** Không có "chạy tiếp từ chặng đang dở" trộn trong cùng
+   một nút; nếu sau này cần thì là một lựa chọn thứ hai, có nhãn riêng.
+3. **Đóng sân chơi là hết chế độ.** Một chế độ tự chạy còn bật sau khi giáo viên rời bài học sẽ tự mở
+   trò tiếp theo giữa một tiết khác — đó là hậu quả tệ nhất mà tính năng này có thể gây; nên nó không
+   được lưu xuống đĩa, và mọi đường đóng đều tắt nó.
+4. **Chờ 2,2 giây trước khi sang chặng kế**, vì bảng điểm của chặng vừa xong là thứ giáo viên cần đọc.
+   Chuyển ngay = giấu kết quả.
+5. **Lượt chuyển trễ phải có dấu.** `autoRunToken` tăng mỗi lần bật/tắt; lượt đang chờ tự huỷ nếu token
+   đổi, nếu giáo viên đã bấm chặng khác, hoặc nếu trang đã đổi. Không có hẹn giờ mồ côi bấm hộ ai.
+6. **Bật/tắt không được làm trang nhảy.** Nút "Dừng" hiện bằng `hidden` (kèm luật riêng để thắng
+   `display:inline-flex` của `.btn`), thanh giữ đúng 48px ở cả hai trạng thái — đo ở 1366 và 1024.
+7. **Phép "dọn dẹp" của cổng chỉ được đòi thứ cổng đã tạo.** Cổng từng đỏ oan vì máy có một bài học
+   THẬT của chủ dự án; một phép dọn dẹp đòi "danh sách rỗng" là một phép dọn dẹp có thể xoá dữ liệu thật.

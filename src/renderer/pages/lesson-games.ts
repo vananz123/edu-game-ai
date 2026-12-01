@@ -92,6 +92,23 @@ function renderLessonGames() {
   </section>`;
 }
 
+/**
+ * #388 — câu cạnh nút "Chạy cả bài". Nó nói ĐÚNG việc nút làm, theo trạng thái hiện tại: bật thì
+ * "đang chạy tới chặng x/y · hết mỗi chặng tự sang chặng kế", tắt thì "từ chặng 1 đến chặng cuối".
+ * Có chặng đã xong thì nói thêm là chạy cả bài vẫn bắt đầu lại từ chặng 1 — không lặng lẽ bỏ qua.
+ */
+function lessonAutoRunNote(lesson, stageCount, done) {
+  if (lessonGamesState.autoRun) {
+    const position = lessonGameStagePosition(lesson, lessonGamesState.running ? lessonGamesState.running.stageId : '');
+    // Chưa chạy chặng nào (đang ở mục lục) thì nói chặng 1 — vẫn kèm tổng số, không nói nửa câu.
+    const at = 'chặng ' + (position.position || 1) + '/' + stageCount;
+    // Không chép ký hiệu của nút vào câu chữ: nút "■ Dừng" đã ở ngay bên phải, câu chỉ cần gọi tên nó.
+    return 'Đang chạy liên tục · ' + at + '. Hết mỗi chặng tự sang chặng kế; bấm “Dừng” để quay lại tự chọn.';
+  }
+  if (done > 0) return 'Chạy một mạch từ chặng 1 (kể cả ' + done + ' chặng đã xong) đến chặng ' + stageCount + ', tự sang chặng kế khi hết mỗi chặng.';
+  return 'Chạy một mạch từ chặng 1 đến chặng ' + stageCount + ', tự sang chặng kế khi hết mỗi chặng.';
+}
+
 function renderLessonGamePage() {
   if (lessonGamesState.editing) return renderLessonGameEditor();
   const open = lessonGamesState.open;
@@ -129,7 +146,12 @@ function renderLessonGamePage() {
     <div class="lesson-game-head">
       ${lesson.description ? `<p class="lesson-game-desc">${escapeHtml(lesson.description)}</p>` : ''}
       ${objectives ? `<ul class="lesson-game-objectives">${objectives}</ul>` : ''}
-      <p class="field-hint">Chạy chặng nào cũng được — bài học không khoá theo thứ tự, và không tự chuyển sang chặng sau.</p>
+      <p class="field-hint">Chạy chặng nào cũng được — bài học không khoá theo thứ tự. Mặc định mỗi chặng đứng riêng; bật “Chạy cả bài” nếu muốn đi một mạch.</p>
+      <div class="lesson-game-runbar" data-lesson-autorun="${lessonGamesState.autoRun ? 'on' : 'off'}">
+        <button class="btn btn-primary btn-small" id="lessonGameAutoRunBtn"${lessonGamesState.autoRun ? ' disabled' : ''}>▶ Chạy cả bài</button>
+        <span class="lesson-game-runbar-note" id="lessonGameAutoRunNote">${escapeHtml(lessonAutoRunNote(lesson, stages.length, done))}</span>
+        <button class="btn btn-secondary btn-small" id="lessonGameAutoRunOff"${lessonGamesState.autoRun ? '' : ' hidden'}>■ Dừng</button>
+      </div>
       <button class="btn btn-secondary btn-small lesson-game-edit-btn" id="lessonGameEditBtn">✎ Sửa bài học</button>
     </div>
     <ol class="lesson-stage-list">${stageRows}</ol>
@@ -221,6 +243,10 @@ function wireLessonGames() {
 }
 
 function wireLessonGamePage() {
+  const autoRunButton = $('#lessonGameAutoRunBtn');
+  if (autoRunButton) autoRunButton.addEventListener('click', () => lessonGameStartAutoRun());
+  const autoRunOff = $('#lessonGameAutoRunOff');
+  if (autoRunOff) autoRunOff.addEventListener('click', () => lessonGameStopAutoRun(true));
   $('#pageContent').querySelectorAll('[data-lesson-stage]').forEach((button) => {
     button.addEventListener('click', () => lessonGameStartStage(button.dataset.lessonStage));
   });

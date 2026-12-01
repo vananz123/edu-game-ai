@@ -389,6 +389,134 @@ const CREATE = String.raw`(async () => {
     (await c.evaluate(`state.page === 'lesson-game'`)) === true,
     'trang: ' + (await c.evaluate('state.page')));
 
+  /* 5b. #388 — chế độ "chạy cả bài": bật thì app tự mở chặng 1, xong một chặng thì tự sang chặng
+     kế, và "Dừng" tắt hẳn. Phép đo trên KHÔNG dựa vào việc gán state: nó bấm nút thật rồi đọc
+     chặng đang chạy + hàng trong mục lục. */
+  const autoStart = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const button = document.querySelector('#lessonGameAutoRunBtn');
+    const before = {
+      on: lessonGamesState.autoRun,
+      note: (document.querySelector('#lessonGameAutoRunNote') || {}).textContent || '',
+      offHidden: (document.querySelector('#lessonGameAutoRunOff') || {}).hidden
+    };
+    button.click();
+    await sleep(1600);
+    const stages = lessonGamesState.open.lesson.stages;
+    return {
+      before,
+      after: {
+        on: lessonGamesState.autoRun,
+        runningStage: lessonGamesState.running ? lessonGamesState.running.stageId : null,
+        firstStage: stages[0].id,
+        playOpen: !!document.querySelector('#modalRoot .modal[data-player-theme]'),
+        note: (document.querySelector('#lessonGameAutoRunNote') || {}).textContent || '',
+        offHidden: (document.querySelector('#lessonGameAutoRunOff') || {}).hidden,
+        banner: (document.querySelector('.lesson-game-runbar') || {}).getAttribute ? document.querySelector('.lesson-game-runbar').getAttribute('data-lesson-autorun') : ''
+      }
+    };
+  })()`);
+  check('bật "Chạy cả bài" ⇒ tự mở chặng 1 và banner nói đang chạy liên tục (nút Dừng hiện ra)',
+    autoStart.before.on === false && autoStart.after.on === true &&
+      autoStart.after.runningStage === autoStart.after.firstStage && autoStart.after.playOpen === true &&
+      autoStart.after.offHidden === false && autoStart.after.banner === 'on' &&
+      /Đang chạy liên tục/u.test(autoStart.after.note) && /chặng 1\//u.test(autoStart.after.note),
+    'chặng đang chạy=' + autoStart.after.runningStage + ' · banner=' + autoStart.after.banner + ' · note="' +
+      autoStart.after.note.slice(0, 70) + '"');
+
+  const autoAdvance = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const stages = lessonGamesState.open.lesson.stages;
+    const firstId = stages[0].id;
+    const secondId = stages[1].id;
+    for (let guard = 0; guard < 14; guard += 1) {
+      const game = state.currentGame;
+      const question = game && game.questions ? game.questions[state.gameIndex] : null;
+      if (!question) break;
+      const optionButton = document.querySelector('[data-answer="' + question.correctOptionId + '"]');
+      if (optionButton) {
+        optionButton.click();
+        await sleep(380);
+        const next = document.querySelector('#nextQuestionBtn');
+        if (next && !next.classList.contains('hidden')) { next.click(); await sleep(380); }
+        continue;
+      }
+      const input = document.querySelector('#textAnswerInput');
+      if (input && question.correctAnswer) {
+        input.value = question.correctAnswer;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('#textAnswerBtn').click();
+        await sleep(380);
+        const next = document.querySelector('#nextQuestionBtn');
+        if (next && !next.classList.contains('hidden')) { next.click(); await sleep(380); }
+        continue;
+      }
+      break;
+    }
+    await sleep(3200);
+    return {
+      firstId, secondId,
+      runningStage: lessonGamesState.running ? lessonGamesState.running.stageId : null,
+      autoOn: lessonGamesState.autoRun,
+      note: (document.querySelector('#lessonGameAutoRunNote') || {}).textContent || '',
+      firstStatus: (document.querySelector('[data-lesson-stage-row="' + firstId + '"] .lesson-stage-status') || {}).textContent || ''
+    };
+  })()`);
+  check('xong một chặng khi đang chạy liên tục ⇒ TỰ sang chặng kế (không phải bấm tay)',
+    autoAdvance.runningStage === autoAdvance.secondId && autoAdvance.autoOn === true &&
+      /Đã hoàn thành/u.test(autoAdvance.firstStatus) && /chặng 2\//u.test(autoAdvance.note),
+    'đang chạy=' + autoAdvance.runningStage + ' (mong đợi ' + autoAdvance.secondId + ') · chặng 1=' +
+      String(autoAdvance.firstStatus).trim() + ' · note="' + autoAdvance.note.slice(0, 60) + '"');
+
+  const autoStop = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.querySelector('[data-play-close]').click();
+    await sleep(900);
+    const off = document.querySelector('#lessonGameAutoRunOff');
+    const visible = off ? !off.hidden : false;
+    if (off) off.click();
+    await sleep(600);
+    return {
+      visibleAfterClose: visible,
+      // Sau khi đóng sân chơi, chế độ phải TỰ TẮT — không sống sang tiết khác.
+      onAfterClose: null,
+      onAfterStop: lessonGamesState.autoRun,
+      note: (document.querySelector('#lessonGameAutoRunNote') || {}).textContent || '',
+      banner: (document.querySelector('.lesson-game-runbar') || {}).getAttribute ? document.querySelector('.lesson-game-runbar').getAttribute('data-lesson-autorun') : '',
+      playOpen: !!document.querySelector('#modalRoot .modal[data-player-theme]')
+    };
+  })()`);
+  /* 5c. Nhánh CUỐI bài: hết chặng cuối khi đang chạy liên tục ⇒ tắt chế độ ngay (không hẹn giờ, không
+     mở vòng lại chặng 1). Gọi đúng hàm lập lịch với mã chặng cuối thay vì chơi hết chặng cuối (nó có
+     thể là ghép cặp/đường đua — chơi hết trong cổng sẽ đo cả 3 trò, không phải phép đo này). */
+  const autoEnd = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const stages = lessonGamesState.open.lesson.stages;
+    lessonGamesState.autoRun = true;
+    const before = lessonGamesState.autoRunToken;
+    lessonGameScheduleNextStage(lessonGamesState.open.lesson, stages[stages.length - 1].id);
+    await sleep(2600);
+    const out = {
+      autoRun: lessonGamesState.autoRun,
+      tokenBumped: lessonGamesState.autoRunToken !== before,
+      playOpen: !!document.querySelector('#modalRoot .modal[data-player-theme]'),
+      note: (document.querySelector('#lessonGameAutoRunNote') || {}).textContent || '',
+      banner: (document.querySelector('.lesson-game-runbar') || {}).getAttribute ? document.querySelector('.lesson-game-runbar').getAttribute('data-lesson-autorun') : ''
+    };
+    render();
+    return out;
+  })()`);
+  check('hết chặng CUỐI khi đang chạy liên tục ⇒ tắt chế độ, không mở vòng lại chặng 1',
+    autoEnd.autoRun === false && autoEnd.tokenBumped === true && autoEnd.playOpen === false &&
+      autoEnd.banner === 'off' && /Chạy một mạch từ chặng 1/u.test(autoEnd.note),
+    'autoRun=' + autoEnd.autoRun + ' · banner=' + autoEnd.banner + ' · sân chơi mở=' + autoEnd.playOpen +
+      ' · note="' + autoEnd.note.slice(0, 50) + '"');
+
+  check('đóng sân chơi ⇒ chế độ chạy liên tục tự tắt; "Dừng" trả lại mục lục và không tự mở chặng nào',
+    autoStop.onAfterStop === false && autoStop.banner === 'off' && autoStop.playOpen === false &&
+      /từ chặng 1/u.test(autoStop.note),
+    'sau khi dừng: autoRun=' + autoStop.onAfterStop + ' · banner=' + autoStop.banner + ' · note="' + autoStop.note.slice(0, 60) + '"');
+
   // 6. Đóng bài học, mở lại từ danh sách ⇒ tiến trình còn nguyên, nội dung không đổi.
   await c.evaluate(`(() => { const x = document.querySelector('[data-play-close]'); if (x) x.click(); return 1; })()`);
   await c.settle(600);
@@ -558,14 +686,22 @@ const CREATE = String.raw`(async () => {
   const lessonId = created.lessonId;
   await c.evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(lessonId)}]).then(() => { lessonGamesState.lessons = lessonGamesState.lessons.filter((x) => x.id !== ${JSON.stringify(lessonId)}); render(); })`);
   await c.settle(1200);
+  /* Dọn dẹp phải chứng minh ĐÚNG thứ nó tạo ra đã biến mất — KHÔNG phải "danh sách rỗng": máy giáo
+     viên có thể còn bài học thật (đã có: một bài do chính chủ dự án tạo). Đếm theo MÃ của bài kiểm
+     thử, và vẫn in tổng số thẻ để người đọc biết cổng không xoá nhầm gì. */
   const afterDelete = await c.evaluate(String.raw`(async () => {
     const list = await desktop.call('listGameLessons');
     const leftover = (Array.isArray(list) ? list : []).filter((x) => x.id === ${JSON.stringify(lessonId)});
-    return { cards: document.querySelectorAll('[data-lesson-card]').length, leftover: leftover.length };
+    return {
+      cards: document.querySelectorAll('[data-lesson-card="${lessonId}"]').length,
+      total: document.querySelectorAll('[data-lesson-card]').length,
+      leftover: leftover.length
+    };
   })()`);
   check('bài học kiểm thử đã bị xoá khỏi kho (dọn dẹp của cổng)',
     afterDelete.cards === 0 && afterDelete.leftover === 0,
-    'còn ' + afterDelete.cards + ' thẻ · trong kho ' + afterDelete.leftover);
+    'thẻ của bài kiểm thử còn ' + afterDelete.cards + ' · trong kho ' + afterDelete.leftover +
+      ' · tổng số bài học trên máy (kể cả bài thật): ' + afterDelete.total);
 
   const errs = await c.evaluate(`window.__errs385 || []`);
   check('không có lỗi JavaScript nào trong suốt lượt đo', errs.length === 0, JSON.stringify(errs));

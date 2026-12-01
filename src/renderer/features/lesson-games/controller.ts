@@ -29,6 +29,14 @@ const lessonGamesState = {
    * nút khoá kèm lý do — thay vì bấm rồi mới biết.
    */
   aiQuota: undefined,
+  /**
+   * #388 — "chạy cả bài": giáo viên BẬT thì hết một chặng app tự sang chặng kế, hết chặng cuối thì
+   * về mục lục. Mặc định TẮT, và mọi lần đóng sân chơi đều tắt nó: một chế độ tự chạy còn bật sau
+   * khi giáo viên đã rời bài học sẽ tự mở trò tiếp theo giữa một tiết khác.
+   */
+  autoRun: false,
+  /** Tăng mỗi lần bật/tắt: huỷ lượt chuyển chặng đang chờ (không có chuyển trễ "mồ côi"). */
+  autoRunToken: 0,
   /** #385b: bản nháp đang sửa (null = chỉ xem mục lục). */
   editing: null,
   /** Câu lỗi của luật kiểm, hiện ngay trên trang soạn. */
@@ -221,9 +229,79 @@ async function lessonGameStartStage(stageId) {
   return true;
 }
 
+// --- #388: chế độ "chạy cả bài" ---------------------------------------------------------------
+
+/** Mã chặng kế tiếp trong bài học, hoặc chuỗi rỗng nếu đang ở chặng cuối. */
+function lessonGameNextStageId(lesson, stageId) {
+  const stages = (lesson && lesson.stages) || [];
+  const index = stages.findIndex((stage) => stage.id === stageId);
+  if (index < 0 || index + 1 >= stages.length) return '';
+  return stages[index + 1].id;
+}
+
+/** Vị trí 1-based của một chặng, và tổng số chặng — cho câu "chặng 2/5". */
+function lessonGameStagePosition(lesson, stageId) {
+  const stages = (lesson && lesson.stages) || [];
+  const index = stages.findIndex((stage) => stage.id === stageId);
+  return { position: index >= 0 ? index + 1 : 0, total: stages.length };
+}
+
+/** Bật "chạy cả bài" và mở NGAY chặng 1 (yêu cầu: tự chạy từ chặng 1 đến chặng cuối). */
+async function lessonGameStartAutoRun() {
+  const open = lessonGamesState.open;
+  if (!open || !open.lesson) return false;
+  const stages = lessonStagesOf(open.lesson);
+  if (!stages.length) {
+    toast('Bài học này chưa có chặng nào để chạy.');
+    return false;
+  }
+  lessonGamesState.autoRun = true;
+  lessonGamesState.autoRunToken += 1;
+  render();
+  toast('Chạy liên tục: chặng 1/' + stages.length + ' — hết một chặng sẽ tự sang chặng kế.');
+  return lessonGameStartStage(stages[0].id);
+}
+
+/** Tắt "chạy cả bài". Huỷ luôn lượt chuyển chặng đang chờ. */
+function lessonGameStopAutoRun(announce) {
+  const wasOn = lessonGamesState.autoRun;
+  lessonGamesState.autoRun = false;
+  lessonGamesState.autoRunToken += 1;
+  if (announce && wasOn) toast('Đã tắt chạy liên tục — chặng tiếp theo sẽ không tự mở.');
+  if (state.page === 'lesson-game') render();
+}
+
+/**
+ * Chặng vừa xong trong chế độ chạy liên tục: chờ một nhịp để giáo viên kịp đọc bảng điểm rồi mở
+ * chặng kế. Chờ bằng `setTimeout` + DẤU (token) chứ không bằng `await` trong luồng ghi tiến trình:
+ * giáo viên có thể bấm "Dừng" hoặc đóng sân chơi trong lúc chờ, và lượt chuyển trễ phải chết theo.
+ */
+function lessonGameScheduleNextStage(lesson, finishedStageId) {
+  const nextId = lessonGameNextStageId(lesson, finishedStageId);
+  const token = ++lessonGamesState.autoRunToken;
+  if (!nextId) {
+    lessonGamesState.autoRun = false;
+    const stages = lessonStagesOf(lesson);
+    if (state.page === 'lesson-game') render();
+    toast('Đã chạy hết ' + stages.length + ' chặng. Điểm từng chặng ở mục lục.');
+    return;
+  }
+  const position = lessonGameStagePosition(lesson, nextId);
+  setTimeout(() => {
+    // Huỷ nếu giáo viên đã tắt, đã đóng sân chơi, hoặc đã bấm một chặng khác trong lúc chờ.
+    if (!lessonGamesState.autoRun || lessonGamesState.autoRunToken !== token) return;
+    const running = lessonGamesState.running;
+    if (running && String(running.stageId) !== String(finishedStageId)) return;
+    if (state.page !== 'lesson-game') return;
+    toast('Chặng ' + position.position + '/' + position.total);
+    lessonGameStartStage(nextId);
+  }, 2200);
+}
+
 /**
  * Trò vừa chạy xong (được gọi từ `wireResultSession` của mọi trò, nên không trò nào phải biết về
- * bài học). Chỉ ghi dấu hoàn thành + mời giáo viên chọn bước tiếp — KHÔNG tự sang chặng sau.
+ * bài học). Ghi dấu hoàn thành; nếu giáo viên đã bật "chạy cả bài" thì mời chặng kế, còn không thì
+ * đứng yên và để giáo viên chọn (mặc định như #385).
  */
 function lessonStageFinished(game, summary) {
   const running = lessonGamesState.running;
@@ -245,6 +323,7 @@ function lessonStageFinished(game, summary) {
   );
   void lessonGamePinProgress(open.lesson.id, progress);
   if (state.page === 'lesson-game') render();
+  if (lessonGamesState.autoRun) lessonGameScheduleNextStage(open.lesson, running.stageId);
 }
 
 /** Đóng sân chơi một chặng mà chưa xong: đánh dấu "gián đoạn" để mục lục nói đúng sự thật. */
@@ -252,6 +331,9 @@ function lessonStageInterrupted() {
   const running = lessonGamesState.running;
   const open = lessonGamesState.open;
   lessonGamesState.running = null;
+  // Đóng sân chơi là hết "chạy cả bài": chế độ này không được sống qua một tiết khác.
+  lessonGamesState.autoRun = false;
+  lessonGamesState.autoRunToken += 1;
   if (!running || !open || open.lesson.id !== running.lessonId) return;
   const stageProgress = open.progress && open.progress.stages ? open.progress.stages[running.stageId] : null;
   if (!stageProgress || stageProgress.status === 'completed') return;

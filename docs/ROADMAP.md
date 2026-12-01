@@ -2,6 +2,16 @@
 
 
 
+
+## "Chạy cả bài" cho Bài học trò chơi (#388, 2026-12-01)
+
+- Thanh "▶ Chạy cả bài / ■ Dừng" ở đầu mục lục bài học: bật thì tự mở chặng 1, hết mỗi chặng tự sang
+  chặng kế (chờ 2,2 giây để đọc điểm), hết chặng cuối thì tắt và về mục lục. Mặc định TẮT; đóng sân chơi
+  là tắt; không lưu xuống đĩa.
+- Cổng `ui-lesson-games-check` **31/31** (canary bỏ lời gọi lập lịch ⇒ 30/31).
+- Còn treo: chạy trọn 5 chặng bằng tay trong tiết thật; chế độ "chạy tiếp từ chặng đang dở" (chưa có,
+  và sẽ là một lựa chọn riêng nếu cần).
+
 ## Hạn mức AI: câu báo đúng loại lỗi + hiện lượt trước khi bấm (#387, 2026-12-01)
 
 - 429 không kèm `usage` ⇒ `rate_limited` (không còn bị gọi là "hết lượt"); câu hạn mức tự ghép từ số
