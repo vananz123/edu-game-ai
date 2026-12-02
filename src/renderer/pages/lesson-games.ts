@@ -105,8 +105,21 @@ function renderLessonGames() {
   const options = plans
     .map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name || 'Giáo án không tên')}</option>`)
     .join('');
-  const createPanel = `<div class="panel lesson-game-create">
-    <div class="section-head"><h3>Tạo bài học từ giáo án</h3><span class="small">Chia giáo án thành nhiều chặng, mỗi chặng một trò có sẵn</span></div>
+  /* #403 — bảng tạo mở ĐẦY ĐỦ chỉ khi chưa có bài học nào; có bài rồi thì thu thành một nút
+     "＋ Tạo bài học mới". Một bảng chiếm gần nửa màn hình 1366×768 đẩy danh sách bài học xuống dưới —
+     trên máy chiếu giáo viên chỉ thấy bảng tạo. */
+  const createHidden = lessons.length > 0 && !lessonGamesState.createOpen;
+  const createCollapsed = lessons.length > 0
+    ? `<div class="lesson-game-create-collapsed">
+        <button class="btn btn-secondary btn-small" id="lessonGameCreateToggleBtn">＋ Tạo bài học mới</button>
+        <span class="small">Từ giáo án, bằng chữ dán, hoặc ghép từ trò có sẵn</span>
+      </div>`
+    : '';
+  const createPanel = `<div class="panel lesson-game-create"${createHidden ? ' hidden' : ''}>
+    <div class="section-head"><h3>Tạo bài học từ giáo án</h3><span class="small">Chia giáo án thành nhiều chặng, mỗi chặng một trò có sẵn</span>${
+      lessons.length
+        ? '<button class="btn btn-secondary btn-small" id="lessonGameCreateCollapseBtn" title="Thu gọn bảng tạo để thấy danh sách bài học">Thu gọn</button>'
+        : ''}</div>
     <div class="lesson-game-create-row">
       <label class="field lesson-game-create-select"><span>Giáo án đã lưu</span>
         <select id="lessonGamePlanSelect">${plans.length ? options : '<option value="">Chưa có giáo án nào</option>'}</select>
@@ -117,6 +130,9 @@ function renderLessonGames() {
       <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
     </div>
     ${lessonComposePanelHtml()}
+    <p class="field-hint" id="lessonGameCreateHow">Bấm nút trên: <strong>AI soạn câu hỏi trước</strong>;
+      chưa đăng nhập hoặc hết lượt thì app <strong>tự dựng bài học</strong> từ chính giáo án ấy (không cần
+      mạng). Dù đi đường nào, bài học tạo ra vẫn cần bạn xem lại rồi bấm “Lưu bài học”.</p>
     <p class="field-hint" id="lessonGameAiUsage" data-lesson-ai-usage></p>
     <details class="lesson-game-create-paste">
       <summary>Hoặc dán thẳng nội dung bài học</summary>
@@ -140,6 +156,7 @@ function renderLessonGames() {
   }
   return `<section class="panel lesson-games-page">
     <div class="section-head"><h3>Bài học trò chơi</h3><span class="small">${lessons.length} bài học đã lưu</span></div>
+    ${createCollapsed}
     ${createPanel}
     ${listHtml}
   </section>`;
@@ -231,11 +248,26 @@ function renderLessonGamePage() {
       <div class="lesson-stage-actions">${lessonStageActionHtml(stage, status)}</div>
     </li>`;
   }).join('');
-  return `<section class="panel lesson-game-page" data-lesson-id="${escapeHtml(lesson.id)}">
-    <div class="section-head">
-      <h3>${escapeHtml(lesson.title)}</h3>
-      <span class="small">${stages.length} chặng · ${lesson.totalMinutes} phút · ${done}/${stages.length} đã xong</span>
+  const unsaved = Boolean(lessonGamesState.open && lessonGamesState.open.unsaved);
+  return `<section class="panel lesson-game-page" data-lesson-id="${escapeHtml(lesson.id)}"${unsaved ? ' data-unsaved="1"' : ''}>
+    <div class="section-head lesson-game-titlebar">
+      <div class="lesson-game-titleblock">
+        <h3>${escapeHtml(lesson.title)}</h3>
+        <span class="small">${stages.length} chặng · ${lesson.totalMinutes} phút · ${done}/${stages.length} đã xong${
+          lesson.sourceName ? ` · từ giáo án <strong>${escapeHtml(lesson.sourceName)}</strong>` : ''}</span>
+      </div>
+      <div class="lesson-game-titlebar-actions">
+        ${lesson.sourceLessonId ? '<button class="btn btn-secondary btn-small" id="lessonGameSourceBtn" title="Mở kho giáo án và chỉ đúng tệp nguồn">📄 Xem giáo án</button>' : ''}
+        <button class="btn btn-secondary btn-small lesson-game-edit-btn" id="lessonGameEditBtn">✎ Sửa bài học</button>
+      </div>
     </div>
+    ${unsaved ? `<div class="lesson-unsaved-banner" data-lesson-unsaved>
+      <span class="lesson-unsaved-text"><strong>Bản nháp chưa lưu.</strong> Bài học này ${lesson.sourceName ? 'do AI soạn từ giáo án' : 'vừa được tạo'} và <strong>chưa có trong kho</strong> — rời trang là mất.</span>
+      <span class="lesson-unsaved-actions">
+        <button class="btn btn-primary btn-small" id="lessonSaveDraftBtn">Lưu bài học</button>
+        <button class="btn btn-secondary btn-small" id="lessonDiscardDraftBtn">Bỏ bản nháp</button>
+      </span>
+    </div>` : ''}
     <div class="lesson-game-head">
       ${lesson.description ? `<p class="lesson-game-desc">${escapeHtml(lesson.description)}</p>` : ''}
       ${objectives ? `<ul class="lesson-game-objectives">${objectives}</ul>` : ''}
@@ -245,7 +277,6 @@ function renderLessonGamePage() {
         <span class="lesson-game-runbar-note" id="lessonGameAutoRunNote">${escapeHtml(lessonAutoRunNote(lesson, stages.length, done))}</span>
         <button class="btn btn-secondary btn-small" id="lessonGameAutoRunOff"${lessonGamesState.autoRun ? '' : ' hidden'}>■ Dừng</button>
       </div>
-      <button class="btn btn-secondary btn-small lesson-game-edit-btn" id="lessonGameEditBtn">✎ Sửa bài học</button>
     </div>
     <ol class="lesson-stage-list">${stageRows}</ol>
     ${lessonStartBarHtml(stages, done)}
@@ -261,6 +292,17 @@ function wireLessonGames() {
   });
   $('#pageContent').querySelectorAll('[data-lesson-delete]').forEach((button) => {
     button.addEventListener('click', () => lessonGameDelete(button.dataset.lessonDelete, button.dataset.lessonTitle));
+  });
+  /* #403 — bảng tạo bài học thu gọn/mở bằng một nút. Đặt ở trang danh sách (không phải trang mục lục). */
+  const createToggle = $('#lessonGameCreateToggleBtn');
+  if (createToggle) createToggle.addEventListener('click', () => {
+    lessonGamesState.createOpen = true;
+    render();
+  });
+  const createCollapse = $('#lessonGameCreateCollapseBtn');
+  if (createCollapse) createCollapse.addEventListener('click', () => {
+    lessonGamesState.createOpen = false;
+    render();
   });
   /* #392/#396 — bảng chọn trò chơi dùng listener UỶ NHIỆM trên `#pageContent`: danh sách bài học nạp
      bất đồng bộ và có thể vẽ lại trang trong lúc giáo viên đang tick, làm mọi listener gắn theo nút cũ
@@ -426,6 +468,13 @@ function wireLessonGamePage() {
   });
   const edit = $('#lessonGameEditBtn');
   if (edit) edit.addEventListener('click', () => lessonGameStartEdit());
+  // #403: lưu / bỏ bản nháp chưa lưu, và mở giáo án nguồn.
+  const saveDraft = $('#lessonSaveDraftBtn');
+  if (saveDraft) saveDraft.addEventListener('click', () => lessonGameSaveDraft());
+  const discardDraft = $('#lessonDiscardDraftBtn');
+  if (discardDraft) discardDraft.addEventListener('click', () => lessonGameDiscardDraft());
+  const sourceBtn = $('#lessonGameSourceBtn');
+  if (sourceBtn) sourceBtn.addEventListener('click', () => lessonGameOpenSourcePlan());
   // #398: ba nút của màn hình bắt đầu.
   const startNext = $('#lessonStartBtn');
   if (startNext) startNext.addEventListener('click', () => lessonGameStartNext());

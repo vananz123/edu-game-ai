@@ -6654,3 +6654,24 @@ hàm của app là đủ cho phép đo MÀU; đường đi đã có phép đo ri
    TRƯỚC khi tạo trang release: bộ cài gọi gateway thật, một gateway cũ là một app cũ trong mắt người dùng.
 3. **Cổng UI chạy trên binary vừa build**, không phải bản cũ còn trong `target/` — cùng lý do đã ghi ở các
    bản trước; đây là bước dễ bỏ nhất khi vội.
+
+### #403 — Bảng tạo thu gọn theo dữ liệu; hành động thường dùng nằm ở đầu trang; bản nháp phải tự nói
+
+1. **Bảng tạo bài học là HÀNH ĐỘNG, không phải nội dung.** Chưa có bài học nào ⇒ mở đầy đủ (đó là việc duy
+   nhất làm được). Đã có bài ⇒ **một hàng "＋ Tạo bài học mới"**; nội dung của trang là danh sách. Một bảng
+   chiếm nửa màn hình 1366×768 đẩy chính bài học của giáo viên ra khỏi màn hình.
+2. **Quy trình phải nói trên màn hình, không chỉ trong `title`.** "AI soạn trước, tự dựng sau" là điều giáo
+   viên cần biết TRƯỚC lần chạm đầu, nên nó là một câu trong bảng (đo bằng hình chữ nhật), không phải một
+   tooltip mà không ai mở.
+3. **Việc làm thường xuyên nhất nằm ở đầu trang.** "Sửa bài học" ở cùng hàng với tên bài; một mục lục 5–12
+   chặng có nhiều nút, và một nút phụ nằm dưới phần mô tả là nút phải đi tìm.
+4. **Bài học phải khai NGUỒN của nó.** "… · từ giáo án <tên tệp>" + "Xem giáo án" chỉ đúng thẻ trong kho
+   (đánh dấu 1,8 giây). Không có nguồn thì không hiện nút — không bịa một liên kết không dẫn tới đâu.
+5. **Bản nháp chưa lưu phải tự nói, và có đường lưu ngay tại chỗ.** Một bài học AI trên màn hình mà không
+   nói "chưa có trong kho" là một cái bẫy: giáo viên rời trang và mất công soạn. Dải cảnh báo + "Lưu bài
+   học" + "Bỏ bản nháp" là mức tối thiểu; không dùng hộp thoại chặn điều hướng.
+6. **Trạng thái đọc được từ bộ nhớ vẫn phải VẼ LẠI sau mỗi lần dựng trang.** Dòng hạn mức AI biến mất sau
+   mỗi lần vẽ lại vì hàm đọc trả về sớm khi đã có số — một trạng thái "đã biết" không miễn cho phần tử mới
+   việc được vẽ.
+7. **Dữ liệu thật là một phép đo.** Cổng dựng một bài học **12 chặng** với tên tiếng Việt dài và slug dài
+   để chắc danh sách không tràn ngang và thẻ vẫn trong màn hình đầu — không đo bằng bài học một chặng.

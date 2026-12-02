@@ -51,6 +51,14 @@ const lessonGamesState = {
   loadedAt: 0,
   /** Câu lỗi của luật kiểm, hiện ngay trên trang soạn. */
   editProblems: [],
+  /**
+   * #403 — bảng "Tạo bài học" chỉ mở khi CHƯA có bài học nào, hoặc khi giáo viên bấm "＋ Tạo bài học
+   * mới". Bảng đầy đủ chiếm gần nửa màn hình 1366×768 và đẩy danh sách xuống dưới — với máy chiếu thì
+   * giáo viên chỉ thấy bảng tạo, không thấy bài học của mình.
+   */
+  createOpen: false,
+  /** Đã đặt `createOpen` theo dữ liệu thật một lần (có bài ⇒ thu gọn, chưa có ⇒ mở). */
+  createOpenSet: false,
   error: ''
 };
 
@@ -69,6 +77,12 @@ async function lessonGamesLoad(force) {
     lessonGamesState.loading = false;
     lessonGamesState.loaded = true;
     lessonGamesState.loadedAt = Date.now();
+    // #403: chưa có bài học nào ⇒ bảng tạo phải MỞ (đó là việc duy nhất làm được); đã có bài ⇒ thu gọn
+    // để danh sách là thứ đầu tiên giáo viên nhìn thấy.
+    if (!lessonGamesState.createOpenSet) {
+      lessonGamesState.createOpen = lessonGamesState.lessons.length === 0;
+      lessonGamesState.createOpenSet = true;
+    }
   }
   return lessonGamesState.lessons;
 }
@@ -630,7 +644,10 @@ async function lessonGameCreateFromAi(input) {
     const problems = built.problems && built.problems.length ? built.problems.join(' ') : 'AI trả về bài học không dùng được.';
     throw new Error(problems + ' Hãy thử lại hoặc dùng cách tạo offline.');
   }
-  lessonGamesState.open = { lesson: built.lesson, progress: null };
+  /* #403: bài học do AI soạn CHƯA được ghi vào kho. Trước đây giáo viên chỉ biết điều đó nếu đọc kỹ
+     câu toast — đóng trang là mất, mà màn hình không hề nói "chưa lưu". Nay bản nháp mang cờ
+     `unsaved: true` và trang mục lục hiện một dải cảnh báo có nút Lưu. */
+  lessonGamesState.open = { lesson: built.lesson, progress: null, unsaved: true };
   lessonGamesState.editing = null;
   lessonGamesState.editProblems = [];
   state.pageParent = 'lesson-games';
@@ -654,7 +671,13 @@ async function lessonGameQuotaSnapshot() {
 }
 
 async function lessonGameLoadAiQuota() {
-  if (lessonGamesState.aiQuota !== undefined) return lessonGamesState.aiQuota;
+  /* #403: đã biết hạn mức rồi vẫn phải VẼ LẠI. Trang được dựng lại (mở bảng tạo, tick một trò…) thì dòng
+     hạn mức mới là một phần tử rỗng mới; trả về sớm mà không vẽ làm câu "Còn 5/10 lượt…" biến mất sau
+     mỗi lần bấm — đo được: dòng hạn mức rỗng ngay sau khi mở bảng tạo. */
+  if (lessonGamesState.aiQuota !== undefined) {
+    lessonGameDrawAiQuota();
+    return lessonGamesState.aiQuota;
+  }
   try {
     const result = await lessonGameQuotaSnapshot();
     lessonGamesState.aiQuota = result && result.ok === true ? result : false;
@@ -1131,4 +1154,61 @@ function lessonGameShowSummary() {
     <table class="lesson-info-table"><thead><tr><th>#</th><th>Chặng</th><th>Trò</th><th>Trạng thái</th><th>Điểm gần nhất</th></tr></thead>
       <tbody>${rows}</tbody></table>
     <p class="small">Điểm là của LƯỢT GẦN NHẤT mỗi chặng, không phải tổng nhiều lượt.</p>`);
+}
+
+// --- #403: lưu bản nháp AI + mở giáo án nguồn -------------------------------------------------
+
+/** Bản nháp (AI soạn) chưa nằm trong kho: ghi vào kho, rồi coi nó như bài học đã lưu. */
+async function lessonGameSaveDraft() {
+  const open = lessonGamesState.open;
+  if (!open || !open.lesson || !open.unsaved) return false;
+  try {
+    const saved = await desktop.call('saveGameLesson', open.lesson);
+    lessonGamesState.open = { lesson: saved.lesson || saved, progress: open.progress || null, unsaved: false };
+    await lessonGamesLoad(true);
+    if (state.page === 'lesson-game') render();
+    toast('Đã lưu bài học “' + String((saved.lesson || saved).title || '') + '” vào kho.');
+    return true;
+  } catch (error) {
+    toast('Không lưu được bài học: ' + (error && error.message ? error.message : error), 7000);
+    return false;
+  }
+}
+
+/** Bỏ bản nháp chưa lưu (không có gì để xoá trên đĩa — nó chưa từng được ghi). */
+function lessonGameDiscardDraft() {
+  lessonGamesState.open = null;
+  lessonGamesState.running = null;
+  lessonGamesState.autoRun = false;
+  lessonGamesState.autoRunToken += 1;
+  navigate('lesson-games');
+  toast('Đã bỏ bản nháp chưa lưu.');
+  return true;
+}
+
+/**
+ * "Xem giáo án" — về kho giáo án và chỉ đúng tệp nguồn của bài học này.
+ * Không mở lại trình phân tích (đó là một luồng nặng khác); việc cần ở đây là ĐỐI CHIẾU: bài học này
+ * dựng từ tệp nào.
+ */
+async function lessonGameOpenSourcePlan() {
+  const lesson = lessonGamesState.open && lessonGamesState.open.lesson;
+  const sourceId = lesson ? String(lesson.sourceLessonId || '') : '';
+  if (!sourceId) {
+    toast('Bài học này không ghi nguồn giáo án.');
+    return false;
+  }
+  if (typeof refreshLessonLibraryPage === 'function') await refreshLessonLibraryPage();
+  navigate('lesson-plans');
+  setTimeout(() => {
+    const card = document.querySelector('[data-lesson-id="' + sourceId + '"]');
+    if (!card) {
+      toast('Không tìm thấy giáo án nguồn trong kho (có thể đã bị xoá).', 7000);
+      return;
+    }
+    card.scrollIntoView({ block: 'center' });
+    card.classList.add('lesson-card-highlight');
+    setTimeout(() => card.classList.remove('lesson-card-highlight'), 1800);
+  }, 400);
+  return true;
 }

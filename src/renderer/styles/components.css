@@ -1598,6 +1598,16 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
 .lesson-games-page .lesson-game-create { margin: 0 0 16px; }
 /* #401 — `flex-end` làm hai nút cạnh nhau lệch nhau 2px so với đáy ô chọn (nút thấp hơn ô một chút).
    `center` cho cả hàng một trục giữa: nút và ô chọn thẳng nhau ở mọi bề rộng. */
+/* #403 — bảng tạo thu gọn: `.panel` đặt `display:block` nên phải có luật riêng cho `[hidden]`,
+   nếu không bảng vẫn hiện dù đã có thuộc tính. */
+.lesson-game-create[hidden] { display: none !important; }
+.lesson-game-create-collapsed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
 .lesson-game-create-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .lesson-game-create-select { min-width: 260px; }
 .lesson-game-create-paste { margin-top: 12px; }
@@ -1745,6 +1755,36 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
 .lesson-info-table th, .lesson-info-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .lesson-info-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .lesson-info-points { font-weight: 700; white-space: nowrap; }
+
+/* #403 — đầu trang mục lục: tên bài học + hai hành động thật ("Xem giáo án", "Sửa bài học") nằm trên
+   MỘT hàng với tên thay vì trôi xuống dưới phần mô tả. "Sửa bài học" là việc giáo viên làm thường xuyên
+   nhất sau khi mở một bài học, nên nó không được ở chỗ phải cuộn mới thấy. */
+.lesson-game-titlebar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lesson-game-titleblock { min-width: 0; }
+.lesson-game-titleblock h3 { margin: 0 0 2px; }
+.lesson-game-titlebar-actions { display: flex; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; }
+.lesson-game-titlebar-actions .btn { min-height: 30px; }
+
+/* #403 — dải "Bản nháp chưa lưu": nền cảnh báo, chữ đọc được ở cả hai theme, hai nút ở bên phải. */
+.lesson-unsaved-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, #b7791f 55%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, #b7791f 12%, var(--panel));
+  color: var(--text);
+  font-size: 12.5px;
+}
+.lesson-unsaved-text { min-width: 0; }
+.lesson-unsaved-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+
+/* Đánh dấu thẻ giáo án nguồn khi giáo viên bấm "Xem giáo án". */
+.lesson-card-highlight { outline: 2px solid var(--purple); outline-offset: 2px; }
 
 /* #399 — thông báo chuyển chặng (mẫu docs/archive/nextc.png): một khung hẹp, tiêu đề xanh đậm có 🎉,
    một dòng nói đã làm xong gì, hai nút ở góc phải. Chữ dùng token của theme nên theme tối vẫn đọc được

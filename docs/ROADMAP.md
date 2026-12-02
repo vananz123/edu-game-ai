@@ -16,6 +16,15 @@
 
 
 
+
+## Năm việc người dùng báo về Bài học trò chơi (#403, 2026-12-02)
+
+- Bảng tạo thu gọn thành "＋ Tạo bài học mới" khi đã có bài; câu "AI trước, tự dựng sau" hiện trong bảng;
+  "Sửa bài học" lên đầu trang; nguồn giáo án + "Xem giáo án"; dải "Bản nháp chưa lưu" + Lưu/Bỏ.
+- Sửa lỗi thật: dòng hạn mức AI biến mất sau mỗi lần vẽ lại trang.
+- Cổng `ui-lesson-games-check` **48 → 55/55** (thêm sáu phép đo, gồm dữ liệu thật 12 chặng + tên dài).
+- Còn treo: dải nháp ở theme tối; cảnh báo rời trang khi còn bản nháp; phát hành v0.5.9.
+
 ## Phát hành v0.5.8 (#402, 2026-12-02)
 
 - Version 0.5.8 ở sáu chỗ + test; gateway deploy (817 175 B) và `/health` = 0.5.8, `smoke:gateway` 4/4;

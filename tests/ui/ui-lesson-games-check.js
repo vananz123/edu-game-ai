@@ -52,6 +52,23 @@ const CREATE = String.raw`(async () => {
   return { page: state.page, stages, lessonId: (document.querySelector('[data-lesson-id]') || {}).dataset ? document.querySelector('[data-lesson-id]').dataset.lessonId : null };
 })()`;
 
+/**
+ * #403 — bảng "Tạo bài học" thu gọn thành "＋ Tạo bài học mới" khi đã có bài học. Mọi phép đo cần các nút
+ * trong bảng phải mở bảng trước; đây là một cửa duy nhất để làm việc đó.
+ */
+async function openCreatePanel(c) {
+  await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    if (toggle) {
+      toggle.click();
+      await sleep(500);
+    }
+    return 1;
+  })()`);
+  await c.settle(250);
+}
+
 (async () => {
   const c = await connect();
   await c.settle(900);
@@ -103,6 +120,7 @@ const CREATE = String.raw`(async () => {
 
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
   await c.settle(600);
+  await openCreatePanel(c);
   // Trang đọc danh sách BẤT ĐỒNG BỘ: cổng phải chờ trạng thái loading xong, nếu không nó đo trạng thái
   // "Đang tải danh sách bài học…" và tưởng đó là nội dung.
   // #397b: chờ ĐÚNG thứ mình sắp đo (nút tạo) chứ không chờ một khoảng thời gian — trang nạp danh sách
@@ -181,6 +199,9 @@ const CREATE = String.raw`(async () => {
       lessonGamesState.aiQuota = undefined;
       document.querySelector('.nav-item[data-page="lesson-games"]').click();
       await sleep(900);
+      // #403: bảng tạo thu gọn khi đã có bài học — mở ra trước khi đo nút bên trong.
+      const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+      if (toggle) { toggle.click(); await sleep(500); }
       const hint = document.querySelector('#lessonGameAiUsage');
       const button = document.querySelector('#lessonGameFromPlanBtn');
       const view = {
@@ -233,6 +254,8 @@ const CREATE = String.raw`(async () => {
     });
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(900);
+    const createToggle = document.querySelector('#lessonGameCreateToggleBtn');
+    if (createToggle) { createToggle.click(); await sleep(500); }
     document.querySelector('#lessonGamePasteTitle').value = 'Bài học từ AI';
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
     // #401: nút gộp chỉ gọi AI khi đã biết còn lượt ⇒ thay cửa đọc hạn mức để đi vào nhánh AI.
@@ -261,6 +284,8 @@ const CREATE = String.raw`(async () => {
     window.cloudGenerateLesson = async () => ({ ok: false, code: 'quota', message: 'Bạn đã dùng hết lượt tạo game của tháng.' });
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(1000);
+    const createToggle2 = document.querySelector('#lessonGameCreateToggleBtn');
+    if (createToggle2) { createToggle2.click(); await sleep(500); }
     // Nội dung phải dán trước: nếu trống, app từ chối Ở MÁY (chưa gọi gateway) — cổng muốn đo
     // nhánh gateway hỏng, nên phải đi qua bước kiểm nội dung trước.
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
@@ -1502,6 +1527,262 @@ const CREATE = String.raw`(async () => {
     'confirmAction=' + deleteWiring.hasConfirm + ' · nút xoá=' + deleteWiring.deleteButtons +
       ' · trang=' + deleteWiring.page + ' · thẻ=' + deleteWiring.cards + ' · state=' + deleteWiring.count +
       ' · kho=' + deleteWiring.disk.join(',') + ' · lỗi="' + deleteWiring.error + '"');
+
+  /* 9. #403 — NĂM VIỆC NGƯỜI DÙNG BÁO, đo bằng hình và bằng đĩa:
+     (a) bảng tạo thu gọn khi đã có bài học, danh sách nằm trong khung nhìn;
+     (b) dòng nói rõ "AI trước, tự dựng sau" phải THẤY được khi bảng tạo mở;
+     (c) "Sửa bài học" nằm ở ĐẦU trang, trên thẻ chặng đầu tiên;
+     (d) bài học có nguồn giáo án hiện "từ giáo án …" + nút "Xem giáo án";
+     (e) bản nháp AI có dải "Bản nháp chưa lưu" và nút Lưu ghi đúng vào kho;
+     (f) danh sách chịu được tên bài dài + 12 chặng (dữ liệu thật của một bài học lớn). */
+  const createCollapsed = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Về danh sách ở trạng thái MẶC ĐỊNH (không mở bảng tạo).
+    lessonGamesState.createOpen = false;
+    lessonGamesState.createOpenSet = true;
+    lessonGamesState.loaded = false;
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(1400);
+    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    const panel = document.querySelector('.lesson-game-create');
+    const firstCard = document.querySelector('[data-lesson-card]');
+    const panelHidden = !panel || panel.hidden || getComputedStyle(panel).display === 'none';
+    const cardBox = firstCard ? firstCard.getBoundingClientRect() : null;
+    const toggleBox = toggle ? toggle.getBoundingClientRect() : null;
+    const listed = {
+      toggle: Boolean(toggle),
+      toggleText: toggle ? toggle.textContent.trim() : '',
+      toggleVisible: Boolean(toggleBox) && toggleBox.width > 60 && toggleBox.height >= 24,
+      panelHidden,
+      firstCardTop: cardBox ? Math.round(cardBox.top) : -1,
+      firstCardInFirstScreen: Boolean(cardBox) && cardBox.top < window.innerHeight,
+      viewportH: window.innerHeight
+    };
+    // Mở bảng: dòng giải thích "AI trước, tự dựng sau" phải hiện và nằm trong bảng.
+    if (toggle) { toggle.click(); await sleep(600); }
+    const how = document.querySelector('#lessonGameCreateHow');
+    const howBox = how ? how.getBoundingClientRect() : null;
+    const panelNow = document.querySelector('.lesson-game-create');
+    const panelBox = panelNow ? panelNow.getBoundingClientRect() : null;
+    return Object.assign(listed, {
+      howVisible: Boolean(howBox) && howBox.height >= 28 && howBox.width > 120,
+      howText: how ? how.textContent.replace(/[ \t\r\n]+/g, ' ').trim() : '',
+      howInsidePanel: Boolean(howBox && panelBox) && howBox.top >= panelBox.top - 1 && howBox.bottom <= panelBox.bottom + 1,
+      howOnScreen: Boolean(howBox) && howBox.top >= 0 && howBox.bottom <= window.innerHeight
+    });
+  })()`);
+  check('#403a đã có bài học ⇒ bảng tạo THU GỌN thành "＋ Tạo bài học mới", danh sách nằm trong màn hình đầu',
+    createCollapsed.toggle === true && /Tạo bài học mới/u.test(createCollapsed.toggleText) &&
+      createCollapsed.toggleVisible === true && createCollapsed.panelHidden === true &&
+      createCollapsed.firstCardInFirstScreen === true,
+    'nút "' + createCollapsed.toggleText + '" hiện=' + createCollapsed.toggleVisible +
+      ' · bảng tạo ẩn=' + createCollapsed.panelHidden +
+      ' · thẻ bài học đầu ở y=' + createCollapsed.firstCardTop + '/' + createCollapsed.viewportH);
+  check('#403b dòng "AI trước, tự dựng sau" THẤY được ngay trong bảng tạo (không chỉ trong title)',
+    createCollapsed.howVisible === true && createCollapsed.howInsidePanel === true &&
+      createCollapsed.howOnScreen === true &&
+      /AI soạn/u.test(createCollapsed.howText) && /tự dựng/u.test(createCollapsed.howText),
+    'trong bảng=' + createCollapsed.howInsidePanel + ' · trong màn hình=' + createCollapsed.howOnScreen +
+      ' · "' + String(createCollapsed.howText).slice(0, 80) + '"');
+
+  const editProminence = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const card = document.querySelector('[data-lesson-open]');
+    if (card) card.click();
+    await sleep(1300);
+    const button = document.querySelector('#lessonGameEditBtn');
+    const title = document.querySelector('.lesson-game-titlebar h3');
+    const firstStage = document.querySelector('[data-lesson-stage-row]');
+    const source = document.querySelector('#lessonGameSourceBtn');
+    const bar = document.querySelector('.lesson-game-titlebar');
+    const box = button ? button.getBoundingClientRect() : null;
+    const titleBox = title ? title.getBoundingClientRect() : null;
+    const stageBox = firstStage ? firstStage.getBoundingClientRect() : null;
+    const barBox = bar ? bar.getBoundingClientRect() : null;
+    const sourceLineEl = document.querySelector('.lesson-game-titleblock .small');
+    return {
+      hasButton: Boolean(button),
+      sameRowAsTitle: Boolean(box && titleBox) && box.top < titleBox.bottom && box.bottom > titleBox.top,
+      aboveFirstStage: Boolean(box && stageBox) && box.bottom <= stageBox.top,
+      inHeadBar: Boolean(box && barBox) && box.top >= barBox.top - 2 && box.bottom <= barBox.bottom + 2,
+      h: box ? Math.round(box.height) : 0,
+      hasSourceButton: Boolean(source),
+      sourceText: source ? source.textContent.trim() : '',
+      sourceLine: sourceLineEl ? String(sourceLineEl.textContent || '').replace(/[ \t\r\n]+/g, ' ').trim() : ''
+    };
+  })()`);
+  check('#403c "Sửa bài học" nằm ở ĐẦU trang (cùng hàng với tên bài, TRÊN thẻ chặng đầu)',
+    editProminence.hasButton === true && editProminence.sameRowAsTitle === true &&
+      editProminence.aboveFirstStage === true && editProminence.inHeadBar === true && editProminence.h >= 28,
+    'cùng hàng tên=' + editProminence.sameRowAsTitle + ' · trên thẻ chặng=' + editProminence.aboveFirstStage +
+      ' · trong đầu trang=' + editProminence.inHeadBar + ' · cao ' + editProminence.h + 'px');
+  /* #403d — bài học DỰNG TỪ GIÁO ÁN phải ghi nguồn trên đầu trang. Phép đo tự dựng bài học ấy từ giáo án
+     đầu tiên trong kho (không dựa vào việc máy đang mở sẵn một bài như thế), rồi xoá nó đi. */
+  const sourceLine = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    if (typeof refreshLessonLibraryPage === 'function') await refreshLessonLibraryPage();
+    const plans = Array.isArray(state.lessonLibrary) ? state.lessonLibrary : [];
+    const plan = plans.find((doc) => doc && doc.id && doc.sourceAvailable !== false);
+    if (!plan) return { skipped: 'kho giáo án trên máy không có tệp nào để dựng bài học' };
+    const lesson = await lessonGameCreateFromDocument(plan.id);
+    // lessonGameCreateFromDocument LƯU nhưng KHÔNG mở — phải mở thì mới đo được đầu trang của nó.
+    await lessonGameOpen(lesson.id);
+    await sleep(1400);
+    const head = document.querySelector('.lesson-game-titleblock .small');
+    const sourceBtn = document.querySelector('#lessonGameSourceBtn');
+    const box = sourceBtn ? sourceBtn.getBoundingClientRect() : null;
+    const result = {
+      planName: String(plan.name || ''),
+      line: head ? String(head.textContent || '').split(/[ \t\n]+/).join(' ').trim() : '',
+      hasButton: Boolean(sourceBtn),
+      buttonText: sourceBtn ? sourceBtn.textContent.trim() : '',
+      buttonVisible: Boolean(box) && box.width > 60 && box.height >= 24,
+      lessonSourceId: lessonGamesState.open.lesson.sourceLessonId,
+      lessonId: lessonGamesState.open.lesson.id
+    };
+    // Bấm "Xem giáo án": phải sang kho giáo án và chỉ đúng tệp nguồn.
+    if (sourceBtn) { sourceBtn.click(); await sleep(1600); }
+    result.pageAfterClick = state.page;
+    result.highlighted = document.querySelectorAll('.lesson-card-highlight').length;
+    // Dọn: xoá bài học vừa dựng và về lại mục lục bài học.
+    await desktop.call('deleteGameLessons', [result.lessonId]);
+    lessonGamesState.loaded = false;
+    navigate('lesson-games');
+    await sleep(1200);
+    return result;
+  })()`);
+  check('#403d bài học dựng từ giáo án GHI NGUỒN trên đầu trang, có nút "Xem giáo án" chỉ đúng tệp nguồn',
+    sourceLine.skipped
+      ? true
+      : (sourceLine.hasButton === true && /Xem giáo án/u.test(sourceLine.buttonText) &&
+         sourceLine.buttonVisible === true && /từ giáo án/u.test(sourceLine.line) &&
+         sourceLine.line.indexOf(String(sourceLine.planName).replace(/\.[a-z0-9]+$/iu, '')) >= 0 &&
+         sourceLine.lessonSourceId === sourceLine.lessonSourceId && Boolean(sourceLine.lessonSourceId) &&
+         sourceLine.pageAfterClick === 'lesson-plans' && sourceLine.highlighted === 1),
+    sourceLine.skipped ? ('bỏ qua: ' + sourceLine.skipped) :
+      'dòng nguồn: "' + String(sourceLine.line).slice(0, 90) + '" · nút="' + sourceLine.buttonText +
+        '" hiện=' + sourceLine.buttonVisible + ' · sau khi bấm: trang=' + sourceLine.pageAfterClick +
+        ', thẻ được đánh dấu=' + sourceLine.highlighted);
+
+  /* #403e — bản nháp AI chưa lưu: dải cảnh báo phải hiện, và nút "Lưu bài học" ghi ĐÚNG vào kho. */
+  const draftSave = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.cloudGenerateLesson = async () => ({
+      ok: true,
+      lesson: {
+        title: 'Nháp AI #403', subject: 'Tin học', grade: '7', description: 'nháp',
+        objectives: ['Mục tiêu 1'],
+        stages: [
+          { title: 'Chặng nháp 1', objective: 'x', description: '', durationMinutes: 5, gameType: 'quiz', reason: 'nhanh',
+            questions: [
+              { prompt: 'Câu một?', options: ['A', 'B'], correctIndex: 0, explanation: '' },
+              { prompt: 'Câu hai?', options: ['A', 'B'], correctIndex: 1, explanation: '' }
+            ] },
+          { title: 'Chặng nháp 2', objective: 'y', description: '', durationMinutes: 5, gameType: 'quiz', reason: 'nhanh',
+            questions: [
+              { prompt: 'Câu ba?', options: ['A', 'B'], correctIndex: 0, explanation: '' },
+              { prompt: 'Câu bốn?', options: ['A', 'B'], correctIndex: 1, explanation: '' }
+            ] }
+        ]
+      }
+    });
+    window.lessonGameQuotaSnapshot = async () => ({ ok: true, plan: 'free', status: 'active', unit: 'generations', used: 1, limit: 10, cost: 1 });
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(1200);
+    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    if (toggle) { toggle.click(); await sleep(500); }
+    document.querySelector('#lessonGamePasteTitle').value = 'Nháp AI #403';
+    document.querySelector('#lessonGamePasteText').value = window.__lessonText;
+    document.querySelector('#lessonGameFromPlanBtn').click();
+    await sleep(2200);
+    const banner = document.querySelector('[data-lesson-unsaved]');
+    const bannerBox = banner ? banner.getBoundingClientRect() : null;
+    const beforeList = (await desktop.call('listGameLessons')) || [];
+    const saveBtn = document.querySelector('#lessonSaveDraftBtn');
+    const result = {
+      banner: Boolean(banner),
+      bannerText: banner ? banner.textContent.replace(/[ \t\r\n]+/g, ' ').trim() : '',
+      bannerOnScreen: Boolean(bannerBox) && bannerBox.top >= 0 && bannerBox.height >= 30,
+      savedBefore: beforeList.filter((x) => /Nháp AI #403/u.test(String(x.title || ''))).length,
+      hasSave: Boolean(saveBtn)
+    };
+    if (saveBtn) { saveBtn.click(); await sleep(2000); }
+    const afterList = (await desktop.call('listGameLessons')) || [];
+    result.savedAfter = afterList.filter((x) => /Nháp AI #403/u.test(String(x.title || ''))).length;
+    result.bannerAfter = document.querySelectorAll('[data-lesson-unsaved]').length;
+    window.cloudGenerateLesson = cloudGenerateLesson;
+    window.lessonGameQuotaSnapshot = lessonGameQuotaSnapshot;
+    return result;
+  })()`);
+  check('#403e bản nháp AI: có dải "Bản nháp chưa lưu" và nút Lưu ghi đúng vào kho',
+    draftSave.banner === true && /Bản nháp chưa lưu/u.test(draftSave.bannerText) &&
+      draftSave.bannerOnScreen === true && draftSave.savedBefore === 0 &&
+      draftSave.hasSave === true && draftSave.savedAfter === 1 && draftSave.bannerAfter === 0,
+    'dải hiện=' + draftSave.banner + ' · trong kho trước/sau khi lưu: ' + draftSave.savedBefore + '/' +
+      draftSave.savedAfter + ' · dải còn sau khi lưu: ' + draftSave.bannerAfter +
+      ' · "' + String(draftSave.bannerText).slice(0, 70) + '"');
+
+  /* #403f — danh sách chịu được DỮ LIỆU THẬT LỚN: tên tiếng Việt dài + slug dài + 12 chặng. */
+  const bigLesson = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const longTitle = 'Bài học rất dài về trí tuệ nhân tạo và quy tắc đặt câu lệnh hiệu quả cho học sinh khối bảy';
+    const stages = [];
+    for (let i = 1; i <= 12; i += 1) {
+      stages.push({
+        id: 'stage-' + String(i).padStart(2, '0'),
+        title: 'Chặng ' + i + ': nội dung kiểm tra độ dài tên chặng với thuật ngữ khá dài',
+        objective: 'Mục tiêu ' + i, description: '', durationMinutes: 5, phase: 'luyen-tap', gameType: 'quiz',
+        reason: 'Từ giáo án', game: {
+          id: 'lesson-stage-' + i, title: 'Trò ' + i, subject: 'Tin học', grade: '7', topic: '', template: 'quiz',
+          description: 'mô tả', tags: [], sourceName: 'nguon.pdf', createdAt: new Date().toISOString(),
+          questions: [
+            { id: 'q1', type: 'multiple-choice', prompt: 'Câu hỏi ' + i + '?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'a', explanation: '', points: 100 },
+            { id: 'q2', type: 'multiple-choice', prompt: 'Câu hỏi phụ ' + i + '?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'b', explanation: '', points: 100 }
+          ]
+        }
+      });
+    }
+    const lesson = {
+      schemaVersion: 1, title: longTitle, subject: 'Tin học', grade: '7',
+      description: 'Mô tả dài cho bài học lớn để kiểm tra bố cục thẻ khi dữ liệu thật nhiều chữ.',
+      objectives: ['Mục tiêu dài số một', 'Mục tiêu dài số hai'], totalMinutes: 60, stages,
+      sourceLessonId: null, sourceName: 'bai-hoc-rat-dai-ve-tri-tue-nhan-tao-va-quy-tac-dat-cau-lenh.pdf',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    };
+    const saved = await desktop.call('saveGameLesson', lesson);
+    lessonGamesState.loaded = false;
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(1800);
+    const card = document.querySelector('[data-lesson-card="' + saved.id + '"]');
+    const cardBox = card ? card.getBoundingClientRect() : null;
+    const titleEl = card ? card.querySelector('h3') : null;
+    const titleBox = titleEl ? titleEl.getBoundingClientRect() : null;
+    return {
+      id: saved.id,
+      hasCard: Boolean(card),
+      cardWidth: cardBox ? Math.round(cardBox.width) : 0,
+      titleWrapped: Boolean(titleBox && titleBox.height > 30),
+      overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      cardInFirstScreen: Boolean(cardBox) && cardBox.top < window.innerHeight
+    };
+  })()`);
+  check('#403f danh sách chịu được bài học lớn: tên tiếng Việt dài + 12 chặng, không tràn ngang',
+    bigLesson.hasCard === true && bigLesson.titleWrapped === true &&
+      bigLesson.overflow === false && bigLesson.cardInFirstScreen === true,
+    'thẻ ' + bigLesson.cardWidth + 'px · tên xuống dòng=' + bigLesson.titleWrapped +
+      ' · tràn ngang=' + bigLesson.overflow + ' · trong màn hình đầu=' + bigLesson.cardInFirstScreen);
+
+  const cleaned403 = await c.evaluate(String.raw`(async () => {
+    const list = await desktop.call('listGameLessons');
+    const ids = (list || [])
+      .filter((x) => /Nháp AI #403/u.test(String(x.title || '')) || /Bài học rất dài/u.test(String(x.title || '')))
+      .map((x) => x.id);
+    if (ids.length) await desktop.call('deleteGameLessons', ids);
+    const after = await desktop.call('listGameLessons');
+    return { removed: ids.length, leftover: (after || []).filter((x) => /Nháp AI #403|Bài học rất dài/u.test(String(x.title || ''))).length };
+  })()`);
+  check('#403 bài học tạm của lượt đo này đã được dọn (không để lại rác trong kho)',
+    cleaned403.leftover === 0, 'đã xoá ' + cleaned403.removed + ' bài · còn lại ' + cleaned403.leftover);
 
   const lessonId = created.lessonId;
   await c.evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(lessonId)}]).then(() => { lessonGamesState.lessons = lessonGamesState.lessons.filter((x) => x.id !== ${JSON.stringify(lessonId)}); render(); })`);

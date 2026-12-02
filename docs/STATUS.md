@@ -6,6 +6,46 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-02 — #403 Năm việc người dùng báo về trang Bài học trò chơi
+
+- **① Bảng tạo thu gọn khi đã có bài học.** Trước: bảng đầy đủ (ô chọn giáo án + ba nút + khối dán + dòng
+  gợi ý) nằm trên danh sách, chiếm gần nửa màn hình 1366×768 và đẩy bài học xuống dưới. Nay: **chưa có bài
+  học nào ⇒ bảng mở** (đó là việc duy nhất làm được); **đã có bài ⇒ một hàng "＋ Tạo bài học mới"** kèm một
+  câu mô tả, và bảng mở ra khi bấm (có nút "Thu gọn" để đóng lại). Đo được: thẻ bài học đầu tiên ở **y=83**
+  trong khung 768px, bảng tạo `hidden`.
+- **② Quy trình "AI trước, tự dựng sau" nói ngay trên màn hình.** Dòng mới dưới hàng nút: *"Bấm nút trên:
+  **AI soạn câu hỏi trước**; chưa đăng nhập hoặc hết lượt thì app **tự dựng bài học** từ chính giáo án ấy
+  (không cần mạng). Dù đi đường nào, bài học tạo ra vẫn cần bạn xem lại rồi bấm “Lưu bài học”."* — đo bằng
+  hình chữ nhật: nằm trong bảng, trong khung nhìn, cao ≥28px.
+- **③ "Sửa bài học" lên ĐẦU trang.** Nay nằm cùng hàng với tên bài, bên phải (cạnh "📄 Xem giáo án"), **trên
+  thẻ chặng đầu tiên** — không còn trôi xuống dưới phần mô tả. Đo: cùng hàng với tiêu đề, cao 30px, trên
+  thẻ chặng, trong dải đầu trang.
+- **④ Nguồn giáo án ngay trên đầu trang.** Bài học dựng từ giáo án hiện *"… · từ giáo án
+  `di-tim-le-song-viktor-emil-frankl.pdf`"* và nút **"📄 Xem giáo án"**: về kho giáo án, cuộn tới đúng thẻ
+  và **đánh dấu** nó 1,8 giây. Nếu tệp nguồn đã bị xoá thì nói thẳng.
+- **⑤ Bản nháp AI phải nói "chưa lưu".** Trước: bài học do AI soạn nằm trên mục lục mà **không có gì nói nó
+  chưa được ghi**; giáo viên rời trang và mất. Nay có dải cảnh báo **"Bản nháp chưa lưu"** với hai nút
+  **"Lưu bài học"** (ghi vào kho ngay) và **"Bỏ bản nháp"**. Đo được: trước khi lưu kho có 0 bài tên đó,
+  sau khi bấm Lưu có 1, dải biến mất.
+- **Một lỗi thật của chính lượt này:** dòng hạn mức AI **biến mất sau mỗi lần vẽ lại trang** — `lessonGameLoadAiQuota()`
+  trả về sớm khi đã có số trong bộ nhớ, mà lần vẽ mới thì phần tử là rỗng mới. Nay luôn `lessonGameDrawAiQuota()`
+  trước khi trả về (cổng đo được: dòng hạn mức rỗng ngay sau khi mở bảng tạo).
+- **Cổng `ui-lesson-games-check` 48 → 55/55**, sáu phép đo mới: bảng thu gọn + thẻ trong màn hình đầu; dòng
+  quy trình thấy được trong bảng; "Sửa bài học" ở đầu trang; nguồn giáo án + "Xem giáo án" chỉ đúng tệp;
+  bản nháp AI có dải + Lưu ghi đúng kho; **danh sách chịu dữ liệu thật lớn** (tên tiếng Việt dài + slug dài
+  + **12 chặng**: thẻ 351px, tên xuống dòng, không tràn ngang, thẻ nằm trong màn hình đầu) và dọn sạch bài
+  tạm (còn 0).
+- **Kiểm lại:** `tsc` sạch · unit **128/128** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1356 hàm / 10 975 chỗ gọi) · `cargo tauri build` OK ·
+  `ui-lesson-games-check` **55/55** · `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** ·
+  `ui-lesson-page-check` **23/23** · `ui-results-rename-check` **11/11** · `ui-account-check` **21/21** ·
+  `ui-account-guest-check` **17/17** · `ui-lesson-autorun-full` **5/5 chặng**.
+- **Chưa kiểm:** dải "Bản nháp chưa lưu" ở **theme tối** (cổng tương phản chưa đi qua dải này); cảnh báo khi
+  **rời trang** lúc còn bản nháp (hiện chỉ có dải tại chỗ, không chặn điều hướng); bài học cũ tạo trước #400
+  vẫn mang tên slug — đổi tên được bằng "Sửa bài học", không tự sửa dữ liệu người dùng.
+- **Việc nên làm tiếp:** đo dải nháp ở theme tối + cảnh báo rời trang; rồi **phát hành v0.5.9** cho nhóm
+  việc #403 (v0.5.8 đã lên GitHub, gồm #378–#401).
+
 ### 2026-12-02 — #402 Phát hành v0.5.8
 
 - **Tăng version 0.5.7 → 0.5.8** ở sáu chỗ (package.json, package-lock, tauri.conf.json, Cargo.toml,
@@ -64,36 +104,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   một tài khoản thật.
 - **Việc nên làm tiếp:** chạy thử bằng tay một lượt có thật (đăng nhập + còn lượt) để thấy AI soạn, rồi
   **phát hành v0.5.8** (trang release vẫn chờ `GH_TOKEN` có `contents: write`).
-
-### 2026-12-01 — #400 Soi giao diện "Bài học trò chơi": 4 lỗi thật, 1 lỗi chặn trang
-
-Đã chụp và soi bốn bề mặt ở 1366 (`tests/ui/shots/review2-lesson-*.png`): danh sách bài học, màn hình bắt
-đầu, trình soạn bài học, bảng "Ghép từ trò có sẵn". Bốn lỗi đã sửa:
-
-1. **Hộp thoại đang mở KHÔNG đóng khi đổi trang.** Mở "✎ Đổi tên người chơi" rồi bấm một mục ở sidebar ⇒
-   lớp phủ vẫn nằm trên trang mới và nuốt mọi cú bấm (ảnh chụp thấy nó che nửa bảng chọn trò). Vì
-   `askText` gắn lớp phủ vào `<body>`, nó không thuộc trang nào nên đổi trang không làm nó biến mất. Nay
-   `closeAllDialogs()` (một cửa duy nhất, dọn cả `.ask-text-backdrop` và `.lesson-info-backdrop`) chạy
-   trong `navigate()`.
-2. **Tên bài học là slug tên tệp.** Giáo án `di-tim-le-song-viktor-emil-frankl.pdf` cho ra thẻ bài học
-   mang đúng chuỗi đó. Nay `lessonTitleFromSourceName()` (game-engine): bỏ đuôi tệp, `-`/`_` ⇒ dấu cách,
-   gộp khoảng trắng, viết hoa chữ đầu, **giữ nguyên dấu tiếng Việt**. Unit `lesson-title.test.ts` (5 nhóm).
-3. **Ô "Mô tả" trong trình soạn là input một dòng** ⇒ câu mô tả dài bị cắt cụt giữa từ. Nay là textarea
-   rộng 2 dòng, và ô "Tên bài học" chiếm 2 cột để hàng đầu đầy lưới (không còn khoảng trống bên phải).
-   Thêm placeholder cho Môn / Lớp / Mục tiêu (trước đó là ô trống không nói cần gì).
-4. **Thẻ bài học: ba số liệu dính nhau** ("5 chặng 32 phút 0/5 đã xong") ⇒ nay có dấu `·` và cả ba số đều
-   đậm như nhau. Cột số thứ tự trong bảng chọn trò cũng có chỗ trống nhìn thấy được (`·`) thay vì biến mất
-   cho tới lần tick đầu.
-
-- **Cổng:** `ui-results-rename-check` **10 → 11/11** (mở hộp thoại → bấm sidebar → 1/0 lớp phủ, trang đã
-  đổi); `ui-lesson-games-check` giữ **48/48**; `ui-lesson-autorun-full` **5/5 chặng** + chặng cuối "Xong ✓".
-- **Kiểm lại:** `tsc` sạch · unit **127 → 128/128** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1353 hàm / 10 925 chỗ gọi) · `cargo tauri build` OK ·
-  `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** ·
-  `ui-item-assets-editor-check` **157/157** · `ui-editor-cloud-check` **15/15**.
-- **Chưa sửa (đã ghi nhận, không phải lỗi):** bảng "Tạo bài học từ giáo án" chiếm chỗ của danh sách khi đã
-  có bài học (muốn thu gọn thì phải đổi cả ba cổng đang bấm trực tiếp vào nút trong bảng); khoảng trắng
-  lớn dưới danh sách khi chỉ có 1–2 bài học; nhãn sidebar bị cắt "Đầu trường kiến thức —…" (danh sách
-  "Gần đây" của sidebar, không thuộc trang này).
-- **Việc nên làm tiếp:** thu gọn bảng tạo bài học thành một nút "＋ Tạo bài học mới" khi đã có bài (kèm sửa
-  cổng), rồi **phát hành v0.5.8** (trang release vẫn chờ `GH_TOKEN` có `contents: write`).
