@@ -15,6 +15,18 @@
 
 
 
+
+## Phát hành v0.5.8 (#402, 2026-12-02)
+
+- Version 0.5.8 ở sáu chỗ + test; gateway deploy (817 175 B) và `/health` = 0.5.8, `smoke:gateway` 4/4;
+  bộ cài **16 512 075 B**; 12 cổng UI xanh trên đúng binary đó (gồm `ui-lesson-autorun-full` 5/5 chặng).
+- Nội dung: màn hình bắt đầu dạng thẻ chặng (#398), thông báo chuyển chặng (#399), một trình soạn trò
+  chơi cho cả bài học (#397), sửa từng câu/từng cặp (#394/#395), một nút tạo bài học (#401), và các lỗi
+  #396/#400 + #387/#389 trước đó.
+- Token GitHub đã có `contents=write` ⇒ trang release tạo được (việc bị chặn từ v0.5.7).
+- Còn treo: cài thử trên máy người dùng thật; một lượt AI thành công thật qua nút gộp; hình thẻ lấy từ
+  minh họa câu hỏi đầu; thẻ ở ≤600px/1920.
+
 ## Gộp hai nút tạo bài học thành một (#401, 2026-12-01)
 
 - Một nút "✨ Tạo bài học từ giáo án (AI)": AI soạn trước, hết lượt/chưa đăng nhập/AI lỗi thì app tự dựng

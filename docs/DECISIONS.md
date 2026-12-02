@@ -6644,3 +6644,13 @@ hàm của app là đủ cho phép đo MÀU; đường đi đã có phép đo ri
 5. **Hợp đồng của phép đo đổi theo:** AI hỏng thì điều phải đúng không còn là "không tạo gì" mà là "nói rõ
    AI không soạn được **và vẫn ra một bài học** dựng từ giáo án". Cổng sửa theo hợp đồng mới, không nới
    điều kiện cho xanh.
+
+### #402 — Phát hành v0.5.8: deploy gateway bằng `--env-file`, và cổng chạy trên ĐÚNG bộ cài sẽ phát hành
+
+1. **`npm run deploy:worker` không nạp `.env`** — nó báo "thiếu CLOUDFLARE_API_TOKEN" dù token có trong
+   `.env`. Đường đúng là `node --env-file=.env scripts/deploy-worker.js`. Ghi lại để lần sau không đi tìm
+   một token không hề thiếu.
+2. **Gateway phải khai đúng version đang phát hành** (`/health` = 0.5.8) và `smoke:gateway` phải qua 4/4
+   TRƯỚC khi tạo trang release: bộ cài gọi gateway thật, một gateway cũ là một app cũ trong mắt người dùng.
+3. **Cổng UI chạy trên binary vừa build**, không phải bản cũ còn trong `target/` — cùng lý do đã ghi ở các
+   bản trước; đây là bước dễ bỏ nhất khi vội.

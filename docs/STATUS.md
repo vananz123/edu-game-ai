@@ -6,6 +6,26 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-02 — #402 Phát hành v0.5.8
+
+- **Tăng version 0.5.7 → 0.5.8** ở sáu chỗ (package.json, package-lock, tauri.conf.json, Cargo.toml,
+  `server/index.ts` /health, `worker/index.ts` DEFAULT_VERSION) + bài kiểm `worker-gateway.test.ts`.
+- **Gateway đã deploy** (`node --env-file=.env scripts/deploy-worker.js` — `npm run deploy:worker` KHÔNG nạp
+  `.env` nên báo thiếu token): bundle 817 175 B, secret GEMINI + SUPABASE_SERVICE_ROLE ok. `/health` trả
+  **0.5.8**; `smoke:gateway` **4/4**.
+- **Bộ cài v0.5.8: 16 512 075 B**; `check:embedded` khớp 6228,9 KiB.
+- **Cổng trên đúng bộ cài này:** `ui-dark-surface` 35/35 · `ui-lesson-games` **48/48** · `ui-page-trail`
+  38/38 · `ui-lesson-page` 23/23 · `ui-results-rename` 11/11 · `ui-item-assets-editor` 157/157 ·
+  `ui-editor-cloud` 15/15 · `ui-answer-reveal` 13/13 · `ui-fill-blank-boxes` 15/15 · `ui-account` 21/21 ·
+  `ui-account-guest` 17/17 · `ui-lesson-autorun-full` **5/5 chặng** + chặng cuối "Xong ✓".
+- **Lỗi token GitHub đã hết:** `GH_TOKEN` nay có `contents=write` (token fine-grained, repo public) ⇒
+  `POST /releases` trả **201**. Đây là việc đã bị chặn từ v0.5.7.
+- Nội dung phát hành: `docs/releases/v0.5.8.md` (gộp #378–#401).
+- **Chưa kiểm:** cài lại bộ cài v0.5.8 trên máy khác; nhánh AI **thành công thật** qua nút gộp #401 với tài
+  khoản còn lượt.
+- **Việc nên làm tiếp:** cài thử bộ cài mới ở chế độ người dùng thật (giáo viên), rồi tới phần còn treo
+  của trình soạn bài học (hình thẻ lấy từ minh họa câu hỏi đầu; thẻ ở ≤600px/1920).
+
 ### 2026-12-01 — #401 Gộp hai nút "Tạo từ giáo án này" + "✨ Tạo bằng AI" thành MỘT nút
 
 - **Yêu cầu:** một nút duy nhất tạo bài học từ giáo án bằng AI.
@@ -72,32 +92,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   "Gần đây" của sidebar, không thuộc trang này).
 - **Việc nên làm tiếp:** thu gọn bảng tạo bài học thành một nút "＋ Tạo bài học mới" khi đã có bài (kèm sửa
   cổng), rồi **phát hành v0.5.8** (trang release vẫn chờ `GH_TOKEN` có `contents: write`).
-
-### 2026-12-01 — #399b Ba phép đo còn thiếu của thông báo chuyển chặng: theme tối, chặng cuối, chế độ tự động
-
-- **Theme tối:** khung "Chuyển chặng" được mở trên theme tối rồi đo bằng bộ đo dùng chung
-  (`tests/ui/lib/dark-surface.js` — vẽ màu ra canvas, không đoán): **0 nền sáng, 0 chỗ chữ dưới 4,5:1**.
-  Đo màu thì mở khung bằng chính hàm của app (cùng markup với đường thật) — phép đo ở đây là phép đo MÀU,
-  đường đi đã đo ở #399.
-- **Chặng cuối:** phép đo đầu tiên của tôi SAI và tự nó cho thấy tại sao — nó mở lại chặng cuối (đã xong)
-  rồi đóng ngay, và không thấy khung nào, vì **chơi lại đặt chặng về "đang chơi"** nên lúc đóng nó là
-  "gián đoạn", không phải "hoàn thành". Muốn đo nhánh chặng cuối thì phải **chơi hết chặng ấy thật**.
-  Nay `ui-lesson-autorun-full` chơi lại chặng 5 tới hết (vòng tự chơi được tách thành `AUTO_STEP` để
-  dùng lại, cộng một cờ `__egCloseResult` để đóng màn kết quả — màn kết quả của chặng cuối không có nút
-  "tiếp" nào nên vòng cũ bấm "lưu kết quả" mãi): khung ghi **"🎉 Hoàn thành Chặng 5: Đường đua củng cố"**,
-  nút **"Xong ✓"**, **không** mời "Sang Chặng", có câu "Đây là chặng cuối của bài học", bấm ⇒ khung đóng.
-- **Chế độ "Chạy cả bài":** mỗi vòng của vòng tự chơi đọc số lớp phủ `.lesson-info-backdrop`; kết quả
-  **0 trong suốt 5 chặng** — đúng thiết kế #399 (khung chờ bấm sẽ mâu thuẫn và chặn chính bước tự chuyển).
-- **Cổng:** `ui-lesson-games-check` **47 → 48/48** (thêm #399b theme tối); `ui-lesson-autorun-full` nay
-  đo thêm hai điều trên (in ra "khung … KHÔNG hiện lần nào trong chế độ tự động" và dòng chặng cuối).
-- **Một lỗi của chính phép đo, đã sửa:** `ui-lesson-games-check` chạy **hai lượt trong một phiên** lần này
-  đỏ hai phép đo hình (`elementFromPoint` trượt) vì lớp phủ của lượt trước còn sót; trên phiên mới chạy
-  hai lượt liền đều **48/48**.
-- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
-  `ui-lesson-games-check` **48/48** (hai lượt liền) · `ui-dark-surface-check` **35/35** ·
-  `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** · `ui-results-rename-check` **10/10** ·
-  `ui-lesson-autorun-full` **5/5 chặng** + chặng cuối "Xong ✓" (0 bài tạm).
-- **Chưa kiểm:** thông báo ở **1920** và cửa sổ hẹp ≤600px; bấm "Xong ✓" ở chặng cuối trên một bài học
-  **một chặng** (đường đi có).
-- **Việc nên làm tiếp:** đo khung ở 1920/≤600px, rồi tới việc **phát hành v0.5.8** (5 chỗ tăng version +
-  2 gateway + worker + tag + trang release — trang release vẫn chờ `GH_TOKEN` có `contents: write`).
