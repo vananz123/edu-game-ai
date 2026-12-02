@@ -19,6 +19,7 @@
 process.argv[2] = process.argv[2] || process.env.CDP_PORT || '9422';
 
 const { connect, check, results } = require('../manual/lib/ui-check-lib');
+const { auditExpression } = require('./lib/dark-surface');
 
 const LESSON_TEXT = [
   'Khái niệm',
@@ -678,6 +679,32 @@ const CREATE = String.raw`(async () => {
       ' · phủ ngang: ' + completeNotice.backdropCovers +
       ' · trong cửa sổ: ' + completeNotice.inViewport + ' · đóng sau khi bấm: ' + completeNotice.noticeGone +
       ' · chặng đang chạy: ' + completeNotice.runningStage + ' (mong đợi ' + completeNotice.expectedNext + ')');
+
+  /* 5a3. #399b — khung "Chuyển chặng" ở THEME TỐI: không nền sáng, không chữ dưới 4,5:1. Khung này được
+     mở bằng chính hàm của app (cùng markup với đường thật), vì phép đo ở đây là phép đo MÀU — đo một lần
+     cho cả hai theme, không phải đo đường đi (đường đi đã đo ở #399). */
+  await c.evaluate(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.documentElement.dataset.theme = 'dark';
+    await sleep(250);
+    const lesson = lessonGamesState.open.lesson;
+    lessonStageCompleteNotice(lesson, lesson.stages[0].id, { lastPoints: 340, lastMaxPoints: 400 });
+    await sleep(400);
+    return 1;
+  })()`);
+  const noticeDark = await c.evaluate(auditExpression('.lesson-info-panel'));
+  const noticeDarkDone = await c.evaluate(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    lessonInfoClose();
+    document.documentElement.dataset.theme = 'light';
+    await sleep(250);
+    return { left: document.querySelectorAll('.lesson-info-backdrop').length, theme: document.documentElement.dataset.theme };
+  })()`);
+  check('#399b khung "Chuyển chặng" ở theme tối: không nền sáng, mọi chữ đạt ≥4,5:1',
+    noticeDark && noticeDark.light.length === 0 && noticeDark.low.length === 0 &&
+      noticeDarkDone.left === 0 && noticeDarkDone.theme === 'light',
+    noticeDark ? (noticeDark.light.length + ' nền sáng · ' + noticeDark.low.length + ' chỗ chữ dưới 4,5:1' +
+      (noticeDark.low.length ? ' (' + noticeDark.low.slice(0, 3).map((x) => Math.round(x.ratio * 100) / 100 + ':1 "' + String(x.text || '').slice(0, 24) + '"').join(', ') + ')' : '')) : 'không đo được');
 
   /* 5b. #388 — chế độ "chạy cả bài": bật thì app tự mở chặng 1, xong một chặng thì tự sang chặng
      kế, và "Dừng" tắt hẳn. Phép đo trên KHÔNG dựa vào việc gán state: nó bấm nút thật rồi đọc

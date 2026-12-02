@@ -12,6 +12,17 @@
 
 
 
+
+## Đo đủ ba nhánh thông báo chuyển chặng (#399b, 2026-12-01)
+
+- Theme tối: khung "Chuyển chặng" 0 nền sáng, 0 chữ dưới 4,5:1 (đo bằng canvas).
+- Chặng cuối: chơi hết chặng 5 ⇒ khung "🎉 Hoàn thành Chặng 5", nút "Xong ✓", không mời "Sang Chặng".
+- Chế độ "Chạy cả bài": 0 lần khung xuất hiện trên cả 5 chặng.
+- Cổng `ui-lesson-games-check` **47 → 48/48**; `ui-lesson-autorun-full` thêm hai phép đo trên (vòng tự
+  chơi tách thành `AUTO_STEP` để dùng lại).
+- Việc còn lại: đo khung ở 1920/≤600px; phát hành v0.5.8 (chờ `GH_TOKEN` có `contents: write` cho trang
+  release).
+
 ## Thông báo chuyển chặng (#399, 2026-12-01)
 
 - Xong một chặng, đóng màn kết quả ⇒ khung "🎉 Hoàn thành Chặng N: …" với số câu + điểm, dòng "Tiếp theo:

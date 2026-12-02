@@ -6600,3 +6600,16 @@ có thể đến từ chỗ khác và làm phép đo xanh oan.
 5. **Không lặp lời, không làm mờ thông tin.** Tiêu đề khung nói việc đang xảy ra ("Chuyển chặng"), thân
    khung nói kết quả; dòng "Tiếp theo: …" dùng màu chữ chính vì nó là thứ người đọc cần — ảnh chụp bắt
    được cả hai lỗi này trước khi chúng thành thói quen.
+
+### #399b — "Chơi lại" đặt chặng về đang chơi: phép đo nhánh chặng cuối phải CHƠI HẾT chặng ấy
+
+Phép đo đầu tiên mở lại chặng cuối (đã xong) rồi đóng ngay và không thấy khung "Chuyển chặng" — không
+phải lỗi sản phẩm mà là **phép đo hiểu sai trạng thái**: bấm vào một chặng đã xong là BẮT ĐẦU một lượt mới
+(ghi "đang chơi"), nên đóng giữa chừng là "gián đoạn". Muốn đo một chặng hoàn thành thì phải hoàn thành nó.
+
+Hệ quả cho mọi phép đo sau: **trạng thái của chặng không được suy ra từ "chặng đã từng xong"**, mà từ
+lượt chơi hiện tại. Và khi một màn kết quả không có nút "tiếp" (chặng cuối), vòng tự chơi phải có một cờ
+đóng màn kết quả (`__egCloseResult`), nếu không nó bấm "lưu kết quả" mãi.
+
+Đo màu: khung thông báo đo bằng bộ đo dùng chung (vẽ màu ra canvas) trên theme tối — mở khung bằng chính
+hàm của app là đủ cho phép đo MÀU; đường đi đã có phép đo riêng.

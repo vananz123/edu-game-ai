@@ -6,6 +6,35 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #399b Ba phép đo còn thiếu của thông báo chuyển chặng: theme tối, chặng cuối, chế độ tự động
+
+- **Theme tối:** khung "Chuyển chặng" được mở trên theme tối rồi đo bằng bộ đo dùng chung
+  (`tests/ui/lib/dark-surface.js` — vẽ màu ra canvas, không đoán): **0 nền sáng, 0 chỗ chữ dưới 4,5:1**.
+  Đo màu thì mở khung bằng chính hàm của app (cùng markup với đường thật) — phép đo ở đây là phép đo MÀU,
+  đường đi đã đo ở #399.
+- **Chặng cuối:** phép đo đầu tiên của tôi SAI và tự nó cho thấy tại sao — nó mở lại chặng cuối (đã xong)
+  rồi đóng ngay, và không thấy khung nào, vì **chơi lại đặt chặng về "đang chơi"** nên lúc đóng nó là
+  "gián đoạn", không phải "hoàn thành". Muốn đo nhánh chặng cuối thì phải **chơi hết chặng ấy thật**.
+  Nay `ui-lesson-autorun-full` chơi lại chặng 5 tới hết (vòng tự chơi được tách thành `AUTO_STEP` để
+  dùng lại, cộng một cờ `__egCloseResult` để đóng màn kết quả — màn kết quả của chặng cuối không có nút
+  "tiếp" nào nên vòng cũ bấm "lưu kết quả" mãi): khung ghi **"🎉 Hoàn thành Chặng 5: Đường đua củng cố"**,
+  nút **"Xong ✓"**, **không** mời "Sang Chặng", có câu "Đây là chặng cuối của bài học", bấm ⇒ khung đóng.
+- **Chế độ "Chạy cả bài":** mỗi vòng của vòng tự chơi đọc số lớp phủ `.lesson-info-backdrop`; kết quả
+  **0 trong suốt 5 chặng** — đúng thiết kế #399 (khung chờ bấm sẽ mâu thuẫn và chặn chính bước tự chuyển).
+- **Cổng:** `ui-lesson-games-check` **47 → 48/48** (thêm #399b theme tối); `ui-lesson-autorun-full` nay
+  đo thêm hai điều trên (in ra "khung … KHÔNG hiện lần nào trong chế độ tự động" và dòng chặng cuối).
+- **Một lỗi của chính phép đo, đã sửa:** `ui-lesson-games-check` chạy **hai lượt trong một phiên** lần này
+  đỏ hai phép đo hình (`elementFromPoint` trượt) vì lớp phủ của lượt trước còn sót; trên phiên mới chạy
+  hai lượt liền đều **48/48**.
+- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
+  `ui-lesson-games-check` **48/48** (hai lượt liền) · `ui-dark-surface-check` **35/35** ·
+  `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** · `ui-results-rename-check` **10/10** ·
+  `ui-lesson-autorun-full` **5/5 chặng** + chặng cuối "Xong ✓" (0 bài tạm).
+- **Chưa kiểm:** thông báo ở **1920** và cửa sổ hẹp ≤600px; bấm "Xong ✓" ở chặng cuối trên một bài học
+  **một chặng** (đường đi có).
+- **Việc nên làm tiếp:** đo khung ở 1920/≤600px, rồi tới việc **phát hành v0.5.8** (5 chỗ tăng version +
+  2 gateway + worker + tag + trang release — trang release vẫn chờ `GH_TOKEN` có `contents: write`).
+
 ### 2026-12-01 — #399 Thông báo chuyển chặng sau khi xong một chặng (mẫu `docs/archive/nextc.png`)
 
 - **Yêu cầu:** mẫu `docs/archive/nextc.png` — khung "Hoàn thành Chặng N: …", một dòng nói đã làm được
@@ -81,31 +110,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Việc nên làm tiếp:** dùng **hình minh họa của câu hỏi đầu tiên** trong chặng làm hình thẻ (mẫu thiết
   kế có một hình riêng cho mỗi chặng, hiện ta dùng emoji theo loại trò), rồi đo "Bắt đầu" khi đã có chặng
   xong.
-
-### 2026-12-01 — #397c Nội dung sửa trong trình soạn trò chơi phải ĐI TỚI HỌC SINH (đo tới màn hình chơi)
-
-- **Vì sao thêm:** #397 đã chứng minh nội dung sửa trong trình soạn xuống **đĩa**. Nhưng "xuống đĩa" không
-  bằng "học sinh thấy": một chặng có thể lưu đúng mà vẫn chạy bằng bản cũ (cache trong `state`, hay chặng
-  đang chạy bằng `running.game` đã chụp trước đó). Phép đo mới đi hết đường: **sửa → Lưu → chạy → trả lời**.
-- **Phép đo (#397c trong `ui-lesson-games-check`):** mở "✎ Sửa trò này" cho chặng kho báu, đổi **ba đáp án**
-  thành `ĐÁP ÁN A/B/C #397`, đổi **đáp án đúng sang phương án B**, "Lưu vào chặng" → "Lưu bài học" →
-  **chạy chính chặng đó**. Kết quả đo được: đĩa có `["ĐÁP ÁN A #397","ĐÁP ÁN B #397","ĐÁP ÁN C #397"]`,
-  đáp án đúng trên đĩa là **b**, câu đố mới **hiện trên màn hình chơi**, nút đáp án đúng ghi
-  **"B ĐÁP ÁN B #397"**, và bấm vào thì **điểm 0 → 120**, bản ghi kết quả nói câu này **đúng**.
-- **"Tính đúng" đo bằng TRẠNG THÁI, không bằng chữ:** đọc `state.treasurePlay.earned` (phải tăng) và
-  `results[…] .correct === true`. Chữ "Đúng" trên màn hình có thể đến từ chỗ khác — một phép đo bằng chữ
-  là phép đo có thể xanh oan.
-- **Một bài học lặp lại:** đừng viết backtick trong khối `String.raw` của `tests/ui/*.js` — chú thích
-  `` `earned` `` đóng sớm template literal và `check-ui-test-syntax` bắt được ngay (lần thứ ba trong
-  chuỗi việc này).
-- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
-  `ui-lesson-games-check` **44 → 45/45** (hai lượt liền trong một phiên) · `ui-page-trail-check` **38/38** ·
-  `ui-dark-surface-check` **35/35** · `ui-item-assets-editor-check` **157/157** ·
-  `ui-editor-cloud-check` **15/15** · `ui-lesson-page-check` **23/23** ·
-  `ui-results-rename-check` **10/10** · `ui-lesson-autorun-full` **5/5 chặng** (dọn dẹp: 0 bài tạm).
-- **Chưa kiểm:** đổi **loại trò** của chặng ngay trong trình soạn rồi chạy (đường đi có, chưa đo); sửa câu
-  trong trình soạn cho chặng **đường đua**; chặng **ghép cặp** sửa bằng trình soạn rồi chạy (đo bằng ô cặp
-  ghép nội tuyến #395 thì đã có).
-- **Việc nên làm tiếp:** phép đo "đổi loại trò của chặng trong trình soạn → chạy → đúng loại trò mới";
-  sau đó cân nhắc **gộp hai bộ ô nhập nội tuyến (#394/#395) thành lối tắt** trên cùng một nguồn dữ liệu,
-  để chỉ còn một chuẩn nội dung.

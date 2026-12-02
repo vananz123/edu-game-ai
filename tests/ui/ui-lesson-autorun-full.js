@@ -69,16 +69,21 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
   await evaluate(`document.querySelector('#lessonGameAutoRunBtn').click(); 1`);
   await new Promise((resolve) => setTimeout(resolve, 1800));
 
-  // 3. Tự chơi: mỗi vòng nhìn màn hình rồi chọn hành động ĐÚNG loại trò đang hiện.
-  const log = [];
-  for (let round = 0; round < 90; round += 1) {
-    const step = await evaluate(`(async () => {
+  const AUTO_STEP = String.raw`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const click = (el) => { if (!el) return false; el.click(); return true; };
       const stageId = lessonGamesState.running ? lessonGamesState.running.stageId : null;
       const autoRun = lessonGamesState.autoRun;
       const playOpen = !!document.querySelector('#modalRoot .modal[data-player-theme]');
-      if (!playOpen) return { action: 'closed', stageId, autoRun, page: state.page };
+      // #399: ở chế độ "Chạy cả bài" KHÔNG được có khung "Chuyển chặng" — nó sẽ chặn chính bước tự chuyển.
+      const notices = document.querySelectorAll('.lesson-info-backdrop').length;
+      if (!playOpen) return { action: 'closed', stageId, autoRun, page: state.page, notices };
+      /* #399b: ở lượt CHƠI LẠI chặng cuối, màn kết quả không có nút "tiếp" nào nên vòng tự chơi sẽ bấm
+         "lưu kết quả" mãi. Cờ này cho nó đóng màn kết quả — và chỉ ở lượt đo ấy. */
+      if (window.__egCloseResult === true && document.querySelector('#saveResultBtn')) {
+        const closeResult = document.querySelector('[data-play-close]');
+        if (closeResult) { click(closeResult); await sleep(700); return { action: 'close-result', stageId, autoRun, notices }; }
+      }
 
       const game = state.currentGame || {};
       // a) Bảng ghép cặp hai cột: bấm từng cặp (trái rồi phải).
@@ -115,7 +120,7 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
         if (button && !button.disabled && button.getAttribute('aria-disabled') !== 'true') {
           click(button);
           await sleep(420);
-          return { action: 'answer ' + (question.id || question.prompt || '?'), stageId, autoRun };
+          return { action: 'answer ' + (question.id || question.prompt || '?'), stageId, autoRun, notices };
         }
       }
       // c2) Câu ĐIỀN TỪ (đáp án gõ tay, có thể là "a; b" — dùng biến thể đầu).
@@ -129,7 +134,7 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
           if (submit && !submit.disabled) {
             submit.click();
             await sleep(420);
-            return { action: 'typed ' + raw, stageId, autoRun };
+            return { action: 'typed ' + raw, stageId, autoRun, notices };
           }
         }
       }
@@ -139,12 +144,12 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
       if (racePlay && !racePlay.over) {
         if (racePlay.currentQ && racePlay.currentQ.correctOptionId) {
           const raceButton = document.querySelector('[data-race-answer="' + racePlay.currentQ.correctOptionId + '"]');
-          if (raceButton && !raceButton.disabled) { click(raceButton); await sleep(420); return { action: 'race-answer', stageId, autoRun }; }
+          if (raceButton && !raceButton.disabled) { click(raceButton); await sleep(420); return { action: 'race-answer', stageId, autoRun, notices }; }
         }
         const continueBtn = document.querySelector('#raceContinueBtn');
-        if (continueBtn && continueBtn.offsetParent !== null) { click(continueBtn); await sleep(420); return { action: 'race-continue', stageId, autoRun }; }
+        if (continueBtn && continueBtn.offsetParent !== null) { click(continueBtn); await sleep(420); return { action: 'race-continue', stageId, autoRun, notices }; }
         const drawBtn = document.querySelector('#drawQuestionBtn');
-        if (drawBtn && drawBtn.offsetParent !== null && !drawBtn.disabled) { click(drawBtn); await sleep(420); return { action: 'race-draw', stageId, autoRun }; }
+        if (drawBtn && drawBtn.offsetParent !== null && !drawBtn.disabled) { click(drawBtn); await sleep(420); return { action: 'race-draw', stageId, autoRun, notices }; }
       }
       // e) Nút sang câu/chặng kế của quiz và kho báu.
       // Nút journeyGoNextBtn là nút duy nhất đi từ màn hành trình vào chặng của kho báu — nút trên
@@ -155,12 +160,20 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
         if (visible && !button.disabled) {
           click(button);
           await sleep(420);
-          return { action: selector, stageId, autoRun };
+          return { action: selector, stageId, autoRun, notices };
         }
       }
-      return { action: 'wait', stageId, autoRun, playText: (document.querySelector('#playBody') || {}).textContent ? document.querySelector('#playBody').textContent.trim().slice(0, 60) : '' };
-    })()`);
+      return { action: 'wait', stageId, autoRun, notices, playText: (document.querySelector('#playBody') || {}).textContent ? document.querySelector('#playBody').textContent.trim().slice(0, 60) : '' };
+    })()`;
+
+  // 3. Tự chơi: mỗi vòng nhìn màn hình rồi chọn hành động ĐÚNG loại trò đang hiện.
+  const log = [];
+  let noticesDuringRun = 0;
+  for (let round = 0; round < 90; round += 1) {
+    const step = await evaluate(AUTO_STEP);
     log.push(step.action + (step.stageId ? '@' + step.stageId : ''));
+    // #399: trong "Chạy cả bài" không được có khung "Chuyển chặng" ở bất kỳ vòng nào.
+    if (typeof step.notices === 'number') noticesDuringRun = Math.max(noticesDuringRun, step.notices);
     if (step.action === 'wait') await new Promise((resolve) => setTimeout(resolve, 900));
     if (step.action === 'wait' && log.filter((x) => x.startsWith('wait')).length <= 2) console.log('   đang đứng ở: ' + JSON.stringify(step));
     if (step.action === 'closed' && step.page === 'lesson-game' && step.autoRun === false) {
@@ -192,6 +205,56 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
   for (const row of final.rows) console.log('  ' + row.id + ' · ' + row.status + ' · ' + row.action);
   const done = final.rows.filter((row) => /Đã hoàn thành/u.test(row.status)).length;
   console.log(done === final.rows.length ? 'KẾT LUẬN: cả ' + done + ' chặng đã chạy hết trong chế độ tự động' : 'KẾT LUẬN: chỉ ' + done + '/' + final.rows.length + ' chặng hoàn thành');
+
+  console.log(noticesDuringRun === 0
+    ? 'khung "Chuyển chặng": KHÔNG hiện lần nào trong chế độ tự động (đúng thiết kế)'
+    : 'LỖI: khung "Chuyển chặng" đã hiện ' + noticesDuringRun + ' lần trong chế độ tự động');
+
+  /* 3b. #399b — chặng CUỐI: chơi lại chặng cuối tới hết rồi đóng màn kết quả ⇒ khung "Chuyển chặng"
+     phải nói "Xong ✓" và KHÔNG mời "Sang Chặng N+1" (không có chặng nào sau nó). Chơi lại là đường
+     thật: một chặng đã xong vẫn mở lại được. */
+  await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.__egCloseResult = true;
+    const stages = lessonGamesState.open.lesson.stages;
+    const last = stages[stages.length - 1];
+    const button = document.querySelector('[data-lesson-stage="' + last.id + '"]');
+    if (button) button.click();
+    await sleep(1600);
+    return 1;
+  })()`);
+  let lastNotices = 0;
+  for (let round = 0; round < 70; round += 1) {
+    const step = await evaluate(AUTO_STEP);
+    lastNotices = Math.max(lastNotices, Number(step.notices || 0));
+    if (step.action === 'closed') break;
+    if (step.action === 'wait') await new Promise((resolve) => setTimeout(resolve, 800));
+  }
+  const lastStageNotice = await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.__egCloseResult = false;
+    const panel = document.querySelector('.lesson-complete-panel');
+    const head = document.querySelector('.lesson-complete-head');
+    const primary = document.querySelector('[data-lesson-complete-next]');
+    const text = panel ? String(panel.textContent || '') : '';
+    const result = {
+      stages: (lessonGamesState.open.lesson.stages || []).length,
+      head: head ? String(head.textContent || '').trim() : '',
+      primary: primary ? String(primary.textContent || '').trim() : '',
+      offersNext: /Sang Chặng/u.test(text),
+      saysLast: /chặng cuối/u.test(text)
+    };
+    if (primary) primary.click();
+    await sleep(500);
+    result.closed = document.querySelectorAll('.lesson-info-backdrop').length === 0;
+    return result;
+  })()`);
+  const expectedHead = new RegExp('Hoàn thành Chặng ' + Number(lastStageNotice.stages || 0));
+  console.log(!lastStageNotice.error && expectedHead.test(lastStageNotice.head) &&
+    /Xong/u.test(lastStageNotice.primary) && lastStageNotice.offersNext === false &&
+    lastStageNotice.saysLast === true && lastStageNotice.closed === true
+    ? 'chặng cuối: khung ghi "' + lastStageNotice.head.slice(0, 46) + '" · nút "' + lastStageNotice.primary + '" · không mời chặng sau: đúng'
+    : 'LỖI chặng cuối: ' + JSON.stringify(lastStageNotice));
 
   // 4. Dọn dẹp: xoá ĐÚNG bài học của phép đo này.
   const removed = await evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(created.lessonId)}]).then((r) => ({ r }))`);
