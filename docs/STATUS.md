@@ -6,6 +6,40 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #401 Gộp hai nút "Tạo từ giáo án này" + "✨ Tạo bằng AI" thành MỘT nút
+
+- **Yêu cầu:** một nút duy nhất tạo bài học từ giáo án bằng AI.
+- **Đã làm:** hàng tạo bài học còn **hai** nút — **"✨ Tạo bài học từ giáo án (AI)"** (chính) và "🖇 Ghép từ
+  trò có sẵn". Một nút, ba nhánh theo thứ tự:
+  1. **AI soạn** (`lessonGameCreateFromAi`, `kind: lesson`) khi đã đăng nhập và **còn lượt**;
+  2. **app TỰ dựng** bài học trực tiếp từ chính nội dung ấy (`designGameLesson`) khi chưa đăng nhập / hết
+     lượt / AI lỗi — kèm **một câu cuối** nói rõ: "… App đã dựng bài học N chặng trực tiếp từ chính nội
+     dung ấy (không dùng AI).";
+  3. chưa có nguồn nào (không chọn giáo án, không dán) ⇒ nói thẳng cần gì, **không gọi máy chủ**.
+  Nguồn chữ giữ như #386b: **phần dán thắng** nếu đã có ≥40 ký tự, else giáo án đang chọn.
+- **Vì sao có nhánh tự dựng:** nguyên tắc offline-first — hết lượt AI **không** có nghĩa là không tạo được
+  bài (đúng ca #387). Vì vậy nút **không bị khoá** khi hết lượt; câu `title` nói trước nó sẽ làm gì.
+- **Ba lỗi của chính lượt này, đều do phép đo bắt:**
+  1. nút bị **khoá khi chưa có giáo án đã lưu** — mà nút còn nhận nội dung dán tay ⇒ mất đường tạo bài;
+  2. câu giải thích "AI chưa soạn được…" bị chính câu "Đã tạo bài học 5 chặng" của đường tự dựng **đè
+     mất** ⇒ giáo viên tưởng AI đã làm việc (cổng đo được: toast cuối chỉ còn "Đã tạo bài học 5 chặng.");
+  3. hàng nút lệch 2–6px giữa ô chọn và hai nút ⇒ `align-items: center`.
+- **Cổng `ui-lesson-games-check` giữ 48/48 với ba phép đo được viết lại cho hợp đồng mới:** nút gộp phải
+  thấy được + bấm trúng và nói cả "AI" lẫn "giáo án"; hết lượt ⇒ câu nói lượt tính theo **tài khoản**, nút
+  **vẫn bấm được** và `title` hứa "tự dựng từ giáo án"; gateway hỏng ⇒ nói rõ AI không soạn được **và vẫn
+  ra một bài học** dựng từ giáo án (không phải "không tạo gì" như trước).
+- **Kiểm lại:** `tsc` sạch · unit **128/128** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1353 hàm / 10 933 chỗ gọi) · `cargo tauri build` OK (installer
+  **16 510 126 B**) · `ui-lesson-games-check` **48/48** (hai lượt liền) · `ui-dark-surface-check` **35/35** ·
+  `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** · `ui-results-rename-check` **11/11** ·
+  `ui-cloud-generate-check` **5/5** · `ui-wizard-cloud-check` **11/11** · `ui-lesson-autorun-full` **5/5
+  chặng** + chặng cuối "Xong ✓".
+- **Chưa kiểm:** nhánh AI **thành công thật** qua nút gộp với một giáo án đã chọn (cổng đo bằng payload
+  dựng sẵn + cửa hạn mức thay thế; đường thật cần tài khoản còn lượt); nhánh tự dựng khi **hết lượt** trên
+  một tài khoản thật.
+- **Việc nên làm tiếp:** chạy thử bằng tay một lượt có thật (đăng nhập + còn lượt) để thấy AI soạn, rồi
+  **phát hành v0.5.8** (trang release vẫn chờ `GH_TOKEN` có `contents: write`).
+
 ### 2026-12-01 — #400 Soi giao diện "Bài học trò chơi": 4 lỗi thật, 1 lỗi chặn trang
 
 Đã chụp và soi bốn bề mặt ở 1366 (`tests/ui/shots/review2-lesson-*.png`): danh sách bài học, màn hình bắt
@@ -67,37 +101,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   **một chặng** (đường đi có).
 - **Việc nên làm tiếp:** đo khung ở 1920/≤600px, rồi tới việc **phát hành v0.5.8** (5 chỗ tăng version +
   2 gateway + worker + tag + trang release — trang release vẫn chờ `GH_TOKEN` có `contents: write`).
-
-### 2026-12-01 — #399 Thông báo chuyển chặng sau khi xong một chặng (mẫu `docs/archive/nextc.png`)
-
-- **Yêu cầu:** mẫu `docs/archive/nextc.png` — khung "Hoàn thành Chặng N: …", một dòng nói đã làm được
-  gì, hai nút: **sang chặng sau** (nút chính) và **về trang chủ** (nút phụ).
-- **Đã làm:** đóng màn kết quả của một chặng **đã xong** ⇒ hiện khung **"🎉 Hoàn thành Chặng N: …"** với
-  **"N câu đã xong · P/M điểm"**, dòng **"Tiếp theo: Chặng N+1 · …"** (chặng cuối thì nói "Đây là chặng
-  cuối của bài học."), và hai nút **"Sang Chặng N+1 →"** (mở đúng chặng kế) + **"🏠 Về mục lục"**. Chặng
-  cuối thì nút chính đổi thành **"Xong ✓"**.
-- **Chỗ đặt:** `lessonStageInterrupted()` — hàm này chạy khi sân chơi đóng (mọi trò đều đi qua đây), và nó
-  chỉ báo thông báo khi chặng đã **hoàn thành**; chặng chưa xong vẫn được đánh dấu "gián đoạn" như trước.
-  Nhờ vậy không trò nào phải biết về bài học, và không có đường báo thứ hai (cùng lý do #385 chọn
-  `wireResultSession` làm nơi duy nhất báo "chặng đã xong").
-- **Không hiện khi đang "Chạy cả bài":** ở chế độ ấy việc chuyển chặng **tự xảy ra sau 2,2 giây**, nên một
-  khung chờ bấm sẽ mâu thuẫn với chính chế độ đó (và chặn luôn bước tự chuyển). Đọc `autoRun` TRƯỚC khi
-  `lessonStageInterrupted` tắt nó — đọc sau thì giá trị luôn là `false`.
-- **Hai nút gắn một lần trên `body`** (`lessonCompleteBindOnce`): khung được tạo lại mỗi lần, gắn listener
-  theo khung thì mỗi lần tạo là một lần gắn thừa.
-- **Ảnh chụp bắt hai lỗi chữ:** (a) tiêu đề khung "🎉 Hoàn thành chương" **lặp lại** câu của thân khung
-  ("🎉 Hoàn thành Chặng 1: …") — nay tiêu đề là **"Chuyển chặng"**; (b) dòng "Tiếp theo: …" là dòng **nhạt
-  nhất** trong khung dù nó là thông tin để đọc — nay dùng màu chữ chính.
-- **Cổng `ui-lesson-games-check` 46 → 47/47:** đóng màn kết quả ⇒ khung hiện **đúng một** lớp phủ, tiêu đề
-  có "Hoàn thành Chặng 1" + **tên chặng**, nút chính "Sang Chặng 2 →", có nút về mục lục, **chữ ≥16px**
-  (19px), **nút ≥34px** (39px), khung **nằm trong cửa sổ**, lớp phủ phủ kín ngang; bấm nút chính ⇒ khung
-  biến mất và `running.stageId === stage-02`.
-- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1351 hàm / 10 919 chỗ gọi) · `cargo tauri build` OK ·
-  `ui-lesson-games-check` **47/47** · `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** ·
-  `ui-lesson-page-check` **23/23** · `ui-lesson-autorun-full` **5/5 chặng** (không bị thông báo chặn).
-- **Chưa kiểm:** thông báo ở theme tối (cổng tương phản chưa đi qua khung này); chặng cuối ("Xong ✓") —
-  đường đi có, chưa đo; thông báo khi chặng vừa chơi **xong một phần** (không hiện — đúng thiết kế, chưa
-  có phép đo riêng).
-- **Việc nên làm tiếp:** đo nhánh **chặng cuối** ("Xong ✓", không có "Sang Chặng") và đo khung này trong
-  theme tối; sau đó là "ở chế độ Chạy cả bài thì KHÔNG hiện" bằng một phép đo riêng.

@@ -137,7 +137,7 @@ const CREATE = String.raw`(async () => {
      trong khung nhìn, và không bị tổ tiên nào ẩn.
      Cùng lý do, nút phải nói rõ nó làm gì: chữ có "AI", không phải một biểu tượng trơ. */
   const aiVisible = await c.evaluate(String.raw`(() => {
-    const button = document.querySelector('#lessonGameFromAiBtn');
+    const button = document.querySelector('#lessonGameFromPlanBtn');
     if (!button) return { found: false };
     const rect = button.getBoundingClientRect();
     const hiddenAncestor = (() => {
@@ -162,8 +162,9 @@ const CREATE = String.raw`(async () => {
       page: state.page
     };
   })()`);
-  check('nút "✨ Tạo bằng AI" thấy được ngay khi mở trang (không phải mở khối dán) và bấm trúng được',
+  check('nút "✨ Tạo bài học từ giáo án (AI)" thấy được ngay khi mở trang và bấm trúng được',
     aiVisible.found && aiVisible.page === 'lesson-games' && /AI/u.test(aiVisible.text) &&
+      /giáo án/u.test(aiVisible.text) &&
       aiVisible.w >= 80 && aiVisible.h >= 24 && aiVisible.inView && !aiVisible.hiddenAncestor && aiVisible.onTop,
     (aiVisible.text || 'không có nút') + ' · ' + aiVisible.w + '×' + aiVisible.h + 'px · trong khung=' + aiVisible.inView +
       ' · ẩn bởi=' + (aiVisible.hiddenAncestor || 'không') + ' · bấm trúng=' + aiVisible.onTop);
@@ -181,7 +182,7 @@ const CREATE = String.raw`(async () => {
       document.querySelector('.nav-item[data-page="lesson-games"]').click();
       await sleep(900);
       const hint = document.querySelector('#lessonGameAiUsage');
-      const button = document.querySelector('#lessonGameFromAiBtn');
+      const button = document.querySelector('#lessonGameFromPlanBtn');
       const view = {
         text: hint ? hint.textContent.trim() : '(không có dòng)',
         disabled: button ? button.disabled : null,
@@ -198,10 +199,12 @@ const CREATE = String.raw`(async () => {
     /Còn 5\/10 lượt/u.test(quotaCases.partial.text) && /kỳ 19\/11 – 02\/12/u.test(quotaCases.partial.text) &&
       quotaCases.partial.disabled === false,
     '"' + quotaCases.partial.text + '" · disabled=' + quotaCases.partial.disabled);
-  check('máy chủ báo hết lượt ⇒ nút AI khoá, câu nói lượt tính theo TÀI KHOẢN và kỳ tự mở lại',
+  // #401: hết lượt AI KHÔNG khoá nút nữa — nút còn đường tự dựng bài học từ giáo án (ca #387: hết lượt AI
+  // không có nghĩa là không tạo được bài). Câu chữ phải nói trước nó sẽ làm gì.
+  check('máy chủ báo hết lượt ⇒ câu nói lượt tính theo TÀI KHOẢN, nút VẪN bấm được và nói rõ sẽ tự dựng từ giáo án',
     /Đã hết lượt/u.test(quotaCases.exhausted.text) && /10\/10/u.test(quotaCases.exhausted.text) &&
-      /02\/12/u.test(quotaCases.exhausted.text) && quotaCases.exhausted.disabled === true &&
-      /tài khoản/u.test(quotaCases.exhausted.title),
+      /02\/12/u.test(quotaCases.exhausted.text) && quotaCases.exhausted.disabled === false &&
+      /tài khoản/u.test(quotaCases.exhausted.title) && /giáo án/u.test(quotaCases.exhausted.title),
     '"' + quotaCases.exhausted.text + '" · disabled=' + quotaCases.exhausted.disabled + ' · title="' + quotaCases.exhausted.title + '"');
 
   /* 1b. #385d — "Tạo bằng AI". Gateway thật cần đăng nhập + lượt + mạng, nên cổng THAY hàm gọi
@@ -232,7 +235,9 @@ const CREATE = String.raw`(async () => {
     await sleep(900);
     document.querySelector('#lessonGamePasteTitle').value = 'Bài học từ AI';
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
-    const aiButtonEl = document.querySelector('#lessonGameFromAiBtn');
+    // #401: nút gộp chỉ gọi AI khi đã biết còn lượt ⇒ thay cửa đọc hạn mức để đi vào nhánh AI.
+    window.lessonGameQuotaSnapshot = async () => ({ ok: true, plan: 'free', status: 'active', unit: 'generations', used: 1, limit: 10, cost: 1 });
+    const aiButtonEl = document.querySelector('#lessonGameFromPlanBtn');
     const insideDetails = Boolean(aiButtonEl.closest('details'));
     aiButtonEl.click();
     await sleep(1800);
@@ -259,7 +264,8 @@ const CREATE = String.raw`(async () => {
     // Nội dung phải dán trước: nếu trống, app từ chối Ở MÁY (chưa gọi gateway) — cổng muốn đo
     // nhánh gateway hỏng, nên phải đi qua bước kiểm nội dung trước.
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
-    const button = document.querySelector('#lessonGameFromAiBtn');
+    window.lessonGameQuotaSnapshot = async () => ({ ok: true, plan: 'free', status: 'active', unit: 'generations', used: 1, limit: 10, cost: 1 });
+    const button = document.querySelector('#lessonGameFromPlanBtn');
     button.click();
     await sleep(1400);
     const before = await desktop.call('listGameLessons');
@@ -272,10 +278,26 @@ const CREATE = String.raw`(async () => {
       disabled: button.disabled
     };
   })()`);
-  check('AI/gateway hỏng ⇒ báo lỗi rõ, không tạo bài học nào và nút trở lại bấm được',
-    aiBad.page === 'lesson-games' && aiBad.saved === 0 && /hết lượt/u.test(aiBad.toastText) &&
-      aiBad.disabled === false && /Tạo bằng AI/u.test(aiBad.buttonBack),
-    'trang=' + aiBad.page + ' · đã lưu=' + aiBad.saved + ' · toast="' + aiBad.toastText.slice(0, 70) + '" · nút="' + aiBad.buttonBack + '"');
+  /* #401 — nút tạo bài học nay là MỘT: AI trước, hỏng thì app TỰ dựng bài học trực tiếp từ chính nguồn ấy
+     (offline-first). Vì vậy khi gateway hỏng, điều phải đúng KHÔNG còn là "không tạo gì", mà là: nói rõ AI
+     không soạn được, VẪN ra một bài học dựng từ giáo án, và nút trở lại bấm được. */
+  const aiBadLesson = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const lesson = lessonGamesState.open && lessonGamesState.open.lesson ? lessonGamesState.open.lesson : null;
+    const stages = lesson ? lesson.stages.length : 0;
+    const titles = lesson ? lesson.stages.map((stage) => String(stage.title || '')).join(' | ') : '';
+    const fromAi = lesson ? lesson.stages.some((stage) => /AI soạn/.test(String(stage.reason || ''))) : false;
+    // Về danh sách để phép đo sau đo đúng trang của nó.
+    navigate('lesson-games');
+    await sleep(900);
+    return { page: state.page, stages, titles: titles.slice(0, 60), fromAi };
+  })()`);
+  check('AI/gateway hỏng ⇒ nói rõ AI không soạn được và app TỰ dựng bài học từ giáo án (vẫn ra bài)',
+    aiBad.saved === 0 && /AI chưa soạn được|hết lượt/u.test(aiBad.toastText) &&
+      /dựng bài học/u.test(aiBad.toastText) &&
+      aiBadLesson.page === 'lesson-games' && aiBadLesson.stages >= 1 && aiBadLesson.fromAi === false,
+    'toast="' + aiBad.toastText.slice(0, 80) + '" · bài học dựng được: ' + aiBadLesson.stages + ' chặng · "' +
+      aiBadLesson.titles + '" · có dấu AI=' + aiBadLesson.fromAi);
   await c.evaluate(`window.cloudGenerateLesson = cloudGenerateLesson; 1`);
 
   /* 1c. #392 — GHÉP TỪ TRÒ CHƠI CÓ SẴN. Đo ba điều: nút phải THẤY được, thứ tự bấm chọn phải

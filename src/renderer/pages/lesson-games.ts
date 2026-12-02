@@ -111,8 +111,9 @@ function renderLessonGames() {
       <label class="field lesson-game-create-select"><span>Giáo án đã lưu</span>
         <select id="lessonGamePlanSelect">${plans.length ? options : '<option value="">Chưa có giáo án nào</option>'}</select>
       </label>
-      <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn"${plans.length ? '' : ' disabled'}>Tạo từ giáo án này</button>
-      <button class="btn btn-secondary btn-small" id="lessonGameFromAiBtn" title="AI soạn câu hỏi, app dựng trò chơi; cần đăng nhập và dùng lượt tạo của kỳ">✨ Tạo bằng AI</button>
+      <!-- #401: KHÔNG khoá khi chưa có giáo án đã lưu — nút này còn nhận nội dung DÁN TAY. Khoá nó là
+           lấy đi đường tạo bài học khi chưa có giáo án nào (và cổng đo được đúng lỗi ấy). -->
+      <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn" title="AI soạn câu hỏi rồi app dựng trò chơi; hết lượt hoặc chưa đăng nhập thì app tự dựng bài học trực tiếp từ giáo án">✨ Tạo bài học từ giáo án (AI)</button>
       <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
     </div>
     ${lessonComposePanelHtml()}
@@ -327,62 +328,76 @@ function wireLessonGames() {
       if (box) box.checked = position >= 0;
     });
   }
+  /* #401 — MỘT nút tạo bài học (thay hai nút "Tạo từ giáo án này" + "✨ Tạo bằng AI").
+     Thứ tự: AI soạn câu hỏi rồi app dựng trò chơi; AI không dùng được (chưa đăng nhập / hết lượt / máy
+     chủ lỗi) thì app TỰ dựng bài học trực tiếp từ chính nguồn ấy và nói rõ vì sao — giữ đúng nguyên tắc
+     offline-first: không có mạng vẫn tạo được bài. Nguồn chữ: phần dán nếu đã có (≥40 ký tự), không thì
+     giáo án đang chọn; không có nguồn nào thì nói thẳng cần gì, không gọi máy chủ. */
   const planButton = $('#lessonGameFromPlanBtn');
   const planSelect = $('#lessonGamePlanSelect');
   if (planButton)
     planButton.addEventListener('click', async () => {
-      const id = planSelect ? planSelect.value : '';
-      if (!id) return toast('Hãy chọn một giáo án đã lưu.');
+      const label = planButton.textContent;
+      const restore = () => {
+        planButton.disabled = false;
+        planButton.textContent = label;
+      };
       planButton.disabled = true;
       planButton.textContent = 'Đang tạo…';
       try {
-        const lesson = await lessonGameCreateFromDocument(id);
-        await lessonGameOpen(lesson.id);
-      } catch (error) {
-        toast('Không tạo được bài học: ' + (error && error.message ? error.message : error));
-        planButton.disabled = false;
-        planButton.textContent = 'Tạo từ giáo án này';
-      }
-    });
-  // Nút AI nằm ở hàng LUÔN THẤY (không giấu trong khối dán): nguồn chữ là phần dán nếu đã có chữ,
-  // không thì giáo án đang chọn. Không có nguồn nào thì nói thẳng cần gì, không gọi máy chủ.
-  // Hỏi hạn mức ngay khi mở trang (chỉ đọc), rồi vẽ số còn lại — nếu hết thì nút đã khoá trước khi
-  // giáo viên bấm. Không chờ: trang không được đứng vì một lời gọi mạng.
-  lessonGameLoadAiQuota();
-  const aiButton = $('#lessonGameFromAiBtn');
-  if (aiButton)
-    aiButton.addEventListener('click', async () => {
-      let title = ($('#lessonGamePasteTitle') || {}).value || '';
-      let text = ($('#lessonGamePasteText') || {}).value || '';
-      let sourceLessonId = null;
-      if (String(text).trim().length < 40 && planSelect && planSelect.value) {
-        try {
-          const document = await desktop.call('getLessonDocument', planSelect.value);
-          if (document) {
-            text = String(document.text || '');
-            title = title || String(document.name || '');
-            sourceLessonId = document.id || null;
+        let text = String((($('#lessonGamePasteText') || {}).value) || '');
+        let title = String((($('#lessonGamePasteTitle') || {}).value) || '');
+        let sourceLessonId = null;
+        let documentId = '';
+        if (text.trim().length < 40 && planSelect && planSelect.value) {
+          documentId = String(planSelect.value);
+          const document = await desktop.call('getLessonDocument', documentId);
+          if (!document || !String(document.text || '').trim()) {
+            restore();
+            return toast('Giáo án này chưa có nội dung chữ để dựng bài học.');
           }
-        } catch (error) {
-          toast('Không đọc được giáo án đang chọn: ' + (error && error.message ? error.message : error));
-          return;
+          text = String(document.text || '');
+          title = title || String(document.name || '');
+          sourceLessonId = document.id || null;
         }
-      }
-      if (String(text).trim().length < 40) {
-        toast('Hãy chọn một giáo án đã lưu, hoặc dán nội dung bài học, rồi bấm “Tạo bằng AI”.');
-        return;
-      }
-      aiButton.disabled = true;
-      const label = aiButton.textContent;
-      aiButton.textContent = 'AI đang soạn…';
-      try {
-        await lessonGameCreateFromAi({ text, sourceName: title, sourceLessonId, stageCount: 4 });
+        if (text.trim().length < 40) {
+          restore();
+          return toast('Hãy chọn một giáo án đã lưu, hoặc dán nội dung bài học, rồi bấm nút này.');
+        }
+        const offline = async (why) => {
+          planButton.textContent = 'Đang dựng bài học…';
+          const lesson = documentId
+            ? await lessonGameCreateFromDocument(documentId)
+            : await lessonGameCreateFromText(title, text);
+          await lessonGameOpen(lesson.id);
+          /* #401: câu giải thích phải là câu CUỐI CÙNG trên màn hình — bản đầu báo "AI chưa soạn được…" rồi
+             bị chính câu "Đã tạo bài học 5 chặng" của đường tự dựng đè mất, nên giáo viên tưởng AI đã làm
+             việc (cổng đo được: toast cuối chỉ còn "Đã tạo bài học 5 chặng."). */
+          toast(why + ' App đã dựng bài học ' + (lesson.stages ? lesson.stages.length : 0) +
+            ' chặng trực tiếp từ chính nội dung ấy (không dùng AI).', 8000);
+        };
+        const quota = await lessonGameQuotaSnapshot().catch(() => false);
+        const aiReady = quota && quota.ok === true && !cloudUsageExhausted(quota);
+        if (!aiReady) {
+          return await offline(quota && quota.ok === true
+            ? 'Đã hết lượt tạo bằng AI trong kỳ này.'
+            : 'Chưa đăng nhập nên chưa dùng được AI.');
+        }
+        planButton.textContent = 'AI đang soạn…';
+        try {
+          await lessonGameCreateFromAi({ text, sourceName: title, sourceLessonId, stageCount: 4 });
+          return;
+        } catch (error) {
+          return await offline('AI chưa soạn được (' + (error && error.message ? error.message : error) + ').');
+        }
       } catch (error) {
-        toast('Không tạo được bằng AI: ' + (error && error.message ? error.message : error), 6000);
-        aiButton.disabled = false;
-        aiButton.textContent = label;
+        restore();
+        toast('Không tạo được bài học: ' + (error && error.message ? error.message : error));
       }
     });
+  // #401: nút tạo bài học bằng AI đã gộp vào nút duy nhất ở trên (AI trước, tự dựng khi AI không dùng
+  // được). Hạn mức vẫn được đọc khi mở trang để câu dưới hàng nút nói đúng số lượt còn lại.
+  lessonGameLoadAiQuota();
   const textButton = $('#lessonGameFromTextBtn');
   if (textButton)
     textButton.addEventListener('click', async () => {

@@ -686,13 +686,15 @@ function lessonAiQuotaLine(quota) {
 function lessonGameDrawAiQuota() {
   const hint = $('#lessonGameAiUsage');
   if (hint) hint.textContent = lessonAiQuotaLine(lessonGamesState.aiQuota);
-  const button = $('#lessonGameFromAiBtn');
+  /* #401: nút tạo bài học KHÔNG bị khoá khi hết lượt — nút này còn đường tự dựng bài học trực tiếp từ
+     giáo án. Khoá nó là lấy đi đường duy nhất còn dùng được (đúng ca của #387: hết lượt AI không có nghĩa
+     là không tạo được bài). Câu `title` nói trước nó sẽ làm gì. */
+  const button = $('#lessonGameFromPlanBtn');
   if (button) {
     const exhausted = Boolean(hint && /^Đã hết/u.test(hint.textContent || ''));
-    button.disabled = exhausted;
     button.title = exhausted
-      ? 'Đã hết lượt tạo AI của kỳ này — lượt tính theo tài khoản, kỳ sau tự mở lại.'
-      : 'AI soạn câu hỏi, app dựng trò chơi; cần đăng nhập và dùng lượt tạo của kỳ';
+      ? 'Đã hết lượt tạo AI của kỳ này (lượt tính theo tài khoản). Bấm để app tự dựng bài học từ giáo án.'
+      : 'AI soạn câu hỏi rồi app dựng trò chơi; chưa đăng nhập hoặc hết lượt thì app tự dựng từ giáo án';
   }
 }
 

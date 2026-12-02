@@ -1596,7 +1596,9 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
    thái lấy từ bảng màu sẵn có (xanh = xong, tím = đang chơi, hổ phách = gián đoạn), không thêm màu
    mới để theme tối vẫn đúng. */
 .lesson-games-page .lesson-game-create { margin: 0 0 16px; }
-.lesson-game-create-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+/* #401 — `flex-end` làm hai nút cạnh nhau lệch nhau 2px so với đáy ô chọn (nút thấp hơn ô một chút).
+   `center` cho cả hàng một trục giữa: nút và ô chọn thẳng nhau ở mọi bề rộng. */
+.lesson-game-create-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .lesson-game-create-select { min-width: 260px; }
 .lesson-game-create-paste { margin-top: 12px; }
 .lesson-game-create-paste summary { cursor: pointer; font-weight: 700; font-size: 13px; margin-bottom: 8px; }

@@ -14,6 +14,17 @@
 
 
 
+
+## Gộp hai nút tạo bài học thành một (#401, 2026-12-01)
+
+- Một nút "✨ Tạo bài học từ giáo án (AI)": AI soạn trước, hết lượt/chưa đăng nhập/AI lỗi thì app tự dựng
+  bài học từ chính nội dung ấy (một toast nói rõ đã đi đường nào). Nguồn chữ: phần dán thắng nếu có.
+- Sửa ba lỗi do phép đo bắt: nút bị khoá khi chưa có giáo án (mất đường dán tay); câu giải thích bị đè
+  mất; hàng nút lệch vài pixel.
+- Cổng `ui-lesson-games-check` **48/48** với ba phép đo viết lại; `ui-cloud-generate-check` 5/5,
+  `ui-wizard-cloud-check` 11/11.
+- Còn treo: thử tay một lượt AI **thành công thật** với giáo án đã chọn; phát hành v0.5.8.
+
 ## Soi giao diện Bài học trò chơi (#400, 2026-12-01)
 
 - Sửa 4 lỗi thật: hộp thoại đang mở không đóng khi đổi trang (chặn mọi cú bấm của trang mới); tên bài học

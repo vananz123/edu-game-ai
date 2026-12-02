@@ -6628,3 +6628,19 @@ hàm của app là đủ cho phép đo MÀU; đường đi đã có phép đo ri
    giáo viên không biết đó là trường bắt buộc hay dữ liệu bị mất.
 5. **Ba số liệu liền nhau cần dấu phân cách**; và cột số thứ tự phải hiện một chỗ trống nhìn thấy được
    (`·`) chứ không biến mất trước lần tick đầu — một cột biến mất đọc như lỗi.
+
+### #401 — Một nút tạo bài học: AI là đường chính, tự dựng là đường LÙI, và nói rõ đã đi đường nào
+
+1. **Một nút, ba nhánh theo thứ tự cố định:** AI (đăng nhập + còn lượt) → app tự dựng từ chính nội dung
+   nếu AI không dùng được → nói thẳng cần nguồn nếu chưa có. Giáo viên không phải chọn "công cụ", chỉ chọn
+   **giáo án**.
+2. **Hết lượt AI KHÔNG khoá nút.** Nút này còn đường tự dựng; khoá nó là lấy đi đường duy nhất còn dùng
+   được (ca #387). Câu `title` nói trước nó sẽ làm gì.
+3. **Không khoá nút khi chưa có giáo án đã lưu** — nút còn nhận nội dung **dán tay**. Một nút bị khoá vì
+   "chưa có giáo án" trong khi nó vẫn dùng được là một lời nói dối nhỏ nhưng chặn thật.
+4. **Câu giải thích phải là câu CUỐI.** "AI chưa soạn được…" bị câu "Đã tạo bài học N chặng" đè mất thì
+   giáo viên tưởng AI đã làm việc — nên lời giải thích và kết quả đi chung **một** toast, hiện SAU khi tạo
+   xong.
+5. **Hợp đồng của phép đo đổi theo:** AI hỏng thì điều phải đúng không còn là "không tạo gì" mà là "nói rõ
+   AI không soạn được **và vẫn ra một bài học** dựng từ giáo án". Cổng sửa theo hợp đồng mới, không nới
+   điều kiện cho xanh.
