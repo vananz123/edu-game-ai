@@ -1743,6 +1743,25 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
 .lesson-info-table th, .lesson-info-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .lesson-info-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .lesson-info-points { font-weight: 700; white-space: nowrap; }
+
+/* #399 — thông báo chuyển chặng (mẫu docs/archive/nextc.png): một khung hẹp, tiêu đề xanh đậm có 🎉,
+   một dòng nói đã làm xong gì, hai nút ở góc phải. Chữ dùng token của theme nên theme tối vẫn đọc được
+   (cổng ui-dark-surface đo bằng màu đã vẽ, không đoán). */
+.lesson-complete-panel { min-width: 0; }
+.lesson-complete-head {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #0f7b4f;
+  margin-bottom: 10px;
+}
+html[data-theme="dark"] .lesson-complete-head { color: #6ee7b0; }
+.lesson-complete-body { font-size: 14px; line-height: 1.5; margin: 0 0 16px !important; }
+/* Dòng "Tiếp theo" là thông tin ĐỂ ĐỌC (chặng nào sắp tới), không phải chú thích mờ: ảnh chụp cho thấy
+   nó là dòng nhạt nhất trong khung. Dùng màu chữ chính, nhỏ hơn một bậc. */
+.lesson-complete-next { color: var(--text); font-size: 13px; }
+.lesson-complete-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.lesson-complete-actions .btn { min-height: 34px; padding-inline: 16px; }
 .lesson-stage-status {
   font-size: 11px;
   font-weight: 700;

@@ -11,6 +11,16 @@
 
 
 
+
+## Thông báo chuyển chặng (#399, 2026-12-01)
+
+- Xong một chặng, đóng màn kết quả ⇒ khung "🎉 Hoàn thành Chặng N: …" với số câu + điểm, dòng "Tiếp theo:
+  Chặng N+1", nút "Sang Chặng N+1 →" (mở đúng chặng kế) và "🏠 Về mục lục"; chặng cuối thì "Xong ✓".
+- Không hiện khi đang "Chạy cả bài" (chế độ đó tự chuyển chặng sau 2,2 giây).
+- Cổng `ui-lesson-games-check` **46 → 47/47** (đo hình: chữ 19px, nút 39px, khung trong cửa sổ, đúng một
+  lớp phủ, và bấm nút chính mở đúng chặng 2).
+- Còn treo: nhánh chặng cuối ("Xong ✓") và khung này ở theme tối; phép đo "Chạy cả bài thì không hiện".
+
 ## Màn hình bắt đầu bài học theo mẫu thiết kế (#398, 2026-12-01)
 
 - Mục lục của một bài học nay là lưới THẺ chặng: dải màu theo loại trò, hình, tên chặng, "N câu · M phút",

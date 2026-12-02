@@ -6,6 +6,40 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #399 Thông báo chuyển chặng sau khi xong một chặng (mẫu `docs/archive/nextc.png`)
+
+- **Yêu cầu:** mẫu `docs/archive/nextc.png` — khung "Hoàn thành Chặng N: …", một dòng nói đã làm được
+  gì, hai nút: **sang chặng sau** (nút chính) và **về trang chủ** (nút phụ).
+- **Đã làm:** đóng màn kết quả của một chặng **đã xong** ⇒ hiện khung **"🎉 Hoàn thành Chặng N: …"** với
+  **"N câu đã xong · P/M điểm"**, dòng **"Tiếp theo: Chặng N+1 · …"** (chặng cuối thì nói "Đây là chặng
+  cuối của bài học."), và hai nút **"Sang Chặng N+1 →"** (mở đúng chặng kế) + **"🏠 Về mục lục"**. Chặng
+  cuối thì nút chính đổi thành **"Xong ✓"**.
+- **Chỗ đặt:** `lessonStageInterrupted()` — hàm này chạy khi sân chơi đóng (mọi trò đều đi qua đây), và nó
+  chỉ báo thông báo khi chặng đã **hoàn thành**; chặng chưa xong vẫn được đánh dấu "gián đoạn" như trước.
+  Nhờ vậy không trò nào phải biết về bài học, và không có đường báo thứ hai (cùng lý do #385 chọn
+  `wireResultSession` làm nơi duy nhất báo "chặng đã xong").
+- **Không hiện khi đang "Chạy cả bài":** ở chế độ ấy việc chuyển chặng **tự xảy ra sau 2,2 giây**, nên một
+  khung chờ bấm sẽ mâu thuẫn với chính chế độ đó (và chặn luôn bước tự chuyển). Đọc `autoRun` TRƯỚC khi
+  `lessonStageInterrupted` tắt nó — đọc sau thì giá trị luôn là `false`.
+- **Hai nút gắn một lần trên `body`** (`lessonCompleteBindOnce`): khung được tạo lại mỗi lần, gắn listener
+  theo khung thì mỗi lần tạo là một lần gắn thừa.
+- **Ảnh chụp bắt hai lỗi chữ:** (a) tiêu đề khung "🎉 Hoàn thành chương" **lặp lại** câu của thân khung
+  ("🎉 Hoàn thành Chặng 1: …") — nay tiêu đề là **"Chuyển chặng"**; (b) dòng "Tiếp theo: …" là dòng **nhạt
+  nhất** trong khung dù nó là thông tin để đọc — nay dùng màu chữ chính.
+- **Cổng `ui-lesson-games-check` 46 → 47/47:** đóng màn kết quả ⇒ khung hiện **đúng một** lớp phủ, tiêu đề
+  có "Hoàn thành Chặng 1" + **tên chặng**, nút chính "Sang Chặng 2 →", có nút về mục lục, **chữ ≥16px**
+  (19px), **nút ≥34px** (39px), khung **nằm trong cửa sổ**, lớp phủ phủ kín ngang; bấm nút chính ⇒ khung
+  biến mất và `running.stageId === stage-02`.
+- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1351 hàm / 10 919 chỗ gọi) · `cargo tauri build` OK ·
+  `ui-lesson-games-check` **47/47** · `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** ·
+  `ui-lesson-page-check` **23/23** · `ui-lesson-autorun-full` **5/5 chặng** (không bị thông báo chặn).
+- **Chưa kiểm:** thông báo ở theme tối (cổng tương phản chưa đi qua khung này); chặng cuối ("Xong ✓") —
+  đường đi có, chưa đo; thông báo khi chặng vừa chơi **xong một phần** (không hiện — đúng thiết kế, chưa
+  có phép đo riêng).
+- **Việc nên làm tiếp:** đo nhánh **chặng cuối** ("Xong ✓", không có "Sang Chặng") và đo khung này trong
+  theme tối; sau đó là "ở chế độ Chạy cả bài thì KHÔNG hiện" bằng một phép đo riêng.
+
 ### 2026-12-01 — #398 Màn hình bắt đầu bài học theo mẫu `docs/archive/231221.png` (thẻ chặng + ba nút)
 
 - **Yêu cầu:** mẫu giao diện bắt đầu bài học (ảnh `docs/archive/231221.png`): một hàng **thẻ chặng** — dải
@@ -75,52 +109,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 - **Việc nên làm tiếp:** phép đo "đổi loại trò của chặng trong trình soạn → chạy → đúng loại trò mới";
   sau đó cân nhắc **gộp hai bộ ô nhập nội tuyến (#394/#395) thành lối tắt** trên cùng một nguồn dữ liệu,
   để chỉ còn một chuẩn nội dung.
-
-### 2026-12-01 — #397 Một trình soạn trò chơi dùng cho cả bài học (hết cảnh mỗi loại trò một bộ ô nhập riêng)
-
-- **Yêu cầu:** "nên có sự đồng bộ / tận dụng trình chỉnh sửa trò chơi trong sửa bài học." Trước lượt này
-  có BA đường sửa khác nhau: trình soạn trò chơi của Thư viện (#1–#300), ô câu hỏi riêng trong trình soạn
-  bài học (#394), ô cặp ghép riêng (#395). Ba đường = ba nơi phải sửa mỗi khi luật nội dung đổi, và **kho
-  báu / đường đua thì không có đường nào**.
-- **Cách làm:** mỗi chặng trong "Sửa bài học" có nút **"✎ Sửa trò này"** mở **ĐÚNG trình soạn trò chơi**
-  (`openEditor`) trên một bản sao của `stage.game`. Chỉ khác đích của nút Lưu: `commitEditorGame()` — một
-  đích lưu duy nhất cho cả bốn nhánh (ghép cặp, kho báu, đường đua, câu hỏi). Đang sửa chặng thì nội dung
-  quay về **bản nháp bài học** (`lessonStageEditorCommit`), nút nói **"Lưu vào chặng"**, nút "Lưu và xuất"
-  **không có mặt**; **Thư viện và đĩa không đổi** — đĩa chỉ đổi khi giáo viên bấm "Lưu bài học".
-- **Mã trò của chặng được GIỮ NGUYÊN** (`lesson-stage-N`): mã ấy liên kết tiến trình đã chơi với chặng;
-  đổi nó là làm mất dấu "đã hoàn thành". Loại trò của chặng đi theo `template` mới của trò.
-- **Câu nói ra ở chặng kho báu/đường đua nay có đường đi thật:** trước chỉ nói "sửa ở trình soạn của trò
-  đó"; nay chỉ luôn vào nút "✎ Sửa trò này" ngay trên chặng.
-- **Ba lỗi thật bắt được trong lúc đo:**
-  1. **Lưu xong rơi về danh sách** thay vì về trình soạn bài học (điều hướng sai `lesson-games` thay vì
-     `lesson-game`).
-  2. **"Hủy" đưa giáo viên ra THƯ VIỆN:** bảng breadcrumb không biết cha `lesson-game` nên **trả
-     'library'** (không phải `''`), và mọi fallback đều bị bảng ấy nuốt. Nay `editorReturnPage()` lấy nơi
-     ĐÃ MỞ trình soạn làm đường về.
-  3. **Trang danh sách bài học có thể trống vĩnh viễn** dù kho có bài: lần đọc ĐẦU chạy trước khi kho sẵn
-     sàng, `loaded` vẫn bật ⇒ không đọc lại (`listGameLessons` trả 1, trang vẽ 0 — đo được). Nay một kết
-     quả RỖNG có hạn dùng 3 giây. Bản vá đầu tiên của tôi tự gây ra **vòng lặp làm treo giao diện** (tự
-     bật `loading` rồi gọi hàm vốn trả về ngay khi `loading` bật ⇒ `loadedAt` không bao giờ cập nhật ⇒ đọc
-     lại mãi; cửa sổ đứng, `Runtime.evaluate` không trả lời) — đã sửa: để chính `lessonGamesLoad` bật cờ.
-- **Cổng `ui-lesson-games-check` 41 → 44/44**, ba phép đo mới:
-  - nút "✎ Sửa trò này" **đo bằng hình** (101×29, trong khung nhìn, `elementFromPoint` trúng chính nó) ⇒
-    bấm ⇒ `state.page==='editor'`, `#editTemplate==='treasure-hunt'`, nút lưu **"Lưu vào chặng"**, **không**
-    có "Lưu và xuất"; sửa câu đố ⇒ Lưu ⇒ **bản nháp đổi, đĩa CHƯA đổi, Thư viện 24 → 24**;
-  - bấm **"Lưu bài học"** ⇒ **đĩa** có "CÂU ĐỐ ĐÃ SỬA #397" và chặng vẫn giữ mã `lesson-stage-3`;
-  - **"Hủy"** ⇒ về trình soạn bài học, bản nháp nguyên trạng.
-- **Cổng tự sửa hai lỗi của chính nó:** (a) phép đo "trang danh sách có trạng thái trống" đỏ oan khi máy
-  có bài học thật — nay đo MỘT trong hai trạng thái và nói rõ đã đo trạng thái nào; (b) phép đo sau giả
-  định trình soạn đang ĐÓNG trong khi phép đo trước để nó MỞ — nay tự kiểm trạng thái trước khi bấm.
-- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1341 hàm / 10 835 chỗ gọi) · `cargo tauri build` OK ·
-  `ui-lesson-games-check` **44/44** (chạy hai lượt liền trong một phiên, đều xanh) ·
-  `ui-page-trail-check` **38/38** · `ui-item-assets-editor-check` **157/157** · `ui-editor-cloud-check`
-  **15/15** · `ui-dark-surface-check` **35/35** · `ui-lesson-autorun-full` **5/5 chặng** ·
-  `ui-lesson-page-check` **23/23** · đầu chặng 4 nút trên MỘT hàng ở 1366 / 1024 / 820, cao 29px, không
-  tràn ngang.
-- **Chưa kiểm:** sửa một chặng bằng trình soạn trò chơi rồi **chạy chặng đó** để thấy điểm tính theo nội
-  dung mới; đổi **loại trò** của chặng từ trong trình soạn (đường đi có, chưa đo); thêm/xoá câu trong
-  trình soạn cho chặng **đường đua** (đường đi mở, chưa đo riêng).
-- **Việc nên làm tiếp:** một phép đo "sửa trò trong chặng → Lưu bài học → chạy chặng → điểm theo nội dung
-  mới", rồi tới việc bỏ hai bộ ô nhập nhỏ (#394/#395) khi đã chắc trình soạn trò chơi phủ hết nhu cầu —
-  bớt một đường sửa trùng lặp.

@@ -6584,3 +6584,19 @@ có thể đến từ chỗ khác và làm phép đo xanh oan.
    mà không có lỗi trong console).
 6. **"Tổng kết" nói rõ điểm là của LƯỢT GẦN NHẤT**, không cộng dồn nhiều lượt — một bảng điểm nói sai cách
    tính sẽ khiến giáo viên chấm sai cho học sinh.
+
+### #399 — Thông báo chuyển chặng: một chỗ báo, và KHÔNG báo khi đang "Chạy cả bài"
+
+1. **Một chỗ báo duy nhất.** Thông báo được phát từ `lessonStageInterrupted()` — đường mà MỌI trò đi qua
+   khi sân chơi đóng — và chỉ khi chặng đã hoàn thành. Không trò nào phải biết về bài học; không có đường
+   báo thứ hai để lệch nhau (cùng lý do #385 chọn `wireResultSession`).
+2. **Chặng chưa xong thì im.** Đóng giữa chừng vẫn chỉ là "gián đoạn"; một khung "Hoàn thành" cho chặng
+   chưa xong là nói dối về tiến trình.
+3. **Không hiện khi `autoRun` bật.** Ở chế độ ấy chuyển chặng **tự** xảy ra sau 2,2 giây; một khung chờ
+   bấm sẽ vừa mâu thuẫn với chế độ, vừa chặn chính bước tự chuyển. Đọc cờ TRƯỚC khi hàm tắt nó — đọc sau
+   thì luôn nhận `false`.
+4. **Khung thông báo là khung ĐỌC, hai nút gắn một lần trên `body`.** Khung được tạo lại mỗi lần nên
+   listener gắn theo khung là một listener thừa mỗi lần mở.
+5. **Không lặp lời, không làm mờ thông tin.** Tiêu đề khung nói việc đang xảy ra ("Chuyển chặng"), thân
+   khung nói kết quả; dòng "Tiếp theo: …" dùng màu chữ chính vì nó là thứ người đọc cần — ảnh chụp bắt
+   được cả hai lỗi này trước khi chúng thành thói quen.

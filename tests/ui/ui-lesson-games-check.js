@@ -612,6 +612,73 @@ const CREATE = String.raw`(async () => {
     (await c.evaluate(`state.page === 'lesson-game'`)) === true,
     'trang: ' + (await c.evaluate('state.page')));
 
+  /* 5a2. #399 — thông báo chuyển chặng (mẫu docs/archive/nextc.png): đóng màn kết quả của một chặng ĐÃ
+     XONG ⇒ hiện "Hoàn thành Chặng 1: …" + nút "Sang Chặng 2 →"; bấm thì mở đúng chặng 2. Đo cả HÌNH
+     (khung nằm trong cửa sổ, chữ tiêu đề ≥16px, nút ≥34px) vì một thông báo không đọc được thì không phải
+     thông báo. */
+  const completeNotice = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const stages = lessonGamesState.open.lesson.stages;
+    const firstStage = stages[0];
+    const secondStage = stages[1] || null;
+    const beforeCount = document.querySelectorAll('.lesson-info-backdrop').length;
+    const close = document.querySelector('[data-play-close]');
+    if (!close) return { error: 'màn kết quả không còn để đóng' };
+    close.click();
+    await sleep(900);
+    const panel = document.querySelector('.lesson-complete-panel');
+    const backdrop = document.querySelector('.lesson-info-backdrop');
+    const head = document.querySelector('.lesson-complete-head');
+    const primary = document.querySelector('[data-lesson-complete-next]');
+    const home = document.querySelector('[data-lesson-complete-home]');
+    const headBox = head ? head.getBoundingClientRect() : null;
+    const primaryBox = primary ? primary.getBoundingClientRect() : null;
+    const backdropBox = backdrop ? backdrop.getBoundingClientRect() : null;
+    const result = {
+      beforeCount,
+      afterCount: document.querySelectorAll('.lesson-info-backdrop').length,
+      shown: Boolean(panel),
+      head: head ? String(head.textContent || '').trim() : '',
+      primary: primary ? String(primary.textContent || '').trim() : '',
+      hasHome: Boolean(home),
+      headFont: headBox ? Math.round(parseFloat(getComputedStyle(head).fontSize)) : 0,
+      primaryH: primaryBox ? Math.round(primaryBox.height) : 0,
+      inViewport: Boolean(primaryBox) && primaryBox.bottom <= window.innerHeight + 1 && primaryBox.top >= 0,
+      // Thanh cuộn có thể làm lớp phủ hẹp hơn cửa sổ vài pixel; đo phần che phủ thật.
+      backdropCovers: Boolean(backdropBox) && backdropBox.width >= window.innerWidth - 24
+    };
+    if (primary) {
+      primary.click();
+      await sleep(1600);
+    }
+    result.noticeGone = document.querySelectorAll('.lesson-info-backdrop').length === 0;
+    result.runningStage = lessonGamesState.running ? lessonGamesState.running.stageId : null;
+    result.expectedNext = secondStage ? secondStage.id : null;
+    // Dọn: đóng sân chơi của chặng vừa mở (đánh dấu gián đoạn) để phép đo sau bắt đầu từ mục lục.
+    const closeAgain = document.querySelector('[data-play-close]');
+    if (closeAgain) closeAgain.click();
+    await sleep(700);
+    result.stageTitle = String(firstStage.title || '');
+    return result;
+  })()`);
+  check('#399 xong một chặng ⇒ thông báo "Hoàn thành Chặng 1" có nút "Sang Chặng 2 →" mở đúng chặng 2',
+    // Bất biến cần đo là "MỘT lớp phủ", không phải "không có lớp phủ nào trước đó" — lớp phủ cũ bị
+    // lessonInfoOpen dọn trước khi mở khung mới, nên nếu có sót thì nó phải biến mất, không được chồng.
+    !completeNotice.error && completeNotice.afterCount === 1 && completeNotice.shown === true &&
+      completeNotice.head.indexOf('Hoàn thành Chặng 1') >= 0 &&
+      completeNotice.head.indexOf(completeNotice.stageTitle) >= 0 &&
+      /Sang Chặng 2/u.test(completeNotice.primary) && completeNotice.hasHome === true &&
+      completeNotice.headFont >= 16 && completeNotice.primaryH >= 34 &&
+      completeNotice.inViewport === true && completeNotice.backdropCovers === true &&
+      completeNotice.noticeGone === true && completeNotice.runningStage === completeNotice.expectedNext,
+    completeNotice.error ? completeNotice.error :
+      'thông báo: "' + completeNotice.head.slice(0, 60) + '" · nút: "' + completeNotice.primary + '"' +
+      ' · lớp phủ trước/sau: ' + completeNotice.beforeCount + '/' + completeNotice.afterCount +
+      ' · chữ ' + completeNotice.headFont + 'px · nút cao ' + completeNotice.primaryH + 'px' +
+      ' · phủ ngang: ' + completeNotice.backdropCovers +
+      ' · trong cửa sổ: ' + completeNotice.inViewport + ' · đóng sau khi bấm: ' + completeNotice.noticeGone +
+      ' · chặng đang chạy: ' + completeNotice.runningStage + ' (mong đợi ' + completeNotice.expectedNext + ')');
+
   /* 5b. #388 — chế độ "chạy cả bài": bật thì app tự mở chặng 1, xong một chặng thì tự sang chặng
      kế, và "Dừng" tắt hẳn. Phép đo trên KHÔNG dựa vào việc gán state: nó bấm nút thật rồi đọc
      chặng đang chạy + hàng trong mục lục. */

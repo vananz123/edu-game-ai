@@ -352,17 +352,57 @@ function lessonStageFinished(game, summary) {
   if (lessonGamesState.autoRun) lessonGameScheduleNextStage(open.lesson, running.stageId);
 }
 
+/**
+ * #399 — thông báo chuyển chặng sau khi đóng màn kết quả của một chặng ĐÃ XONG.
+ *
+ * Mẫu thiết kế (docs/archive/nextc.png): "Hoàn thành Chặng N: …" + một dòng nói đã làm được gì, rồi
+ * hai nút — đi tiếp chặng sau, hoặc về mục lục. Đây là chỗ DUY NHẤT báo chuyển chặng khi giáo viên chạy
+ * từng chặng; ở chế độ "Chạy cả bài" thì KHÔNG hiện, vì ở đó việc chuyển chặng đã tự xảy ra sau 2,2 giây
+ * và một khung chờ bấm sẽ mâu thuẫn với chính chế độ ấy.
+ */
+function lessonStageCompleteNotice(lesson, stageId, progress) {
+  if (!lesson || state.page !== 'lesson-game') return false;
+  const stages = lessonStagesOf(lesson);
+  const index = stages.findIndex((stage) => stage.id === stageId);
+  if (index < 0) return false;
+  const stage = stages[index];
+  const next = stages[index + 1] || null;
+  const points = progress && Number.isFinite(Number(progress.lastPoints)) ? Number(progress.lastPoints) : null;
+  const max = progress && Number.isFinite(Number(progress.lastMaxPoints)) ? Number(progress.lastMaxPoints) : null;
+  const scoreLine = points === null ? '' : ` · <strong>${points}${max ? '/' + max : ''} điểm</strong>`;
+  const body = `<div class="lesson-complete-panel" role="dialog" aria-modal="true" aria-label="Hoàn thành chặng">
+    <div class="lesson-complete-head">🎉 Hoàn thành Chặng ${index + 1}: ${escapeHtml(stage.title)}</div>
+    <p class="lesson-complete-body">${escapeHtml(lessonStageContentSummary(stage))} đã xong${scoreLine}${
+      next ? `<br><span class="lesson-complete-next">Tiếp theo: Chặng ${index + 2} · ${escapeHtml(next.title)}</span>` : '<br><span class="lesson-complete-next">Đây là chặng cuối của bài học.</span>'}</p>
+    <div class="lesson-complete-actions">
+      <button class="btn btn-primary" data-lesson-complete-next="${next ? escapeHtml(next.id) : ''}">${next ? 'Sang Chặng ' + (index + 2) + ' →' : 'Xong ✓'}</button>
+      <button class="btn btn-secondary" data-lesson-complete-home>🏠 Về mục lục</button>
+    </div>
+  </div>`;
+  // Tiêu đề khung KHÔNG lặp lại câu của thân khung (bản đầu ghi "🎉 Hoàn thành chương" rồi thân khung
+  // cũng mở bằng "🎉 Hoàn thành Chặng 1": hai dòng cùng một ý, ảnh chụp bắt được).
+  lessonInfoOpen('Chuyển chặng', body);
+  return true;
+}
+
 /** Đóng sân chơi một chặng mà chưa xong: đánh dấu "gián đoạn" để mục lục nói đúng sự thật. */
 function lessonStageInterrupted() {
   const running = lessonGamesState.running;
   const open = lessonGamesState.open;
+  // #399: đóng màn kết quả của một chặng ĐÃ XONG là lúc báo chuyển chặng — nhưng không phải khi đang
+  // "Chạy cả bài" (ở đó chuyển chặng tự động, xem lessonStageCompleteNotice).
+  const wasAutoRun = lessonGamesState.autoRun;
   lessonGamesState.running = null;
   // Đóng sân chơi là hết "chạy cả bài": chế độ này không được sống qua một tiết khác.
   lessonGamesState.autoRun = false;
   lessonGamesState.autoRunToken += 1;
   if (!running || !open || open.lesson.id !== running.lessonId) return;
   const stageProgress = open.progress && open.progress.stages ? open.progress.stages[running.stageId] : null;
-  if (!stageProgress || stageProgress.status === 'completed') return;
+  if (!stageProgress) return;
+  if (stageProgress.status === 'completed') {
+    if (!wasAutoRun) lessonStageCompleteNotice(open.lesson, running.stageId, stageProgress);
+    return;
+  }
   const now = new Date().toISOString();
   let progress = recordStageProgress(open.progress, open.lesson.id, running.stageId, { kind: 'interrupted' }, now);
   /* #385c: chụp lại chỗ đang chơi để "Tiếp tục" mở đúng câu ấy. Chỉ trò dạng danh sách câu hỏi
@@ -1001,7 +1041,27 @@ function lessonInfoClose() {
   document.querySelectorAll('.lesson-info-backdrop').forEach((node) => node.remove());
 }
 
+/** #399 — hai nút của thông báo chuyển chặng. Uỷ nhiệm trên `body` MỘT lần để sống qua mọi lần vẽ lại. */
+function lessonCompleteBindOnce() {
+  if (document.body.dataset.lessonCompleteBound === '1') return;
+  document.body.dataset.lessonCompleteBound = '1';
+  document.body.addEventListener('click', (event) => {
+    const target = event.target && event.target.closest ? event.target : null;
+    if (!target) return;
+    const next = target.closest('[data-lesson-complete-next]');
+    if (next) {
+      const stageId = String(next.dataset.lessonCompleteNext || '');
+      lessonInfoClose();
+      if (stageId) lessonGameStartStage(stageId);
+      else toast('Đã chạy hết bài học. Điểm từng chặng ở mục lục.');
+      return;
+    }
+    if (target.closest('[data-lesson-complete-home]')) lessonInfoClose();
+  });
+}
+
 function lessonInfoOpen(title, bodyHtml) {
+  lessonCompleteBindOnce();
   lessonInfoClose();
   const backdrop = document.createElement('div');
   backdrop.className = 'lesson-info-backdrop';
