@@ -6,6 +6,39 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### 2026-12-01 — #400 Soi giao diện "Bài học trò chơi": 4 lỗi thật, 1 lỗi chặn trang
+
+Đã chụp và soi bốn bề mặt ở 1366 (`tests/ui/shots/review2-lesson-*.png`): danh sách bài học, màn hình bắt
+đầu, trình soạn bài học, bảng "Ghép từ trò có sẵn". Bốn lỗi đã sửa:
+
+1. **Hộp thoại đang mở KHÔNG đóng khi đổi trang.** Mở "✎ Đổi tên người chơi" rồi bấm một mục ở sidebar ⇒
+   lớp phủ vẫn nằm trên trang mới và nuốt mọi cú bấm (ảnh chụp thấy nó che nửa bảng chọn trò). Vì
+   `askText` gắn lớp phủ vào `<body>`, nó không thuộc trang nào nên đổi trang không làm nó biến mất. Nay
+   `closeAllDialogs()` (một cửa duy nhất, dọn cả `.ask-text-backdrop` và `.lesson-info-backdrop`) chạy
+   trong `navigate()`.
+2. **Tên bài học là slug tên tệp.** Giáo án `di-tim-le-song-viktor-emil-frankl.pdf` cho ra thẻ bài học
+   mang đúng chuỗi đó. Nay `lessonTitleFromSourceName()` (game-engine): bỏ đuôi tệp, `-`/`_` ⇒ dấu cách,
+   gộp khoảng trắng, viết hoa chữ đầu, **giữ nguyên dấu tiếng Việt**. Unit `lesson-title.test.ts` (5 nhóm).
+3. **Ô "Mô tả" trong trình soạn là input một dòng** ⇒ câu mô tả dài bị cắt cụt giữa từ. Nay là textarea
+   rộng 2 dòng, và ô "Tên bài học" chiếm 2 cột để hàng đầu đầy lưới (không còn khoảng trống bên phải).
+   Thêm placeholder cho Môn / Lớp / Mục tiêu (trước đó là ô trống không nói cần gì).
+4. **Thẻ bài học: ba số liệu dính nhau** ("5 chặng 32 phút 0/5 đã xong") ⇒ nay có dấu `·` và cả ba số đều
+   đậm như nhau. Cột số thứ tự trong bảng chọn trò cũng có chỗ trống nhìn thấy được (`·`) thay vì biến mất
+   cho tới lần tick đầu.
+
+- **Cổng:** `ui-results-rename-check` **10 → 11/11** (mở hộp thoại → bấm sidebar → 1/0 lớp phủ, trang đã
+  đổi); `ui-lesson-games-check` giữ **48/48**; `ui-lesson-autorun-full` **5/5 chặng** + chặng cuối "Xong ✓".
+- **Kiểm lại:** `tsc` sạch · unit **127 → 128/128** · `npm run check` sạch · `verify:css` **66/66** ·
+  `check:renderer-globals` 0 hàm thiếu (1353 hàm / 10 925 chỗ gọi) · `cargo tauri build` OK ·
+  `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** ·
+  `ui-item-assets-editor-check` **157/157** · `ui-editor-cloud-check` **15/15**.
+- **Chưa sửa (đã ghi nhận, không phải lỗi):** bảng "Tạo bài học từ giáo án" chiếm chỗ của danh sách khi đã
+  có bài học (muốn thu gọn thì phải đổi cả ba cổng đang bấm trực tiếp vào nút trong bảng); khoảng trắng
+  lớn dưới danh sách khi chỉ có 1–2 bài học; nhãn sidebar bị cắt "Đầu trường kiến thức —…" (danh sách
+  "Gần đây" của sidebar, không thuộc trang này).
+- **Việc nên làm tiếp:** thu gọn bảng tạo bài học thành một nút "＋ Tạo bài học mới" khi đã có bài (kèm sửa
+  cổng), rồi **phát hành v0.5.8** (trang release vẫn chờ `GH_TOKEN` có `contents: write`).
+
 ### 2026-12-01 — #399b Ba phép đo còn thiếu của thông báo chuyển chặng: theme tối, chặng cuối, chế độ tự động
 
 - **Theme tối:** khung "Chuyển chặng" được mở trên theme tối rồi đo bằng bộ đo dùng chung
@@ -68,45 +101,3 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   có phép đo riêng).
 - **Việc nên làm tiếp:** đo nhánh **chặng cuối** ("Xong ✓", không có "Sang Chặng") và đo khung này trong
   theme tối; sau đó là "ở chế độ Chạy cả bài thì KHÔNG hiện" bằng một phép đo riêng.
-
-### 2026-12-01 — #398 Màn hình bắt đầu bài học theo mẫu `docs/archive/231221.png` (thẻ chặng + ba nút)
-
-- **Yêu cầu:** mẫu giao diện bắt đầu bài học (ảnh `docs/archive/231221.png`): một hàng **thẻ chặng** — dải
-  màu "CHẶNG N", hình, tên chặng, một dòng nội dung, nút riêng từng thẻ — và **ba nút dưới cùng**
-  "▶ Bắt đầu / 📖 Hướng dẫn / 🏆 Tổng kết".
-- **Đã làm (`lesson-game` page):** mục lục dạng danh sách nay là **lưới thẻ** (`repeat(auto-fit,
-  minmax(232px,1fr))`): dải **màu theo LOẠI TRÒ** (Đấu trường `#3d4bc9`, Ghép cặp `#17795e`, Tình huống
-  `#c2410c`, Kho báu `#6d28d9`, Đường đua `#9a6a00` — màu đủ tối để chữ trắng đạt tương phản), hình theo
-  loại trò, tên chặng, "N câu · M phút", mục tiêu 🎯, **trạng thái + điểm của lượt gần nhất**, và một nút
-  nói VIỆC sẽ làm: **"⚔️ Vào đấu trường" / "🧩 Ghép cặp" / "🗝️ Giải mã kho báu" / "🏁 Vào đường đua" /
-  "🎭 Vào tình huống"** (đã xong ⇒ "↻ Chơi lại", đang dở ⇒ "▶ Tiếp tục").
-- **Ba nút dưới cùng (thật, không phải trang trí):**
-  - **▶ Bắt đầu** — vào chặng **đầu tiên chưa xong** (nhãn đổi thành "▶ Chơi tiếp" khi đã có chặng xong,
-    "▶ Chơi lại từ đầu" khi xong hết), kèm câu "Chặng kế tiếp: … · k/N chặng đã xong";
-  - **📖 Hướng dẫn** — khung đọc giải thích cách bài học vận hành (không khoá thứ tự, "Chạy cả bài", tiến
-    trình/tiếp tục đúng câu, sửa nội dung, chơi lại);
-  - **🏆 Tổng kết** — bảng từng chặng: trò, trạng thái, **điểm lượt gần nhất**, kèm tổng điểm của các chặng
-    đã có điểm và câu nhắc "điểm là của lượt gần nhất, không phải tổng nhiều lượt".
-- **Hai khung đọc dùng chung một đường:** `lessonInfoOpen()` xoá mọi `.lesson-info-backdrop` cũ trước khi
-  mở khung mới (bài học #389: mỗi lớp phủ là một tấm chắn toàn trang; chồng hai cái là chặn hết cú nhấp mà
-  console không báo gì), đóng bằng nút, **Escape** hoặc bấm ra ngoài.
-- **Ảnh chụp bắt một lỗi thật:** nút trong thẻ **so le** vì thẻ chỉ cao theo nội dung — nay nút nằm ở
-  **đáy thẻ** (`margin-top:auto`) nên mọi nút trong một hàng lưới thẳng nhau (đo được: 4 nút hàng đầu cùng
-  đáy 480px ở 1366; ở 1024 lưới 3+2 nên hàng hai đáy 738px).
-- **Cổng `ui-lesson-games-check` 45 → 46/46**, phép đo mới đo bằng HÌNH và bằng TRẠNG THÁI: 5 thẻ, **≥3 dải
-  màu khác nhau** (đo `backgroundColor` thật), dải cao 29px, **nút thẳng đáy** trong một hàng, không tràn
-  ngang; "Hướng dẫn" mở có chữ "Chạy cả bài" + "Tiến trình" rồi đóng ⇒ **0 lớp phủ**; "Tổng kết" có **đúng
-  5 dòng** và dòng đầu "Chưa bắt đầu"; "▶ Bắt đầu" ⇒ mở **chặng 1** (`running.stageId === stage-01`) và
-  đóng sân chơi lại được. Một phép đo cũ được sửa cho đúng nghĩa mới: nút chặng không còn chữ "Bắt đầu"
-  chung, nên điều kiện nay là "có nhãn riêng và không phải Chơi lại/Tiếp tục".
-- **Kiểm lại:** `tsc` sạch · unit **127/127** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1349 hàm / 10 891 chỗ gọi) · `check:embedded` khớp ·
-  `cargo tauri build` OK (installer **16 506 037 B**) · `ui-lesson-games-check` **46/46** ·
-  `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** ·
-  `ui-results-rename-check` **10/10** · `ui-item-assets-editor-check` **157/157** ·
-  `ui-editor-cloud-check` **15/15** · `ui-lesson-autorun-full` **5/5 chặng** (0 bài tạm).
-- **Chưa kiểm:** thẻ chặng ở cửa sổ ≤600px và ở 1920 (đã đo 1366/1024); "▶ Bắt đầu" khi **đã có chặng
-  xong** (nhãn "Chơi tiếp" — logic có, chưa đo riêng); bảng Tổng kết khi có điểm thật từ nhiều chặng.
-- **Việc nên làm tiếp:** dùng **hình minh họa của câu hỏi đầu tiên** trong chặng làm hình thẻ (mẫu thiết
-  kế có một hình riêng cho mỗi chặng, hiện ta dùng emoji theo loại trò), rồi đo "Bắt đầu" khi đã có chặng
-  xong.

@@ -86,8 +86,10 @@ function lessonGameCardHtml(summary) {
     </div>
     <div class="lesson-game-card-stats">
       <span><strong>${summary.stageCount}</strong> chặng</span>
+      <span aria-hidden="true">·</span>
       <span><strong>${summary.totalMinutes}</strong> phút</span>
-      <span>${done}/${summary.stageCount} đã xong</span>
+      <span aria-hidden="true">·</span>
+      <span><strong>${done}/${summary.stageCount}</strong> đã xong</span>
     </div>
     <div class="lesson-game-card-actions">
       <button class="btn btn-primary btn-small" data-lesson-open="${escapeHtml(summary.id)}">Mở bài học</button>
@@ -161,7 +163,7 @@ function lessonComposePanelHtml() {
     const position = order.indexOf(String(game.id));
     return `<label class="lesson-compose-row" data-compose-game="${escapeHtml(game.id)}">
       <input type="checkbox" data-compose-pick="${escapeHtml(game.id)}"${position >= 0 ? ' checked' : ''}>
-      <span class="lesson-compose-order" data-compose-order aria-hidden="true">${position >= 0 ? position + 1 : ''}</span>
+      <span class="lesson-compose-order" data-compose-order aria-hidden="true">${position >= 0 ? position + 1 : '·'}</span>
       <span class="lesson-compose-title">${escapeHtml(game.title)}</span>
       <span class="lesson-compose-meta">${escapeHtml(LESSON_STAGE_GAME_LABELS[game.gameType] || game.gameType)} · ${game.questions} mục</span>
     </label>`;
@@ -272,7 +274,8 @@ function wireLessonGames() {
       listContent.querySelectorAll('[data-compose-game]').forEach((row) => {
         const badge = row.querySelector('[data-compose-order]');
         const position = order.indexOf(String(row.dataset.composeGame));
-        if (badge) badge.textContent = position >= 0 ? String(position + 1) : '';
+        // Ô trống vẫn phải TRÔNG như một ô: chuỗi rỗng làm cột số thứ tự biến mất cho tới lần tick đầu.
+        if (badge) badge.textContent = position >= 0 ? String(position + 1) : '·';
       });
       const count = $('#lessonComposeCount');
       if (count) count.textContent = order.length ? order.length + ' trò đã chọn' : 'Chưa chọn trò nào';
@@ -318,7 +321,8 @@ function wireLessonGames() {
     listContent.querySelectorAll('[data-compose-game]').forEach((row) => {
       const badge = row.querySelector('[data-compose-order]');
       const position = (lessonGamesState.composeOrder || []).indexOf(String(row.dataset.composeGame));
-      if (badge) badge.textContent = position >= 0 ? String(position + 1) : '';
+      // Ô trống vẫn phải TRÔNG như một ô: chuỗi rỗng làm cột số thứ tự biến mất cho tới lần tick đầu.
+        if (badge) badge.textContent = position >= 0 ? String(position + 1) : '·';
       const box = row.querySelector('[data-compose-pick]');
       if (box) box.checked = position >= 0;
     });
@@ -581,11 +585,11 @@ function renderLessonGameEditor() {
     <div class="section-head"><h3>✎ Sửa bài học</h3><span class="small"><span data-lesson-edit-total>${draft.totalMinutes}</span> phút · ${draft.stages.length} chặng</span></div>
     ${problemHtml}
     <div class="lesson-edit-grid">
-      <label class="field"><span>Tên bài học</span><input id="lessonEditTitle" value="${escapeHtml(draft.title)}"></label>
-      <label class="field"><span>Môn</span><input id="lessonEditSubject" value="${escapeHtml(draft.subject)}"></label>
-      <label class="field"><span>Lớp</span><input id="lessonEditGrade" value="${escapeHtml(draft.grade)}"></label>
-      <label class="field"><span>Mô tả</span><input id="lessonEditDescription" value="${escapeHtml(draft.description)}"></label>
-      <label class="field lesson-edit-wide"><span>Mục tiêu chung (mỗi dòng một mục tiêu)</span><textarea id="lessonEditObjectives" rows="3">${escapeHtml(objectivesText)}</textarea></label>
+      <label class="field lesson-edit-span2"><span>Tên bài học</span><input id="lessonEditTitle" value="${escapeHtml(draft.title)}"></label>
+      <label class="field"><span>Môn</span><input id="lessonEditSubject" value="${escapeHtml(draft.subject)}" placeholder="VD: Tin học"></label>
+      <label class="field"><span>Lớp</span><input id="lessonEditGrade" value="${escapeHtml(draft.grade)}" placeholder="VD: 7"></label>
+      <label class="field lesson-edit-wide"><span>Mô tả</span><textarea id="lessonEditDescription" rows="2" placeholder="Một hai câu nói bài học này gồm những gì">${escapeHtml(draft.description)}</textarea></label>
+      <label class="field lesson-edit-wide"><span>Mục tiêu chung (mỗi dòng một mục tiêu)</span><textarea id="lessonEditObjectives" rows="3" placeholder="VD: Nhận ra khái niệm AI&#10;Giải thích được vai trò của dữ liệu">${escapeHtml(objectivesText)}</textarea></label>
     </div>
     <ol class="lesson-edit-stages">${stageForms}</ol>
     ${lessonEditLibraryHtml()}

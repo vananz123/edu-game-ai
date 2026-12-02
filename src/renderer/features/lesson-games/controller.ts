@@ -117,7 +117,8 @@ async function lessonGameCreateFromDocument(lessonId) {
   }
   const sections = lessonSectionsFromText(document.text);
   const lesson = designGameLesson({
-    title: String(document.name || 'Bài học trò chơi').replace(/\.[a-z0-9]+$/iu, ''),
+    // #400: tên tệp `di-tim-le-song-…pdf` không phải tên bài học.
+    title: lessonTitleFromSourceName(document.name),
     subject: '',
     grade: '',
     sourceLessonId: document.id || null,

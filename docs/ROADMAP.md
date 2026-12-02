@@ -13,6 +13,16 @@
 
 
 
+
+## Soi giao diện Bài học trò chơi (#400, 2026-12-01)
+
+- Sửa 4 lỗi thật: hộp thoại đang mở không đóng khi đổi trang (chặn mọi cú bấm của trang mới); tên bài học
+  lấy nguyên slug tên tệp; ô "Mô tả" một dòng cắt cụt nội dung; ba số liệu trên thẻ bài học dính nhau.
+- Thêm placeholder cho Môn/Lớp/Mục tiêu, hàng đầu trình soạn đầy lưới, ô số thứ tự có chỗ trống.
+- Cổng `ui-results-rename-check` **10 → 11/11**; unit **128/128**.
+- Ghi nhận, chưa sửa: bảng tạo bài học chiếm chỗ danh sách khi đã có bài (cần đổi cả ba cổng); khoảng
+  trắng lớn dưới danh sách khi chỉ có 1–2 bài; nhãn "Gần đây" ở sidebar bị cắt.
+
 ## Đo đủ ba nhánh thông báo chuyển chặng (#399b, 2026-12-01)
 
 - Theme tối: khung "Chuyển chặng" 0 nền sáng, 0 chữ dưới 4,5:1 (đo bằng canvas).

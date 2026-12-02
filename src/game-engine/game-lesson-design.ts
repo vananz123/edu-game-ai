@@ -388,6 +388,21 @@ function designGameLesson(input) {
   };
 }
 
+
+/**
+ * #400 — tên bài học lấy từ TÊN TỆP giáo án.
+ *
+ * Tên tệp thật là `di-tim-le-song-viktor-emil-frankl.pdf`; bê nguyên vào thẻ bài học thì giáo viên đọc
+ * một chuỗi slug do máy tạo, không phải tên bài. Bỏ đuôi tệp, đổi `-`/`_` thành dấu cách, gộp khoảng
+ * trắng, viết hoa chữ đầu. Không "dịch" gì thêm: tên người đặt là tên người đặt.
+ */
+function lessonTitleFromSourceName(name) {
+  const base = String(name == null ? '' : name).replace(/\.[a-z0-9]{1,5}$/iu, '').trim();
+  const words = base.replace(/[-_]+/gu, ' ').replace(/\s+/gu, ' ').trim();
+  if (!words) return 'Bài học trò chơi';
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** Đổi loại trò của một chặng: nội dung cũ KHÔNG được giữ lại nếu không hợp schema mới. */
 function convertStageGameType(stage, gameType) {
   if (stage.gameType === gameType) return stage;
@@ -399,6 +414,7 @@ function convertStageGameType(stage, gameType) {
 }
 
 if (typeof module !== 'undefined') module.exports = {
+  lessonTitleFromSourceName,
   extractLessonTerms,
   buildClozeItems,
   designGameLesson,

@@ -6613,3 +6613,18 @@ lượt chơi hiện tại. Và khi một màn kết quả không có nút "ti�
 
 Đo màu: khung thông báo đo bằng bộ đo dùng chung (vẽ màu ra canvas) trên theme tối — mở khung bằng chính
 hàm của app là đủ cho phép đo MÀU; đường đi đã có phép đo riêng.
+
+### #400 — Hộp thoại thuộc về TRANG, không thuộc về `<body>`; và tên tệp không phải tên bài
+
+1. **Đổi trang là đóng mọi hộp thoại** (`closeAllDialogs()` trong `navigate()`). `askText` gắn lớp phủ
+   toàn trang vào `<body>`; nó không thuộc trang nào nên đổi trang không làm nó biến mất, và nó nuốt mọi
+   cú bấm của trang mới. Cùng họ với #389 (lớp phủ chồng nhau) — nguyên tắc chung: **một lớp phủ phải có
+   chủ sở hữu và một đường đóng**.
+2. **Tên tệp không phải tên bài học.** `di-tim-le-song-…pdf` ⇒ "Di tim le song …" (bỏ đuôi, đổi gạch nối,
+   viết hoa chữ đầu, GIỮ dấu tiếng Việt). Không "dịch" thêm: tên người đặt là tên người đặt.
+3. **Một ô nhập một dòng chỉ dành cho một dòng.** Mô tả dài bị cắt cụt giữa từ — nội dung dài phải là
+   textarea, và hàng lưới phải đầy (ô tên chiếm 2 cột) chứ không để khoảng trống bên phải.
+4. **Ô trống phải nói nó cần gì** (placeholder cho Môn/Lớp/Mục tiêu) — một ô trống không nhãn phụ khiến
+   giáo viên không biết đó là trường bắt buộc hay dữ liệu bị mất.
+5. **Ba số liệu liền nhau cần dấu phân cách**; và cột số thứ tự phải hiện một chỗ trống nhìn thấy được
+   (`·`) chứ không biến mất trước lần tick đầu — một cột biến mất đọc như lỗi.

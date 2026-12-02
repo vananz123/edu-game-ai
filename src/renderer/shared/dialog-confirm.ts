@@ -39,6 +39,17 @@ async function confirmAction(message) {
 // huỷ, `Enter` là lưu, và nó nằm trong một lớp phủ riêng — **không** ghi vào `#modalRoot`, vì ở
 // đó đang là màn chơi/kết quả mà người dùng cần thấy phía sau.
 /**
+ * #400 — đóng MỌI hộp thoại đang mở.
+ *
+ * `askText` gắn một lớp phủ toàn trang vào `<body>`; lớp phủ ấy không thuộc trang nào nên ĐỔI TRANG không
+ * làm nó biến mất. Đo được trên máy: mở "✎ Đổi tên người chơi" rồi bấm mục khác ở sidebar ⇒ hộp thoại cũ
+ * vẫn nằm trên trang mới và nuốt mọi cú bấm (cùng họ lỗi với 150 lớp phủ chồng nhau của #389).
+ */
+function closeAllDialogs() {
+  document.querySelectorAll('.ask-text-backdrop, .lesson-info-backdrop').forEach((node) => node.remove());
+}
+
+/**
  * Hỏi một dòng chữ trong app. Trả `null` khi huỷ, hoặc chuỗi đã trim khi đồng ý.
  * `options.title`, `options.label`, `options.value`, `options.confirm`, `options.hint`.
  */

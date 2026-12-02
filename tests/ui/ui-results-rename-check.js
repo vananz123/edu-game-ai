@@ -181,6 +181,31 @@ const SNAP = String.raw`(() => {
     singleDialog.overlays === 1 && singleDialog.afterClose === 0,
     'tấm nền khi mở hai lần: ' + singleDialog.overlays + ' · sau khi đóng: ' + singleDialog.afterClose);
 
+  /* #400 — hộp thoại đang mở thuộc về TRANG CŨ: đổi trang (bấm một mục ở sidebar) phải đóng nó. Đo được
+     trên máy: mở "Đổi tên người chơi" rồi bấm "Thư viện trò chơi" ⇒ hộp thoại vẫn nằm trên trang mới và
+     nuốt mọi cú bấm. */
+  const dialogOnNavigate = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    askText({ title: 'Đổi tên người chơi', label: 'Tên', value: 'Khách' });
+    await sleep(250);
+    const before = document.querySelectorAll('.ask-text-backdrop').length;
+    const nav = document.querySelector('.nav-item[data-page="library"]');
+    if (!nav) return { error: 'không có mục sidebar để đổi trang' };
+    nav.click();
+    await sleep(700);
+    return {
+      before,
+      after: document.querySelectorAll('.ask-text-backdrop').length,
+      page: state.page
+    };
+  })()`);
+  check('#400 đổi trang khi hộp thoại đang mở ⇒ hộp thoại đóng, không chắn trang mới',
+    !dialogOnNavigate.error && dialogOnNavigate.before === 1 &&
+      dialogOnNavigate.after === 0 && dialogOnNavigate.page === 'library',
+    dialogOnNavigate.error ? dialogOnNavigate.error :
+      'tấm nền trước/sau khi đổi trang: ' + dialogOnNavigate.before + '/' + dialogOnNavigate.after +
+        ' · trang: ' + dialogOnNavigate.page);
+
   await c.send('Emulation.clearDeviceMetricsOverride', {});
 
   const failed = results.filter((row) => !row.ok).length;

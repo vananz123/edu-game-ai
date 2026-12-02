@@ -3,6 +3,8 @@ function navigate(page) {
   // #120: leaving the library always closes any open card menu, even though the
   // re-render would drop the nodes anyway (the next page may reuse the same ids).
   if (typeof closeGameMenus === 'function') closeGameMenus();
+  // #400: hộp thoại đang mở thuộc về TRANG CŨ — đổi trang mà để nó lại là để nó chắn trang mới.
+  if (typeof closeAllDialogs === 'function') closeAllDialogs();
   state.page = page;
   // #369: rời khỏi một trang con thì quên trang cha đi. Giữ lại thì lần sau mở trình soạn
   // thảo từ một nơi khác sẽ hiện breadcrumb của lần trước — một câu sai về vị trí.

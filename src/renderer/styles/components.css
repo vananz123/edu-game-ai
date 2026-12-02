@@ -1835,6 +1835,9 @@ html[data-theme="dark"] .lesson-stage-status.is-interrupted { color: #f3c168; }
   margin-bottom: 14px;
 }
 .lesson-edit-wide { grid-column: 1 / -1; }
+/* Hàng đầu của trình soạn có 3 ô (tên/môn/lớp) mà lưới có 4 cột ⇒ ô tên chiếm 2 cột cho hàng đầy, không
+   để một khoảng trống bên phải (ảnh chụp #400 bắt được). */
+.lesson-edit-span2 { grid-column: span 2; }
 .lesson-edit-problems {
   border: 1px solid color-mix(in srgb, #b3261e 45%, var(--line));
   background: color-mix(in srgb, #b3261e 8%, var(--panel));
