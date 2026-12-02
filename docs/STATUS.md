@@ -20,6 +20,11 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
   `ui-account-guest` 17/17 · `ui-lesson-autorun-full` **5/5 chặng** + chặng cuối "Xong ✓".
 - **Lỗi token GitHub đã hết:** `GH_TOKEN` nay có `contents=write` (token fine-grained, repo public) ⇒
   `POST /releases` trả **201**. Đây là việc đã bị chặn từ v0.5.7.
+- **Đã phát hành:** tag `v0.5.8` = `2e93cd8` (khớp HEAD) ⇒
+  https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.8 với tệp đính kèm
+  `EduGame-Studio-0.5.8-x64-setup.exe` (16 512 075 B, state `uploaded`). Trang release còn thiếu của
+  **v0.5.7** cũng đã tạo (nội dung đầy đủ, ghi rõ bộ cài nằm ở v0.5.8):
+  https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.7
 - Nội dung phát hành: `docs/releases/v0.5.8.md` (gộp #378–#401).
 - **Chưa kiểm:** cài lại bộ cài v0.5.8 trên máy khác; nhánh AI **thành công thật** qua nút gộp #401 với tài
   khoản còn lượt.

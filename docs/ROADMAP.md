@@ -23,7 +23,8 @@
 - Nội dung: màn hình bắt đầu dạng thẻ chặng (#398), thông báo chuyển chặng (#399), một trình soạn trò
   chơi cho cả bài học (#397), sửa từng câu/từng cặp (#394/#395), một nút tạo bài học (#401), và các lỗi
   #396/#400 + #387/#389 trước đó.
-- Token GitHub đã có `contents=write` ⇒ trang release tạo được (việc bị chặn từ v0.5.7).
+- Token GitHub đã có `contents=write` ⇒ đã tạo trang release **v0.5.8** (kèm bộ cài 16 512 075 B) và trang
+  còn thiếu của **v0.5.7** (không có bộ cài, ghi rõ dùng v0.5.8).
 - Còn treo: cài thử trên máy người dùng thật; một lượt AI thành công thật qua nút gộp; hình thẻ lấy từ
   minh họa câu hỏi đầu; thẻ ở ≤600px/1920.
 
