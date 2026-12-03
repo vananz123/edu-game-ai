@@ -20,6 +20,14 @@
 
 
 
+
+## Ẩn/hiện cột "Dự án đang làm" (#407, 2026-12-02)
+
+- Công tắc trong phần đầu cột + nút "Dự án đang làm (N)" ở đầu trang khi đã ẩn; nhớ lựa chọn qua localStorage.
+- Ẩn thì lưới về MỘT cột thật (cột nội dung 724 → 1076px ở 1366×768).
+- Cổng `ui-wizard-setup-check` 10 → **14/14** (#407a…d).
+- Còn treo: bố cục hai trạng thái ở ≤600px / 1920; phát hành v0.5.9.
+
 ## Gộp bước 3+4 thành "Chọn trò chơi & cấu hình" (#406, 2026-12-02)
 
 - Một màn: thẻ thể loại ở trên, cấu hình thể loại đang chọn ngay dưới, một nút cuối "Tiếp tục tạo nội dung".

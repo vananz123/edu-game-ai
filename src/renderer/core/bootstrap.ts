@@ -187,6 +187,9 @@ window.addEventListener('resize', () => {
     // #368: áp lựa chọn ẩn/hiện thanh bên TRƯỚC lần vẽ đầu tiên. Nếu để sau `render()`,
     // người đã ẩn thanh bên sẽ thấy nó nhá ra rồi biến mất ở mỗi lần mở app.
     if (typeof initSidebarToggle === 'function') initSidebarToggle();
+    // #407: cột "Dự án đang làm" — cùng lý do: áp trạng thái đã lưu TRƯỚC lần vẽ đầu, nếu không nó nhá ra
+    // rồi biến mất ở mỗi lần mở app.
+    if (typeof initWizardProjectsToggle === 'function') initWizardProjectsToggle();
     // Chơi LAN: subscribes to `lan:state` so a room opened before a reload (or on a
     // second window) is drawn again. Never throws when the bridge is absent.
     if (typeof lanInit === 'function') lanInit();

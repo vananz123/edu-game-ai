@@ -70,8 +70,16 @@ function wizardBusyText(kind) {
 
 function renderWizardProjects() {
   const projects = (wizardState.projects || []).slice(0, 6);
+  /* #407 — ẩn/hiện cột này. Cột chiếm 270–350px bên phải; khi giáo viên đang soạn bài mới trên máy chiếu
+     1366×768 thì nó chỉ đẩy form cấu hình xuống. Nút "Ẩn" nằm ngay trong phần đầu cột, nút "Hiện" nằm ở
+     phần đầu trang (chỉ hiện khi cột đã ẩn), và lựa chọn được nhớ qua `initWizardProjectsToggle()`. */
   return `<section class="form-panel">
-    <div class="section-head"><h3>Dự án đang làm</h3><button class="btn btn-secondary btn-small" data-wizard-action="new"><span data-icon="circle-plus" data-icon-size="13"></span> Dự án mới</button></div>
+    <div class="section-head"><h3>Dự án đang làm</h3>
+      <div class="flex items-center gap-1.5">
+        <button class="btn btn-secondary btn-small" data-wizard-action="new"><span data-icon="circle-plus" data-icon-size="13"></span> Dự án mới</button>
+        <button type="button" class="btn btn-secondary btn-small" data-wizard-projects-toggle title="Ẩn cột này để form rộng hơn (nhớ lựa chọn)" aria-label="Ẩn cột Dự án đang làm" aria-expanded="true"><span data-icon="panel-left" data-icon-size="13"></span> Ẩn</button>
+      </div>
+    </div>
     <div class="panel-sub">Mở lại bản nháp đã lưu — không cần chạy lại AI.</div>
     ${projects.length ? `<div class="grid gap-[8px]" id="wizardProjectList">${projects.map(project => {
       const stepIndex = wizardStepIndex(project.step);
@@ -110,13 +118,17 @@ function wizardStepMotionClass() {
 }
 
 function renderCreateWizard() {
+  const projectCount = (wizardState.projects || []).length;
   return `<div id="wizardRoot">
-    <div class="page-head"><div class="page-head-title"><h1>Tạo trò chơi từ giáo án</h1></div><div class="page-head-actions"><button class="btn btn-secondary btn-small" data-wizard-action="new"><span data-icon="circle-plus" data-icon-size="14"></span> Dự án mới</button></div></div>
+    <div class="page-head"><div class="page-head-title"><h1>Tạo trò chơi từ giáo án</h1></div><div class="page-head-actions">
+      <button class="btn btn-secondary btn-small" data-wizard-projects-show${typeof wizardProjectsIsHidden === 'function' && wizardProjectsIsHidden() ? '' : ' hidden'} title="Hiện lại cột Dự án đang làm" aria-label="Hiện cột Dự án đang làm"><span data-icon="panel-left" data-icon-size="14"></span> Dự án đang làm${projectCount ? ' (' + projectCount + ')' : ''}</button>
+      <button class="btn btn-secondary btn-small" data-wizard-action="new"><span data-icon="circle-plus" data-icon-size="14"></span> Dự án mới</button>
+    </div></div>
     ${renderWizardStepper()}
     ${renderWizardStatus()}
-    <div class="grid grid-cols-[minmax(0,1.7fr)_minmax(270px,.8fr)] gap-3 items-start">
+    <div class="grid grid-cols-[minmax(0,1.7fr)_minmax(270px,.8fr)] gap-3 items-start wizard-layout">
       <div class="min-w-0 wizard-step${wizardStepMotionClass()}">${renderWizardStepBody()}</div>
-      <aside class="min-w-0">${renderWizardProjects()}</aside>
+      <aside class="min-w-0 wizard-projects-column">${renderWizardProjects()}</aside>
     </div>
   </div>`;
 }

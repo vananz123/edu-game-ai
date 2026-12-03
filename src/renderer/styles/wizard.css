@@ -612,3 +612,15 @@ html[data-fullscreen="1"] .modal[data-player-theme] .stage-center.is-situation .
 }
 
 
+/* === #407 Ẩn/hiện cột "Dự án đang làm" ===
+   Cột phải chiếm minmax(270px,.8fr); trên 1366×768 nó lấy 270–350px của chiều rộng trong khi form cấu hình
+   là thứ giáo viên đang điền. Ẩn nó thì lưới phải thành MỘT cột — nếu chỉ `display:none` cái `<aside>`, lưới
+   vẫn giữ cột 270px và form vẫn hẹp y như cũ (đo được: 939px → 939px).
+
+   Trạng thái do `initWizardProjectsToggle()` đặt trên `<html data-wizard-projects>`: thuộc tính phải nằm
+   ngoài `#wizardRoot`, vì mỗi lần `render()` dựng lại phần thân và một class trên `<aside>` sẽ mất. */
+html[data-wizard-projects="hidden"] .wizard-projects-column{display:none}
+html[data-wizard-projects="hidden"] .wizard-layout{grid-template-columns:minmax(0,1fr)}
+/* Nút "hiện" chỉ có nghĩa khi cột đang ẩn: `hidden` trên phần tử bị chính thuộc tính này ghi đè nếu để
+   `display` mặc định, nên phải khoá bằng `display:none` cho trạng thái còn hiện. */
+html[data-wizard-projects="shown"] [data-wizard-projects-show]{display:none}

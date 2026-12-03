@@ -87,8 +87,15 @@ const SETUP = String.raw`(async () => {
     if (!first) return { error: 'không có thẻ thể loại' };
     first.click();
     for (let i = 0; i < 60 && !document.querySelector('[data-wizard-config="title"]'); i += 1) await sleep(120);
-    // Ứng dụng tự cuộn phần cấu hình vào khung nhìn sau khi chọn thể loại; chờ hết một nhịp cuộn.
-    await sleep(600);
+    /* Ứng dụng tự cuộn phần cấu hình vào khung nhìn sau khi chọn thể loại. Cuộn mượt mất ~300ms, và một lần
+       vẽ lại do lưu dự án có thể chen vào giữa ⇒ POLL tới khi hết thật, không đoán một con số ms. */
+    let landed = false;
+    for (let i = 0; i < 20 && !landed; i += 1) {
+      const box = document.querySelector('[data-wizard-config="title"]');
+      const rect = box ? box.getBoundingClientRect() : null;
+      landed = Boolean(rect) && rect.top + rect.height <= window.innerHeight;
+      if (!landed) await sleep(150);
+    }
     const section = document.querySelector('[data-wizard-setup="1"]');
     const cards = document.querySelector('#wizardRecommendations');
     const config = document.querySelector('[data-wizard-config-host="1"]');
@@ -266,6 +273,67 @@ const SETUP = String.raw`(async () => {
     backForth.error ? backForth.error :
       'quay lại=' + backForth.afterBack.step + '/' + backForth.afterBack.page + ' · vào lại=' +
         backForth.step + ' · tên="' + backForth.title + '" · khối cấu hình=' + backForth.hasConfigHost);
+
+  /* 4c. #407 ẨN/HIỆN cột "Dự án đang làm": ẩn thì lưới phải thành MỘT cột (chỉ `display:none` cái aside là
+     không đủ: lưới vẫn giữ cột 270px và form vẫn hẹp y như cũ), và lựa chọn phải sống qua lần vẽ lại. */
+  const togglePanel = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const layout = () => document.querySelector('.wizard-layout');
+    /* Đo CỘT NỘI DUNG, không đo chính lưới: lưới luôn rộng bằng trang (1076px) dù một cột hay hai, nên đo nó
+       thì phép đo không nói gì về việc form có được rộng ra hay không. */
+    const body = () => document.querySelector('.wizard-layout .wizard-step');
+    const column = () => document.querySelector('.wizard-projects-column');
+    const widthOf = (el) => (el ? Math.round(el.getBoundingClientRect().width) : 0);
+    const measure = () => ({ layout: widthOf(body()), column: widthOf(column()) });
+    const before = measure();
+    const hide = document.querySelector('.wizard-projects-column [data-wizard-projects-toggle]');
+    if (!hide) return { error: 'không có nút Ẩn trong cột Dự án đang làm' };
+    hide.click();
+    await sleep(600);
+    const afterHide = {
+      ...measure(),
+      attr: document.documentElement.getAttribute('data-wizard-projects'),
+      revealHidden: document.querySelector('[data-wizard-projects-show]').hidden
+    };
+    // Vẽ lại (đổi bước rồi quay lại) — trạng thái phải còn, vì nó nằm trên <html> chứ không trên <aside>.
+    wizardGoto('recommend');
+    await sleep(700);
+    const afterRender = {
+      ...measure(),
+      attr: document.documentElement.getAttribute('data-wizard-projects'),
+      revealHidden: document.querySelector('[data-wizard-projects-show]').hidden
+    };
+    document.querySelector('[data-wizard-projects-show]').click();
+    await sleep(600);
+    const afterShow = {
+      ...measure(),
+      attr: document.documentElement.getAttribute('data-wizard-projects')
+    };
+    return { before, afterHide, afterRender, afterShow };
+  })()`);
+  check('#407a cột "Dự án đang làm" hiện mặc định và có nút Ẩn ngay trong phần đầu cột',
+    !togglePanel.error && togglePanel.before.column > 200,
+    togglePanel.error ? togglePanel.error : 'cột=' + togglePanel.before.column + 'px');
+  check('#407b ẩn cột ⇒ lưới thành MỘT cột (aside biến mất, form rộng hơn hẳn) và nút "Hiện" xuất hiện',
+    !togglePanel.error && togglePanel.afterHide.attr === 'hidden' && togglePanel.afterHide.column === 0 &&
+      togglePanel.afterHide.layout > togglePanel.before.layout + 200 && togglePanel.afterHide.revealHidden === false,
+    togglePanel.error ? togglePanel.error :
+      'attr=' + togglePanel.afterHide.attr + ' · cột=' + togglePanel.afterHide.column +
+        'px · lưới ' + togglePanel.before.layout + ' → ' + togglePanel.afterHide.layout +
+        'px · nút Hiện hiện=' + !togglePanel.afterHide.revealHidden);
+  check('#407c lựa chọn ẩn sống qua lần vẽ lại (trạng thái ở <html>, không ở <aside> bị dựng lại)',
+    !togglePanel.error && togglePanel.afterRender.attr === 'hidden' && togglePanel.afterRender.column === 0 &&
+      togglePanel.afterRender.revealHidden === false,
+    togglePanel.error ? togglePanel.error :
+      'sau khi vẽ lại: attr=' + togglePanel.afterRender.attr + ' · cột=' + togglePanel.afterRender.column + 'px');
+  check('#407d bấm "Dự án đang làm" ở đầu trang ⇒ cột hiện lại, lưới về hai cột như đầu',
+    !togglePanel.error && togglePanel.afterShow.attr === 'shown' &&
+      togglePanel.afterShow.column === togglePanel.before.column &&
+      togglePanel.afterShow.layout === togglePanel.before.layout,
+    togglePanel.error ? togglePanel.error :
+      'attr=' + togglePanel.afterShow.attr + ' · cột=' + togglePanel.afterShow.column + '/' +
+        togglePanel.before.column + 'px · lưới=' + togglePanel.afterShow.layout + '/' +
+        togglePanel.before.layout + 'px');
 
   /* 5. Nhánh ngân hàng câu hỏi: KHÔNG hiện lựa chọn AI (Fast/Thinking), nút cuối nói "Lưu vào thư viện". */
   const bank = await c.evaluate(String.raw`(async () => {

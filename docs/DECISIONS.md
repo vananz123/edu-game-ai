@@ -6724,3 +6724,18 @@ có** đường offline). Luật: sau mỗi lần gộp/bỏ nút, grep tên nú
    dưới thẻ thể loại và trong khung nhìn hay không; cổng #406 đo cả `cardsAboveConfig` và `configInViewport`.
 8. **Chữ đọc được thì không dưới 11px.** Chip 10,5px trong thẻ Thư viện bị `ui-typography-readability-check`
    bắt; sửa ở CSS, không nới cổng.
+
+### #407 — Cột chiếm chỗ thì phải tắt được, và tắt phải là MỘT cột thật
+
+1. **Một cột phụ chiếm 340px là một quyết định của màn hình, không của dữ liệu.** "Dự án đang làm" hữu ích khi
+   mở lại bản nháp cũ; khi đang soạn bài mới nó chỉ đẩy form xuống. Cho tắt, và nhớ lựa chọn (localStorage)
+   như thanh bên #368 — người dạy trên máy chiếu không phải tắt lại mỗi lần mở app.
+2. **Ẩn `aside` không phải là ẩn cột.** `display:none` cái `<aside>` để lại `grid-template-columns` hai cột:
+   form vẫn hẹp đúng như trước (đo được 724px → 724px ở lần đầu viết). Phải đổi cả lưới về `minmax(0,1fr)`, và
+   cổng phải đo **cột nội dung** chứ không đo cái lưới (lưới luôn rộng bằng trang).
+3. **Trạng thái sống ngoài vùng bị vẽ lại.** `render()` dựng lại `#wizardRoot`; để lựa chọn trên
+   `document.documentElement.dataset.wizardProjects` thì không lần vẽ nào xoá được nó. Phần đầu trang **đọc**
+   trạng thái lúc vẽ thay vì trông vào một lần `apply()` trước đó.
+4. **Công tắc phải nói đúng chiều đang có.** Nút "Ẩn" nằm trong cột (chỉ có nghĩa khi cột hiện), nút "Hiện"
+   nằm ở đầu trang (chỉ có nghĩa khi cột ẩn) — cùng một `data-wizard-projects-toggle`, hai nửa của một công
+   tắc, `aria-expanded` do JS đặt.
