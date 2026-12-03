@@ -6675,3 +6675,22 @@ hàm của app là đủ cho phép đo MÀU; đường đi đã có phép đo ri
    việc được vẽ.
 7. **Dữ liệu thật là một phép đo.** Cổng dựng một bài học **12 chặng** với tên tiếng Việt dài và slug dài
    để chắc danh sách không tràn ngang và thẻ vẫn trong màn hình đầu — không đo bằng bài học một chặng.
+
+### #404 — Một quy tắc lưu duy nhất; trần bị TỪ CHỐI, không cắt; hướng dẫn là một lời
+
+1. **Cùng một nút thì cùng một quy tắc.** Mọi đường tạo (AI, tự dựng từ giáo án, dán tay, ghép từ Thư viện)
+   đều mở **bản nháp chưa lưu**; chỉ "Lưu bài học" ghi ra đĩa. Bốn đường, một luật — giáo viên không phải
+   nhớ đường nào tự lưu.
+2. **Bản nháp phải nói nó là bản nháp, ở cả hai chỗ**: dải cảnh báo trên trang và câu cuối của toast. Câu
+   cuối phải nói đủ ba điều: AI không soạn được · app đã dựng · bài này chưa vào kho.
+3. **Tiến trình không ghi cho thứ chưa có trong kho.** `game_lesson_progress` có khoá ngoại tới
+   `game_lessons`; ghi cho bản nháp sẽ hỏng và làm hiện lỗi giữa giờ dạy ⇒ giữ trong bộ nhớ, ghi một lần khi
+   lưu bài.
+4. **Cắt âm thầm là làm sai dữ liệu.** Quá 12 trò ⇒ bộ dựng TỪ CHỐI với câu nêu trần, số đang chọn, số cần bỏ.
+   Giao diện khoá ô chưa chọn kèm lý do, và handler `change` tự từ chối tick thứ 13 — không tin `disabled`.
+5. **Trần đọc từ bộ dựng, không chép lại.** `lessonComposeMax()` — hai con số 12 ở hai nơi là hai luật lệch
+   nhau, và bên lệch luôn là bên giáo viên nhìn thấy.
+6. **Hướng dẫn là một lời khớp giao diện hiện tại.** Đổi nút thì đổi hướng dẫn trong cùng lượt; một câu nhắc
+   nút không còn tồn tại tệ hơn không có hướng dẫn.
+7. **`npm run build` ≠ bản nhúng.** `dist/` cho test, `dist-tauri/` (`npm run build:tauri`) mới là thứ binary
+   chứa. Cổng đỏ ngay sau khi sửa giao diện ⇒ kiểm bản nhúng TRƯỚC, đừng sửa cổng.

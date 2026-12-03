@@ -99,11 +99,23 @@ function matchingGame(id: string, title: string) {
   assert.equal(lessonFromLibraryGames(null, { now: NOW }).lesson, null);
 }
 
-// 5. Quá 12 trò ⇒ cắt ở 12 (validateGameLesson không cho hơn), không im lặng nhận hết.
+// 5. Quá 12 trò ⇒ TỪ CHỐI, không cắt âm thầm. Một bài học thiếu hai chặng là bài học SAI.
 {
   const many = Array.from({ length: 15 }, (_, index) => quizGame('g' + index, 'Trò ' + index));
   const built = lessonFromLibraryGames(many, { now: NOW });
-  assert.equal(built.lesson.stages.length, 12);
+  assert.equal(built.lesson, null, 'không được dựng một bài học 12 chặng khi giáo viên chọn 15 trò');
+  const text = built.problems.join(' ');
+  assert.ok(/tối đa 12/u.test(text), 'câu lỗi phải nói trần: ' + text);
+  assert.ok(/15/u.test(text), 'câu lỗi phải nói số đang chọn: ' + text);
+  assert.ok(/bỏ bớt 3/u.test(text), 'câu lỗi phải nói cần bỏ bao nhiêu: ' + text);
+  // Đúng 13 trò cũng bị từ chối — ranh giới tính từ 12, không phải "nhiều hơn nhiều".
+  assert.equal(lessonFromLibraryGames(many.slice(0, 13), { now: NOW }).lesson, null);
+  // Đúng 12 trò thì DỰNG ĐƯỢC, đủ 12 chặng và qua validate.
+  const full = lessonFromLibraryGames(many.slice(0, 12), { now: NOW });
+  assert.equal(full.problems.length, 0, full.problems.join(' | '));
+  assert.equal(full.lesson.stages.length, 12);
+  assert.deepEqual(full.lesson.stages.map((stage) => stage.order), Array.from({ length: 12 }, (_, i) => i + 1));
+  assert.equal(full.lesson.stages[11].id, 'stage-12');
 }
 
-console.log('game-lesson-compose: 5 nhóm hành vi (thứ tự + luật kiểm, bản sao, template lạ bị loại, <2 chặng, trần 12) — qua');
+console.log('game-lesson-compose: 5 nhóm hành vi (thứ tự + luật kiểm, bản sao, template lạ bị loại, <2 chặng, trần 12 TỪ CHỐI) — qua');

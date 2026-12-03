@@ -320,8 +320,20 @@ function wireLessonGames() {
         // Ô trống vẫn phải TRÔNG như một ô: chuỗi rỗng làm cột số thứ tự biến mất cho tới lần tick đầu.
         if (badge) badge.textContent = position >= 0 ? String(position + 1) : '·';
       });
+      // #404: đủ 12 chặng thì ô CHƯA chọn bị vô hiệu hoá, và nói lý do ngay trên ô ấy.
+      const max = lessonComposeMax();
+      const full = order.length >= max;
+      listContent.querySelectorAll('[data-compose-pick]').forEach((box) => {
+        const picked = order.indexOf(String(box.dataset.composePick)) >= 0;
+        box.disabled = full && !picked;
+        box.title = full && !picked ? 'Đã đủ ' + max + ' chặng — bỏ bớt một trò để chọn trò khác.' : '';
+      });
       const count = $('#lessonComposeCount');
-      if (count) count.textContent = order.length ? order.length + ' trò đã chọn' : 'Chưa chọn trò nào';
+      if (count) {
+        count.textContent = order.length
+          ? order.length + '/' + max + ' trò đã chọn' + (full ? ' — đã đủ' : '')
+          : 'Chưa chọn trò nào';
+      }
       const create = $('#lessonComposeCreateBtn');
       if (create) {
         create.disabled = order.length < 2;
@@ -333,6 +345,15 @@ function wireLessonGames() {
       if (!box) return;
       const id = String(box.dataset.composePick);
       const order = lessonGamesState.composeOrder || [];
+      /* #404 — đã đủ 12 chặng thì KHÔNG nhận trò thứ 13 và phải nói lý do. Bản đầu vẫn tick rồi bộ dựng
+         lặng lẽ dừng ở 12: giáo viên chọn 13 trò, thấy "Tạo bài học (13 chặng)", bấm, và nhận bài học 12
+         chặng — một bài học thiếu một chặng mà không ai báo. */
+      if (box.checked && order.length >= lessonComposeMax() && order.indexOf(id) < 0) {
+        box.checked = false;
+        toast('Một bài học chỉ nên có tối đa ' + lessonComposeMax() +
+          ' chặng. Hãy bỏ bớt một trò rồi chọn trò này.', 6500);
+        return;
+      }
       const at = order.indexOf(id);
       if (box.checked && at < 0) order.push(id);
       if (!box.checked && at >= 0) order.splice(at, 1);
@@ -368,6 +389,14 @@ function wireLessonGames() {
         if (badge) badge.textContent = position >= 0 ? String(position + 1) : '·';
       const box = row.querySelector('[data-compose-pick]');
       if (box) box.checked = position >= 0;
+      // #404: cùng luật với `updateComposeUi` — ô chưa chọn bị khoá khi đã đủ 12.
+      if (box) {
+        const full = (lessonGamesState.composeOrder || []).length >= lessonComposeMax();
+        box.disabled = full && position < 0;
+        box.title = box.disabled
+          ? 'Đã đủ ' + lessonComposeMax() + ' chặng — bỏ bớt một trò để chọn trò khác.'
+          : '';
+      }
     });
   }
   /* #401 — MỘT nút tạo bài học (thay hai nút "Tạo từ giáo án này" + "✨ Tạo bằng AI").
@@ -408,15 +437,19 @@ function wireLessonGames() {
         }
         const offline = async (why) => {
           planButton.textContent = 'Đang dựng bài học…';
+          // #404: đường tự dựng KHÔNG ghi vào kho nữa — nó dựng bản nháp và tự mở mục lục. Vì vậy ở đây
+          // không gọi `lessonGameOpen(lesson.id)` (bài chưa có trong kho thì mở sẽ ra "không tìm thấy").
           const lesson = documentId
             ? await lessonGameCreateFromDocument(documentId)
             : await lessonGameCreateFromText(title, text);
-          await lessonGameOpen(lesson.id);
+          if (!lesson) return;
           /* #401: câu giải thích phải là câu CUỐI CÙNG trên màn hình — bản đầu báo "AI chưa soạn được…" rồi
              bị chính câu "Đã tạo bài học 5 chặng" của đường tự dựng đè mất, nên giáo viên tưởng AI đã làm
-             việc (cổng đo được: toast cuối chỉ còn "Đã tạo bài học 5 chặng."). */
-          toast(why + ' App đã dựng bài học ' + (lesson.stages ? lesson.stages.length : 0) +
-            ' chặng trực tiếp từ chính nội dung ấy (không dùng AI).', 8000);
+             việc (cổng đo được: toast cuối chỉ còn "Đã tạo bài học 5 chặng.").
+             #404: và phải nói luôn TRẠNG THÁI LƯU — bài vừa dựng là BẢN NHÁP, chưa nằm trong kho. */
+          toast(why + ' App đã dựng bản nháp “' + String(lesson.title || '') + '” · ' +
+            ((lesson.stages || []).length) + ' chặng trực tiếp từ chính nội dung ấy (không dùng AI). ' +
+            'Xem lại rồi bấm “Lưu bài học”.', 9500);
         };
         const quota = await lessonGameQuotaSnapshot().catch(() => false);
         const aiReady = quota && quota.ok === true && !cloudUsageExhausted(quota);
@@ -448,8 +481,8 @@ function wireLessonGames() {
       textButton.disabled = true;
       textButton.textContent = 'Đang tạo…';
       try {
-        const lesson = await lessonGameCreateFromText(title, text);
-        await lessonGameOpen(lesson.id);
+        // #404: bản nháp — hàm dựng đã tự mở mục lục và nói trạng thái chưa lưu.
+        await lessonGameCreateFromText(title, text);
       } catch (error) {
         toast('Không tạo được bài học: ' + (error && error.message ? error.message : error));
         textButton.disabled = false;

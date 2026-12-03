@@ -17,6 +17,15 @@
 
 
 
+
+## Một quy tắc lưu + trần 12 chặng (#404, 2026-12-02)
+
+- Bốn đường tạo đều mở **bản nháp**; chỉ "Lưu bài học" ghi ra đĩa; tiến trình bản nháp giữ trong bộ nhớ.
+- Ghép quá 12 trò: giao diện khoá ô thứ 13 kèm lý do, bộ dựng **từ chối** (không cắt).
+- Hướng dẫn viết lại thành một lời khớp nút hiện tại.
+- Cổng `ui-lesson-games-check` **55 → 64/64**; dải nháp theme tối 0 lỗi tương phản.
+- Còn treo: cảnh báo rời trang khi còn bản nháp; nhánh AI thành công thật qua gateway thật.
+
 ## Năm việc người dùng báo về Bài học trò chơi (#403, 2026-12-02)
 
 - Bảng tạo thu gọn thành "＋ Tạo bài học mới" khi đã có bài; câu "AI trước, tự dựng sau" hiện trong bảng;

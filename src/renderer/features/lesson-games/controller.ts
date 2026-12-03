@@ -120,6 +120,28 @@ async function lessonGameOpen(lessonId) {
 }
 
 /**
+ * #404 — MỌI đường tạo đều mở một BẢN NHÁP chưa lưu.
+ *
+ * Trước đây "Tạo từ giáo án này", "Tạo bài học từ nội dung dán" và "Ghép từ trò có sẵn" ghi thẳng vào kho,
+ * còn đường AI thì để nháp — ba đường, hai quy tắc, và giáo viên không thể đoán trước bài nào đã lưu. Nay
+ * cả bốn đường đi qua đây: dựng bài, mở mục lục với dải "Bản nháp chưa lưu", và **chỉ** "Lưu bài học" mới
+ * gọi `saveGameLesson`.
+ */
+function lessonDraftOpen(lesson, message) {
+  if (!lesson) return null;
+  lessonGamesState.open = { lesson, progress: null, unsaved: true };
+  lessonGamesState.editing = null;
+  lessonGamesState.editProblems = [];
+  lessonGamesState.running = null;
+  lessonGamesState.autoRun = false;
+  lessonGamesState.autoRunToken += 1;
+  state.pageParent = 'lesson-games';
+  navigate('lesson-game');
+  toast(message, 6500);
+  return lesson;
+}
+
+/**
  * Tạo bài học từ một giáo án đã lưu. Tất cả việc "phân tích" nằm ở
  * `services/lesson/game-lesson-design.ts` và chạy offline, không gọi model — mọi câu hỏi bóc từ
  * chính câu văn của tài liệu.
@@ -140,10 +162,9 @@ async function lessonGameCreateFromDocument(lessonId) {
     sections,
     now: new Date().toISOString()
   });
-  const saved = await desktop.call('saveGameLesson', lesson);
-  await lessonGamesLoad(true);
-  toast('Đã tạo bài học ' + saved.stages.length + ' chặng từ giáo án.');
-  return saved;
+  return lessonDraftOpen(lesson, 'Đã dựng bản nháp “' + String(lesson.title || '') + '” · ' +
+    lesson.stages.length + ' chặng từ giáo án “' + String(document.name || '') +
+    '”. Xem lại rồi bấm “Lưu bài học”.');
 }
 
 /** Tạo bài học bằng chữ dán tay: cùng bộ thiết kế, không cần tệp. */
@@ -155,10 +176,8 @@ async function lessonGameCreateFromText(title, text) {
     sections: lessonSectionsFromText(clean),
     now: new Date().toISOString()
   });
-  const saved = await desktop.call('saveGameLesson', lesson);
-  await lessonGamesLoad(true);
-  toast('Đã tạo bài học ' + saved.stages.length + ' chặng.');
-  return saved;
+  return lessonDraftOpen(lesson, 'Đã dựng bản nháp “' + String(lesson.title || '') + '” · ' +
+    lesson.stages.length + ' chặng từ nội dung dán. Xem lại rồi bấm “Lưu bài học”.');
 }
 
 /**
@@ -212,6 +231,10 @@ async function lessonGamePinProgress(lessonId, progress) {
     if (index >= 0) lessonGamesState.lessons[index] = summarizeGameLesson(lessonGamesState.open.lesson, progress);
   }
   lessonGamesState.loaded = false;
+  /* #404 — bản nháp CHƯA có trong `game_lessons`, mà `game_lesson_progress` có khoá ngoại tới đó: ghi
+     tiến trình cho nó sẽ hỏng và làm hiện một câu lỗi giữa giờ dạy. Giữ tiến trình trong bộ nhớ; nó được
+     ghi ra đĩa ngay khi giáo viên bấm "Lưu bài học" (`lessonGameSaveDraft`). */
+  if (lessonGamesState.open && lessonGamesState.open.lesson.id === lessonId && lessonGamesState.open.unsaved) return;
   try {
     await desktop.call('saveLessonProgress', progress);
   } catch (error) {
@@ -592,7 +615,8 @@ async function lessonGameSaveEdit() {
     const saved = await desktop.call('saveGameLesson', draft);
     lessonGamesState.editing = null;
     lessonGamesState.editProblems = [];
-    lessonGamesState.open = { lesson: saved, progress: lessonGamesState.open ? lessonGamesState.open.progress : null };
+    // #404: lưu bài học ở trình soạn chính là ghi ra đĩa ⇒ bản nháp hết là nháp, dải cảnh báo phải tắt.
+    lessonGamesState.open = { lesson: saved, progress: lessonGamesState.open ? lessonGamesState.open.progress : null, unsaved: false };
     /* Đọc lại danh sách NGAY tại đây thay vì chỉ đánh dấu "cần đọc lại": một lần đọc cũ đang chạy có
        thể kết thúc sau đó với dữ liệu trước khi lưu, và cờ `loaded` sẽ khoá luôn kết quả rỗng đó
        (cổng #385 bắt được: kho có bài học mà danh sách hiện 0 thẻ). */
@@ -732,6 +756,15 @@ function lessonGameDrawAiQuota() {
  * KHÔNG đọc lại từ đĩa: trang đã có sẵn danh sách này, và một lời gọi mạng/đĩa ở đây chỉ làm bảng
  * chọn chậm hiện.
  */
+/**
+ * #404 — trần số chặng đọc từ chính BỘ DỰNG, không chép lại con số 12.
+ * Hai con số ở hai nơi là hai luật lệch nhau: giao diện cho chọn 12, bộ dựng cắt ở 12, nhưng lần sau ai đó
+ * đổi một bên là giáo viên thấy "Tạo bài học (13 chặng)" rồi nhận bài 12 chặng.
+ */
+function lessonComposeMax() {
+  return typeof LESSON_COMPOSE_MAX === 'number' ? LESSON_COMPOSE_MAX : 12;
+}
+
 function lessonComposeCandidates() {
   const games = state && state.db && Array.isArray(state.db.games) ? state.db.games : [];
   return games
@@ -772,15 +805,12 @@ async function lessonGameComposeFromLibrary(gameIds) {
   if (!built.lesson || (built.problems && built.problems.length)) {
     throw new Error((built.problems || []).join(' ') || 'Không ghép được bài học từ các trò đã chọn.');
   }
-  const saved = await desktop.call('saveGameLesson', built.lesson);
   lessonGamesState.composeOpen = false;
   // Ghép xong thì lựa chọn cũng hết: mở lại bảng chọn phải là danh sách trống, không phải hai trò đã
   // tick từ lượt trước (cổng đo được đúng hiện tượng này khi chạy hai lượt trong một phiên).
   lessonGamesState.composeOrder = [];
-  await lessonGamesLoad(true);
-  await lessonGameOpen(saved.id);
-  toast('Đã ghép bài học ' + saved.stages.length + ' chặng từ trò chơi có sẵn — kiểm tra rồi bấm Lưu nếu muốn sửa.');
-  return saved;
+  return lessonDraftOpen(built.lesson, 'Đã ghép bản nháp “' + String(built.lesson.title || '') + '” · ' +
+    built.lesson.stages.length + ' chặng từ trò có sẵn. Xem lại rồi bấm “Lưu bài học”.');
 }
 
 // --- #393: thêm MỘT chặng từ trò chơi có sẵn, ngay trong trình soạn ----------------------------
@@ -1112,19 +1142,24 @@ function lessonInfoOpen(title, bodyHtml) {
 function lessonGameShowGuide() {
   const open = lessonGamesState.open;
   const stages = open && open.lesson ? lessonStagesOf(open.lesson) : [];
-  return lessonInfoOpen('Hướng dẫn chạy bài học', `
-    <p>Một bài học gồm ${stages.length || 'nhiều'} chặng, mỗi chặng là một trò chơi riêng. Bạn có thể chạy
-    chặng nào trước cũng được — bài học <strong>không khoá</strong> theo thứ tự.</p>
-    <ul>
-      <li><strong>Vào một chặng:</strong> bấm nút trên thẻ của chặng đó.</li>
-      <li><strong>Đi một mạch:</strong> bật <em>“Chạy cả bài”</em>; hết mỗi chặng tự sang chặng kế, và tắt khi
-      hết chặng cuối hoặc khi bạn đóng màn hình chơi.</li>
-      <li><strong>Tiến trình:</strong> mỗi chặng được ghi “đã hoàn thành / đang dở” cùng điểm của lượt gần
-      nhất; đóng giữa chừng thì mở lại sẽ tiếp tục đúng câu đã dừng.</li>
-      <li><strong>Sửa nội dung:</strong> “✎ Sửa bài học” để đổi tên, thêm bớt chặng, hoặc “✎ Sửa trò này” để
-      sửa câu hỏi bằng trình soạn trò chơi.</li>
-      <li><strong>Chơi lại:</strong> chặng đã xong vẫn chơi lại được; điểm lấy theo lượt gần nhất.</li>
-    </ul>`);
+  const count = stages.length || 'nhiều';
+  return lessonInfoOpen('Hướng dẫn bài học trò chơi', `
+    <p><strong>Tạo bài học:</strong> bấm <em>“✨ Tạo bài học từ giáo án (AI)”</em> — app thử AI soạn câu hỏi
+    trước; chưa đăng nhập, hết lượt hoặc AI lỗi thì app <strong>tự dựng</strong> bài học từ chính nội dung ấy
+    (không cần mạng). Nguồn chữ là phần <strong>dán tay</strong> nếu đã có, không thì <strong>giáo án đang
+    chọn</strong>; chưa có nguồn nào thì app nói thẳng cần gì, không gọi máy chủ.</p>
+    <p><strong>Bản nháp:</strong> mọi đường tạo — AI, tự dựng, dán tay, ghép từ trò có sẵn — đều mở
+    <strong>bản nháp chưa lưu</strong>: bài <strong>chưa có trong kho</strong> và dải “Bản nháp chưa lưu” nói
+    đúng điều đó. Bấm <em>“Lưu bài học”</em> để ghi vào kho; <em>“Bỏ bản nháp”</em> thì không lưu gì.</p>
+    <p><strong>Bài học này:</strong> ${count} chặng, chạy chặng nào trước cũng được — bài học
+    <strong>không khoá</strong> thứ tự. <em>“▶ Chạy cả bài”</em> đi một mạch, tự sang chặng kế sau khi hết mỗi
+    chặng; <em>“■ Dừng”</em> trả lại tự chọn.</p>
+    <p><strong>Sửa:</strong> <em>“✎ Sửa bài học”</em> ở đầu trang để đổi tên, thêm/bớt chặng (tối đa 12),
+    đổi loại trò; trong mỗi chặng, <em>“✎ Sửa trò này”</em> mở đúng trình soạn trò chơi và nút Lưu của nó
+    ghi vào <strong>bản nháp bài học</strong> — chỉ <em>“Lưu bài học”</em> mới ghi ra đĩa. Bài học dựng từ
+    giáo án có nút <em>“📄 Xem giáo án”</em> mở lại đúng tệp nguồn.</p>
+    <p><strong>Tiến trình:</strong> mỗi chặng ghi “đã hoàn thành / đang dở” cùng điểm của <strong>lượt gần
+    nhất</strong> (không cộng dồn nhiều lượt); đóng giữa chừng thì mở lại sẽ tiếp tục đúng câu đã dừng.</p>`);
 }
 
 function lessonGameShowSummary() {
@@ -1165,9 +1200,18 @@ async function lessonGameSaveDraft() {
   try {
     const saved = await desktop.call('saveGameLesson', open.lesson);
     lessonGamesState.open = { lesson: saved.lesson || saved, progress: open.progress || null, unsaved: false };
+    // #404: tiến trình của bản nháp chưa từng được ghi (khoá ngoại) — ghi lại ngay khi bài đã có trong kho.
+    if (open.progress) {
+      try {
+        await desktop.call('saveLessonProgress', open.progress);
+      } catch (error) {
+        // Mất dấu tiến trình không được chặn việc lưu nội dung.
+      }
+    }
     await lessonGamesLoad(true);
     if (state.page === 'lesson-game') render();
-    toast('Đã lưu bài học “' + String((saved.lesson || saved).title || '') + '” vào kho.');
+    toast('Đã lưu bài học “' + String((saved.lesson || saved).title || '') + '” · ' +
+      (((saved.lesson || saved).stages) || []).length + ' chặng vào kho.');
     return true;
   } catch (error) {
     toast('Không lưu được bài học: ' + (error && error.message ? error.message : error), 7000);

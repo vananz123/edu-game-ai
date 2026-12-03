@@ -73,6 +73,18 @@ function lessonFromLibraryGames(games, options) {
   const settings = options || {};
   const now = String(settings.now || new Date().toISOString());
   const source = Array.isArray(games) ? games : [];
+  /* #404 — quá 12 trò thì TỪ CHỐI, không cắt âm thầm. Bản đầu lặng lẽ dừng ở 12 (điều kiện vòng lặp), nên
+     giáo viên chọn 14 trò vẫn thấy "đã ghép" và mất hai chặng mà không ai nói gì — một bài học thiếu hai
+     chặng là một bài học sai, không phải một bài học gọn. */
+  if (source.length > LESSON_COMPOSE_MAX) {
+    return {
+      lesson: null,
+      problems: [
+        'Một bài học chỉ nên có tối đa ' + LESSON_COMPOSE_MAX + ' chặng — đang chọn ' + source.length +
+          ' trò. Hãy bỏ bớt ' + (source.length - LESSON_COMPOSE_MAX) + ' trò rồi ghép lại.'
+      ]
+    };
+  }
   const stages = [];
   const skipped = [];
   for (let index = 0; index < source.length && stages.length < LESSON_COMPOSE_MAX; index += 1) {

@@ -64,6 +64,17 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
   })()`);
   console.log('bài học tạo ra:', created.stages.length, 'chặng ·', created.stages.join('+'), '· trang=' + created.page);
   if (!created.lessonId) { console.log('KHÔNG tạo được bài học — dừng'); process.exit(1); }
+  /* #404: đường dán tay mở BẢN NHÁP (chưa có trong kho). Một giáo viên chạy cả bài cho học sinh thì lưu
+     trước — và tiến trình các chặng chỉ ghi ra đĩa được khi bài đã có trong kho (khoá ngoại). */
+  const savedDraft = await evaluate(`(async () => {
+    const button = document.querySelector('#lessonSaveDraftBtn');
+    if (!button) return { clicked: false };
+    button.click();
+    await new Promise((r) => setTimeout(r, 2200));
+    const list = await desktop.call('listGameLessons');
+    return { clicked: true, stored: (list || []).some((x) => x.id === ${JSON.stringify(created.lessonId)}) };
+  })()`);
+  console.log('lưu bản nháp trước khi chạy:', savedDraft.clicked ? (savedDraft.stored ? 'đã lưu' : 'KHÔNG lưu được') : 'không có nút Lưu');
 
   // 2. Bật "Chạy cả bài".
   await evaluate(`document.querySelector('#lessonGameAutoRunBtn').click(); 1`);

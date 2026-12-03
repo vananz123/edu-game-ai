@@ -69,6 +69,23 @@ async function openCreatePanel(c) {
   await c.settle(250);
 }
 
+/**
+ * #404 — MỌI đường tạo giờ mở BẢN NHÁP (chưa có trong kho). Cổng nào cần bài học thật trong kho thì phải
+ * bấm "Lưu bài học" — đây là cửa duy nhất, và nó cũng là phép đo: trả về số bài trong kho TRƯỚC/SAU.
+ */
+async function saveDraft(c, waitMs = 2200) {
+  const before = await c.evaluate(`desktop.call('listGameLessons').then((list) => (list || []).length)`);
+  const has = await c.evaluate(`(() => {
+    const button = document.querySelector('#lessonSaveDraftBtn');
+    if (!button) return false;
+    button.click();
+    return true;
+  })()`);
+  await c.settle(waitMs);
+  const after = await c.evaluate(`desktop.call('listGameLessons').then((list) => (list || []).length)`);
+  return { has, before, after };
+}
+
 (async () => {
   const c = await connect();
   await c.settle(900);
@@ -317,9 +334,12 @@ async function openCreatePanel(c) {
     await sleep(900);
     return { page: state.page, stages, titles: titles.slice(0, 60), fromAi };
   })()`);
-  check('AI/gateway hỏng ⇒ nói rõ AI không soạn được và app TỰ dựng bài học từ giáo án (vẫn ra bài)',
+  /* #404: câu cuối phải nói BA điều — AI không soạn được, app TỰ dựng, và bài đó là BẢN NHÁP chưa lưu.
+     Bản trước chỉ nói "đã dựng bài học", nên giáo viên tưởng bài đã nằm trong kho. */
+  check('AI/gateway hỏng ⇒ nói rõ AI không soạn được và app TỰ dựng BẢN NHÁP từ giáo án (vẫn ra bài)',
     aiBad.saved === 0 && /AI chưa soạn được|hết lượt/u.test(aiBad.toastText) &&
-      /dựng bài học/u.test(aiBad.toastText) &&
+      /dựng (bài học|bản nháp)/u.test(aiBad.toastText) && /bản nháp/u.test(aiBad.toastText) &&
+      /Lưu bài học/u.test(aiBad.toastText) &&
       aiBadLesson.page === 'lesson-games' && aiBadLesson.stages >= 1 && aiBadLesson.fromAi === false,
     'toast="' + aiBad.toastText.slice(0, 80) + '" · bài học dựng được: ' + aiBadLesson.stages + ' chặng · "' +
       aiBadLesson.titles + '" · có dấu AI=' + aiBadLesson.fromAi);
@@ -443,6 +463,25 @@ async function openCreatePanel(c) {
   check('tạo từ nội dung dán ⇒ mở mục lục của bài học, có từ 2 chặng trở lên',
     created.page === 'lesson-game' && created.stages.length >= 2,
     created.stages.length + ' chặng');
+  /* #404: đường dán tay cũng mở BẢN NHÁP — các phép đo dưới đây nói về một bài học CÓ trong kho, nên lưu
+     nó trước. (Trước #404 bước này thừa vì hàm tạo tự ghi ra đĩa.) */
+  const createdDraft = await c.evaluate(`(() => {
+    const banner = document.querySelector('[data-lesson-unsaved]');
+    return {
+      banner: Boolean(banner),
+      before: 0,
+      saveBtn: Boolean(document.querySelector('#lessonSaveDraftBtn'))
+    };
+  })()`);
+  check('#404a tạo từ nội dung dán mở BẢN NHÁP: có dải "Bản nháp chưa lưu" + nút "Lưu bài học"',
+    createdDraft.banner === true && createdDraft.saveBtn === true,
+    'dải=' + createdDraft.banner + ' · nút Lưu=' + createdDraft.saveBtn);
+  const savedFromText = await saveDraft(c);
+  check('#404b bấm "Lưu bài học" ⇒ kho có thêm ĐÚNG MỘT bài và dải cảnh báo biến mất',
+    savedFromText.has === true && savedFromText.after === savedFromText.before + 1 &&
+      (await c.evaluate(`(() => !document.querySelector('[data-lesson-unsaved]'))()`)) === true,
+    'kho ' + savedFromText.before + ' → ' + savedFromText.after + ' · còn dải=' +
+      (await c.evaluate(`(() => Boolean(document.querySelector('[data-lesson-unsaved]')))()`)));
   // #398: nút của chặng nay nói VIỆC sẽ làm ("Vào đấu trường", "Ghép cặp", …) thay vì "Bắt đầu" chung
   // chung — chặng chưa chơi thì nút là nhãn vào trò, không phải "Chơi lại".
   check('mỗi chặng nói được trò và trạng thái ban đầu là "Chưa bắt đầu"',
@@ -1624,9 +1663,8 @@ async function openCreatePanel(c) {
     const plans = Array.isArray(state.lessonLibrary) ? state.lessonLibrary : [];
     const plan = plans.find((doc) => doc && doc.id && doc.sourceAvailable !== false);
     if (!plan) return { skipped: 'kho giáo án trên máy không có tệp nào để dựng bài học' };
+    // #404: hàm dựng dựng BẢN NHÁP và tự mở mục lục của nó — không lưu, không cần lessonGameOpen.
     const lesson = await lessonGameCreateFromDocument(plan.id);
-    // lessonGameCreateFromDocument LƯU nhưng KHÔNG mở — phải mở thì mới đo được đầu trang của nó.
-    await lessonGameOpen(lesson.id);
     await sleep(1400);
     const head = document.querySelector('.lesson-game-titleblock .small');
     const sourceBtn = document.querySelector('#lessonGameSourceBtn');
@@ -1644,8 +1682,9 @@ async function openCreatePanel(c) {
     if (sourceBtn) { sourceBtn.click(); await sleep(1600); }
     result.pageAfterClick = state.page;
     result.highlighted = document.querySelectorAll('.lesson-card-highlight').length;
-    // Dọn: xoá bài học vừa dựng và về lại mục lục bài học.
+    // Dọn: bản nháp chưa vào kho nên chỉ cần bỏ nó khỏi bộ nhớ (xoá vẫn gọi cho chắc, id không có thì no-op).
     await desktop.call('deleteGameLessons', [result.lessonId]);
+    lessonGamesState.open = null;
     lessonGamesState.loaded = false;
     navigate('lesson-games');
     await sleep(1200);
@@ -1721,6 +1760,201 @@ async function openCreatePanel(c) {
     'dải hiện=' + draftSave.banner + ' · trong kho trước/sau khi lưu: ' + draftSave.savedBefore + '/' +
       draftSave.savedAfter + ' · dải còn sau khi lưu: ' + draftSave.bannerAfter +
       ' · "' + String(draftSave.bannerText).slice(0, 70) + '"');
+
+  /* #404c — NHÁNH TỰ DỰNG (offline) cũng phải là BẢN NHÁP. Trước #404 đường này ghi thẳng vào kho còn
+     đường AI thì để nháp: cùng một nút, hai quy tắc, và giáo viên không thể biết bài nào đã lưu. */
+  const fallbackDraft = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const count = async () => ((await desktop.call('listGameLessons')) || []).length;
+    lessonGamesState.open = null;
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(1300);
+    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    if (toggle) { toggle.click(); await sleep(500); }
+    document.querySelector('#lessonGamePasteTitle').value = 'Nháp offline #404';
+    document.querySelector('#lessonGamePasteText').value = window.__lessonText;
+    window.lessonGameQuotaSnapshot = async () => ({ ok: true, plan: 'free', status: 'active', unit: 'generations', used: 1, limit: 10, cost: 1 });
+    window.cloudGenerateLesson = async () => { throw new Error('máy chủ không trả lời'); };
+    const before = await count();
+    document.querySelector('#lessonGameFromPlanBtn').click();
+    await sleep(2800);
+    const lesson = lessonGamesState.open && lessonGamesState.open.lesson ? lessonGamesState.open.lesson : null;
+    const banner = document.querySelector('[data-lesson-unsaved]');
+    const toasts = [...document.querySelectorAll('.toast')].map((el) => el.textContent).join(' | ');
+    const after = await count();
+    return {
+      page: state.page,
+      before: before,
+      after: after,
+      flag: Boolean(lessonGamesState.open && lessonGamesState.open.unsaved),
+      banner: Boolean(banner),
+      bannerText: banner ? banner.textContent.replace(/[\s]+/g, ' ').trim() : '',
+      stages: lesson ? lesson.stages.length : 0,
+      title: lesson ? String(lesson.title || '') : '',
+      calls: document.querySelectorAll('[data-lesson-stage-row]').length,
+      saysAiFailed: /AI chưa soạn được|hết lượt|Chưa đăng nhập/u.test(toasts),
+      saysDraft: /bản nháp/u.test(toasts) && /Lưu bài học/u.test(toasts)
+    };
+  })()`);
+  check('#404c nhánh AI hỏng ⇒ bài tự dựng vẫn là BẢN NHÁP (kho KHÔNG tăng) và câu cuối nói cả hai điều',
+    fallbackDraft.page === 'lesson-game' && fallbackDraft.after === fallbackDraft.before &&
+      fallbackDraft.flag === true && fallbackDraft.banner === true && fallbackDraft.stages >= 2 &&
+      fallbackDraft.saysAiFailed === true && fallbackDraft.saysDraft === true,
+    'kho ' + fallbackDraft.before + ' → ' + fallbackDraft.after + ' · nháp=' + fallbackDraft.flag +
+      ' · dải=' + fallbackDraft.banner + ' · ' + fallbackDraft.stages + ' chặng · "AI hỏng"=' +
+      fallbackDraft.saysAiFailed + ' · "bản nháp"=' + fallbackDraft.saysDraft +
+      ' · "' + String(fallbackDraft.bannerText).slice(0, 60) + '"');
+
+  /* #404e — hướng dẫn phải khớp hành vi hiện tại: nhắc BẢN NHÁP, và KHÔNG còn tên các nút đã bị gộp/bỏ. */
+  const guideText = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const button = document.querySelector('#lessonGuideBtn');
+    if (!button) return { skipped: 'không có nút Hướng dẫn' };
+    button.click();
+    await sleep(700);
+    const panel = document.querySelector('.lesson-info-panel');
+    const text = panel ? panel.textContent.replace(/[\s]+/g, ' ').trim() : '';
+    const close = document.querySelector('.lesson-info-backdrop [data-lesson-info-close]') || document.querySelector('.lesson-info-backdrop button');
+    if (close) { close.click(); await sleep(400); }
+    return { text: text, overlays: document.querySelectorAll('.lesson-info-backdrop').length };
+  })()`);
+  check('#404e hướng dẫn nói đúng BẢN NHÁP + nút hiện có, và không còn tên nút đã bỏ',
+    guideText.skipped ? false :
+      /Bản nháp/u.test(guideText.text) && /Lưu bài học/u.test(guideText.text) &&
+      /Tạo bài học từ giáo án/u.test(guideText.text) &&
+      !/Tạo bằng AI/u.test(guideText.text) && !/Tạo từ giáo án này/u.test(guideText.text) &&
+      guideText.overlays === 0,
+    guideText.skipped ? guideText.skipped :
+      'dài ' + String(guideText.text).length + ' ký tự · còn lớp phủ=' + guideText.overlays +
+        ' · có "Bản nháp"=' + /Bản nháp/u.test(guideText.text));
+
+  /* #404d — "Bỏ bản nháp": không lưu gì, về mục lục, và không còn dải cảnh báo. */
+  const discarded = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const before = ((await desktop.call('listGameLessons')) || []).length;
+    const button = document.querySelector('#lessonDiscardDraftBtn');
+    if (!button) return { skipped: 'không có nút Bỏ bản nháp (dải cảnh báo chưa hiện)' };
+    button.click();
+    await sleep(1600);
+    const after = ((await desktop.call('listGameLessons')) || []).length;
+    return {
+      before: before,
+      after: after,
+      page: state.page,
+      open: Boolean(lessonGamesState.open),
+      banner: Boolean(document.querySelector('[data-lesson-unsaved]'))
+    };
+  })()`);
+  check('#404d "Bỏ bản nháp" không lưu gì, về mục lục và dải cảnh báo biến mất',
+    discarded.skipped ? false :
+      discarded.after === discarded.before && discarded.page === 'lesson-games' &&
+      discarded.open === false && discarded.banner === false,
+    discarded.skipped ? discarded.skipped :
+      'kho ' + discarded.before + ' → ' + discarded.after + ' · trang=' + discarded.page +
+        ' · còn bài mở=' + discarded.open + ' · còn dải=' + discarded.banner);
+
+  /* #404f — TRẦN 12 CHẶNG: chọn đủ 12 thì trò thứ 13 bị KHOÁ kèm lý do, nút tạo nói đúng 12, bài 12 chặng
+     lưu và mở lại được, và bộ dựng TỪ CHỐI dữ liệu quá 12 thay vì cắt âm thầm. */
+  const composeCap = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const made = [];
+    for (let i = 1; i <= 13; i += 1) {
+      const saved = await desktop.call('saveGame', {
+        title: 'Trò tạm #404 ' + i, subject: 'Tin học', grade: '7', topic: '', template: 'quiz',
+        description: 'trò tạm cho phép đo trần 12 chặng', tags: [], sourceName: '', createdAt: new Date().toISOString(),
+        questions: [
+          { id: 'q1', type: 'multiple-choice', prompt: 'Câu ' + i + '?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'a', explanation: '', points: 100 },
+          { id: 'q2', type: 'multiple-choice', prompt: 'Câu phụ ' + i + '?', options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'b', explanation: '', points: 100 }
+        ]
+      });
+      made.push(saved.id);
+    }
+    lessonGamesState.open = null;
+    lessonGamesState.composeOrder = [];
+    await refreshDb();
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(1400);
+    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    if (toggle) { toggle.click(); await sleep(400); }
+    const openCompose = document.querySelector('#lessonGameComposeBtn');
+    if (openCompose) { openCompose.click(); await sleep(900); }
+    const boxes = made
+      .map((id) => document.querySelector('[data-compose-pick="' + id + '"]'))
+      .filter(Boolean);
+    for (let i = 0; i < 12 && i < boxes.length; i += 1) {
+      boxes[i].click();
+      await sleep(60);
+    }
+    const thirteenth = boxes[12] || null;
+    const beforeTry = {
+      boxes: boxes.length,
+      count: (lessonGamesState.composeOrder || []).length,
+      countText: (document.querySelector('#lessonComposeCount') || {}).textContent || '',
+      createText: (document.querySelector('#lessonComposeCreateBtn') || {}).textContent || ''
+    };
+    const thirteenDisabled = Boolean(thirteenth && thirteenth.disabled);
+    const thirteenTitle = thirteenth ? String(thirteenth.title || '') : '';
+    if (thirteenth) { thirteenth.click(); await sleep(200); }
+    const afterTry = (lessonGamesState.composeOrder || []).length;
+    const library = ((await desktop.call('getLibrary')) || {}).games || [];
+    const thirteenGames = made.map((id) => library.find((game) => game.id === id)).filter(Boolean);
+    const refused = lessonFromLibraryGames(thirteenGames, { now: new Date().toISOString() });
+    document.querySelector('#lessonComposeCreateBtn').click();
+    await sleep(2800);
+    const draft = lessonGamesState.open && lessonGamesState.open.lesson ? lessonGamesState.open.lesson : null;
+    const draftStages = draft ? draft.stages.length : 0;
+    const saveBtn = document.querySelector('#lessonSaveDraftBtn');
+    if (saveBtn) { saveBtn.click(); await sleep(2600); }
+    const stored = ((await desktop.call('listGameLessons')) || []).find((x) => draft && x.id === draft.id) || null;
+    if (draft) await lessonGameOpen(draft.id);
+    await sleep(1800);
+    return {
+      made: made.length,
+      gameIds: made,
+      beforeTry: beforeTry,
+      thirteenDisabled: thirteenDisabled,
+      thirteenTitle: thirteenTitle,
+      afterTry: afterTry,
+      builderRefused: Boolean(refused && !refused.lesson),
+      builderProblem: refused && refused.problems ? String(refused.problems.join(' ')) : '',
+      draftStages: draftStages,
+      storedStages: stored ? stored.stageCount : 0,
+      reopenedRows: document.querySelectorAll('[data-lesson-stage-row]').length,
+      lessonId: draft ? draft.id : ''
+    };
+  })()`);
+  check('#404f chọn đủ 12 chặng ⇒ trò thứ 13 BỊ KHOÁ kèm lý do, nút tạo nói đúng số chặng',
+    composeCap.beforeTry.count === 12 && composeCap.thirteenDisabled === true &&
+      /12/u.test(composeCap.thirteenTitle) && composeCap.afterTry === 12 &&
+      /12\/12/u.test(composeCap.beforeTry.countText) && /12 chặng/u.test(composeCap.beforeTry.createText),
+    'thấy ' + composeCap.beforeTry.boxes + ' ô · đã chọn ' + composeCap.beforeTry.count +
+      ' · ô 13 khoá=' + composeCap.thirteenDisabled + ' · lý do="' + composeCap.thirteenTitle +
+      '" · sau khi bấm vẫn=' + composeCap.afterTry + ' · "' + composeCap.beforeTry.countText +
+      '" · nút "' + composeCap.beforeTry.createText + '"');
+  check('#404g bộ dựng TỪ CHỐI 13 trò (không cắt âm thầm) với câu lỗi nói trần và số đang chọn',
+    composeCap.builderRefused === true && /tối đa 12/u.test(composeCap.builderProblem) &&
+      /13/u.test(composeCap.builderProblem),
+    'bị từ chối=' + composeCap.builderRefused + ' · "' + String(composeCap.builderProblem).slice(0, 90) + '"');
+  check('#404h bài ghép 12 chặng lưu được và mở lại đủ 12 chặng',
+    composeCap.draftStages === 12 && composeCap.storedStages === 12 && composeCap.reopenedRows === 12,
+    'nháp=' + composeCap.draftStages + ' chặng · kho=' + composeCap.storedStages +
+      ' · mở lại=' + composeCap.reopenedRows + ' thẻ');
+
+  const composeCapCleanup = await c.evaluate(`(async () => {
+    if (${JSON.stringify(composeCap.lessonId)}) await desktop.call('deleteGameLessons', [${JSON.stringify(composeCap.lessonId)}]);
+    if (${JSON.stringify(composeCap.gameIds)}.length) await desktop.call('deleteGames', ${JSON.stringify(composeCap.gameIds)});
+    lessonGamesState.open = null;
+    lessonGamesState.composeOrder = [];
+    lessonGamesState.loaded = false;
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await new Promise((r) => setTimeout(r, 1500));
+    const leftoverGames = (((await desktop.call('getLibrary')) || {}).games || [])
+      .filter((game) => /Trò tạm #404/u.test(String(game.title || ''))).length;
+    return { leftoverGames: leftoverGames };
+  })()`);
+  check('#404i dọn sạch 12 trò tạm + bài ghép của lượt đo (không để rác)',
+    composeCapCleanup.leftoverGames === 0,
+    'còn ' + composeCapCleanup.leftoverGames + ' trò tạm trong Thư viện');
 
   /* #403f — danh sách chịu được DỮ LIỆU THẬT LỚN: tên tiếng Việt dài + slug dài + 12 chặng. */
   const bigLesson = await c.evaluate(String.raw`(async () => {

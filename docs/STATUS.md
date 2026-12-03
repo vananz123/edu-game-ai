@@ -6,101 +6,99 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
-### 2026-12-02 — #403 Năm việc người dùng báo về trang Bài học trò chơi
+### #404 — Một quy tắc lưu cho mọi đường tạo; trần 12 chặng bị TỪ CHỐI, không cắt; hướng dẫn nói đúng
 
-- **① Bảng tạo thu gọn khi đã có bài học.** Trước: bảng đầy đủ (ô chọn giáo án + ba nút + khối dán + dòng
-  gợi ý) nằm trên danh sách, chiếm gần nửa màn hình 1366×768 và đẩy bài học xuống dưới. Nay: **chưa có bài
-  học nào ⇒ bảng mở** (đó là việc duy nhất làm được); **đã có bài ⇒ một hàng "＋ Tạo bài học mới"** kèm một
-  câu mô tả, và bảng mở ra khi bấm (có nút "Thu gọn" để đóng lại). Đo được: thẻ bài học đầu tiên ở **y=83**
-  trong khung 768px, bảng tạo `hidden`.
-- **② Quy trình "AI trước, tự dựng sau" nói ngay trên màn hình.** Dòng mới dưới hàng nút: *"Bấm nút trên:
-  **AI soạn câu hỏi trước**; chưa đăng nhập hoặc hết lượt thì app **tự dựng bài học** từ chính giáo án ấy
-  (không cần mạng). Dù đi đường nào, bài học tạo ra vẫn cần bạn xem lại rồi bấm “Lưu bài học”."* — đo bằng
-  hình chữ nhật: nằm trong bảng, trong khung nhìn, cao ≥28px.
-- **③ "Sửa bài học" lên ĐẦU trang.** Nay nằm cùng hàng với tên bài, bên phải (cạnh "📄 Xem giáo án"), **trên
-  thẻ chặng đầu tiên** — không còn trôi xuống dưới phần mô tả. Đo: cùng hàng với tiêu đề, cao 30px, trên
-  thẻ chặng, trong dải đầu trang.
-- **④ Nguồn giáo án ngay trên đầu trang.** Bài học dựng từ giáo án hiện *"… · từ giáo án
-  `di-tim-le-song-viktor-emil-frankl.pdf`"* và nút **"📄 Xem giáo án"**: về kho giáo án, cuộn tới đúng thẻ
-  và **đánh dấu** nó 1,8 giây. Nếu tệp nguồn đã bị xoá thì nói thẳng.
-- **⑤ Bản nháp AI phải nói "chưa lưu".** Trước: bài học do AI soạn nằm trên mục lục mà **không có gì nói nó
-  chưa được ghi**; giáo viên rời trang và mất. Nay có dải cảnh báo **"Bản nháp chưa lưu"** với hai nút
-  **"Lưu bài học"** (ghi vào kho ngay) và **"Bỏ bản nháp"**. Đo được: trước khi lưu kho có 0 bài tên đó,
-  sau khi bấm Lưu có 1, dải biến mất.
-- **Một lỗi thật của chính lượt này:** dòng hạn mức AI **biến mất sau mỗi lần vẽ lại trang** — `lessonGameLoadAiQuota()`
-  trả về sớm khi đã có số trong bộ nhớ, mà lần vẽ mới thì phần tử là rỗng mới. Nay luôn `lessonGameDrawAiQuota()`
-  trước khi trả về (cổng đo được: dòng hạn mức rỗng ngay sau khi mở bảng tạo).
-- **Cổng `ui-lesson-games-check` 48 → 55/55**, sáu phép đo mới: bảng thu gọn + thẻ trong màn hình đầu; dòng
-  quy trình thấy được trong bảng; "Sửa bài học" ở đầu trang; nguồn giáo án + "Xem giáo án" chỉ đúng tệp;
-  bản nháp AI có dải + Lưu ghi đúng kho; **danh sách chịu dữ liệu thật lớn** (tên tiếng Việt dài + slug dài
-  + **12 chặng**: thẻ 351px, tên xuống dòng, không tràn ngang, thẻ nằm trong màn hình đầu) và dọn sạch bài
-  tạm (còn 0).
-- **Kiểm lại:** `tsc` sạch · unit **128/128** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1356 hàm / 10 975 chỗ gọi) · `cargo tauri build` OK ·
-  `ui-lesson-games-check` **55/55** · `ui-dark-surface-check` **35/35** · `ui-page-trail-check` **38/38** ·
-  `ui-lesson-page-check` **23/23** · `ui-results-rename-check` **11/11** · `ui-account-check` **21/21** ·
-  `ui-account-guest-check` **17/17** · `ui-lesson-autorun-full` **5/5 chặng**.
-- **Chưa kiểm:** dải "Bản nháp chưa lưu" ở **theme tối** (cổng tương phản chưa đi qua dải này); cảnh báo khi
-  **rời trang** lúc còn bản nháp (hiện chỉ có dải tại chỗ, không chặn điều hướng); bài học cũ tạo trước #400
-  vẫn mang tên slug — đổi tên được bằng "Sửa bài học", không tự sửa dữ liệu người dùng.
-- **Việc nên làm tiếp:** đo dải nháp ở theme tối + cảnh báo rời trang; rồi **phát hành v0.5.9** cho nhóm
-  việc #403 (v0.5.8 đã lên GitHub, gồm #378–#401).
+**Bối cảnh.** Giáo viên không thể đoán trước bài vừa tạo đã nằm trong kho hay chưa: "Tạo từ giáo án này" /
+"Tạo từ nội dung dán" / "Ghép từ trò có sẵn" ghi thẳng ra đĩa, còn nút AI thì để nháp. Ba đường, hai quy tắc.
+Cùng lượt đó: chọn 13 trò vẫn bấm được "Tạo bài học (13 chặng)" và nhận bài 12 chặng (bộ dựng lặng lẽ dừng),
+và Hướng dẫn còn nhắc nút đã bị gộp ở #401.
 
-### 2026-12-02 — #402 Phát hành v0.5.8
+**Đã làm.**
+1. `lessonDraftOpen(lesson, message)` trong `src/renderer/features/lesson-games/controller.ts` — **cả bốn đường
+   tạo** (AI, tự dựng từ giáo án, dán tay, ghép từ Thư viện) đều mở **bản nháp** (`unsaved: true`, dải
+   "Bản nháp chưa lưu"); **chỉ** `lessonGameSaveDraft` (và "Lưu bài học" của trình soạn bài học) gọi
+   `saveGameLesson`. `lessonGameCreateFromDocument` / `FromText` / `lessonGameComposeFromLibrary` không còn ghi
+   đĩa và không còn `lessonGameOpen` (bài chưa có trong kho thì mở sẽ hỏng).
+2. Câu cuối của nhánh tự dựng nói **ba** điều: AI không soạn được · app đã dựng · đây là **bản nháp**, bấm
+   "Lưu bài học". (Trước đó câu này bị chính toast cũ đè mất — #401.)
+3. **Tiến trình của bản nháp**: `game_lesson_progress` có khoá ngoại tới `game_lessons`, nên ghi tiến trình cho
+   bản nháp sẽ hỏng giữa giờ dạy ⇒ giữ trong bộ nhớ, ghi ra đĩa ngay khi bấm "Lưu bài học".
+4. **Trần 12 chặng**: `lessonFromLibraryGames` **từ chối** >12 trò với câu nói trần + số đang chọn + cần bỏ
+   bao nhiêu (trước: vòng lặp lặng lẽ dừng ở 12). Giao diện: đã đủ 12 thì ô **chưa chọn bị khoá** kèm `title`
+   nói lý do, bộ đếm thành "12/12 trò đã chọn — đã đủ", nút tạo vẫn nói đúng "12 chặng"; và handler `change`
+   tự từ chối tick thứ 13 (kèm toast) chứ không tin vào `disabled`.
+5. `lessonComposeMax()` đọc trần từ chính bộ dựng — hai con số 12 ở hai nơi là hai luật lệch nhau.
+6. Hướng dẫn viết lại thành **một** lời khớp giao diện hiện tại (một nút tạo, AI trước/tự dựng sau, bản nháp
+   phải Lưu, "Xem giáo án", trần 12 chặng); không còn "Tạo bằng AI" / "Tạo từ giáo án này".
 
-- **Tăng version 0.5.7 → 0.5.8** ở sáu chỗ (package.json, package-lock, tauri.conf.json, Cargo.toml,
-  `server/index.ts` /health, `worker/index.ts` DEFAULT_VERSION) + bài kiểm `worker-gateway.test.ts`.
-- **Gateway đã deploy** (`node --env-file=.env scripts/deploy-worker.js` — `npm run deploy:worker` KHÔNG nạp
-  `.env` nên báo thiếu token): bundle 817 175 B, secret GEMINI + SUPABASE_SERVICE_ROLE ok. `/health` trả
-  **0.5.8**; `smoke:gateway` **4/4**.
-- **Bộ cài v0.5.8: 16 512 075 B**; `check:embedded` khớp 6228,9 KiB.
-- **Cổng trên đúng bộ cài này:** `ui-dark-surface` 35/35 · `ui-lesson-games` **48/48** · `ui-page-trail`
-  38/38 · `ui-lesson-page` 23/23 · `ui-results-rename` 11/11 · `ui-item-assets-editor` 157/157 ·
-  `ui-editor-cloud` 15/15 · `ui-answer-reveal` 13/13 · `ui-fill-blank-boxes` 15/15 · `ui-account` 21/21 ·
-  `ui-account-guest` 17/17 · `ui-lesson-autorun-full` **5/5 chặng** + chặng cuối "Xong ✓".
-- **Lỗi token GitHub đã hết:** `GH_TOKEN` nay có `contents=write` (token fine-grained, repo public) ⇒
-  `POST /releases` trả **201**. Đây là việc đã bị chặn từ v0.5.7.
-- **Đã phát hành:** tag `v0.5.8` = `2e93cd8` (khớp HEAD) ⇒
-  https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.8 với tệp đính kèm
-  `EduGame-Studio-0.5.8-x64-setup.exe` (16 512 075 B, state `uploaded`). Trang release còn thiếu của
-  **v0.5.7** cũng đã tạo (nội dung đầy đủ, ghi rõ bộ cài nằm ở v0.5.8):
-  https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.7
-- Nội dung phát hành: `docs/releases/v0.5.8.md` (gộp #378–#401).
-- **Chưa kiểm:** cài lại bộ cài v0.5.8 trên máy khác; nhánh AI **thành công thật** qua nút gộp #401 với tài
-  khoản còn lượt.
-- **Việc nên làm tiếp:** cài thử bộ cài mới ở chế độ người dùng thật (giáo viên), rồi tới phần còn treo
-  của trình soạn bài học (hình thẻ lấy từ minh họa câu hỏi đầu; thẻ ở ≤600px/1920).
+**Sửa lỗi thật trong lượt này.** `npm run build` chỉ biên dịch TS vào `dist/`; **`npm run build:tauri` mới sinh
+`dist-tauri/`** mà binary nhúng. Bỏ bước đó ⇒ cổng đo một binary cũ và báo 8 phép đo đỏ oan ("ô 13 không bị
+khoá", "chưa có chữ 12/12", hướng dẫn cũ) — bài học: *cổng đỏ sau khi sửa giao diện thì kiểm bản nhúng trước
+khi sửa cổng.*
 
-### 2026-12-01 — #401 Gộp hai nút "Tạo từ giáo án này" + "✨ Tạo bằng AI" thành MỘT nút
+**Kiểm.** `npx tsc` sạch · unit **128/128** (nhóm `game-lesson-compose` nay khẳng định 13 trò bị TỪ CHỐI,
+đúng 12 trò vẫn dựng được 12 chặng `stage-01…stage-12`) · `npm run check` sạch · `verify:css` 66/66 ·
+`check:renderer-globals` 0 (1358 hàm, 10 990 chỗ gọi) · `check:ui-test-syntax` sạch · `cargo tauri build` OK.
+Cổng trên binary mới: **`ui-lesson-games-check` 55 → 64/64** (thêm `#404a…i`: dán tay mở nháp; Lưu ⇒ kho +1
+và dải biến mất; nhánh AI hỏng ⇒ kho **không** tăng, dải hiện, câu cuối nói AI hỏng + bản nháp; hướng dẫn
+khớp; "Bỏ bản nháp" ⇒ kho nguyên, về mục lục; 12 trò ⇒ ô 13 khoá + lý do + nút "12 chặng"; bộ dựng từ chối 13;
+bài 12 chặng lưu và mở lại đủ 12 thẻ; dọn 13 trò tạm + bài ghép còn 0) ·
+`ui-results-rename-check` 11/11 · `ui-page-trail-check` 38/38 · `ui-lesson-page-check` 23/23 ·
+`ui-lesson-autorun-full` 5/5 chặng (nay lưu bản nháp trước khi chạy, như giáo viên thật) · dải nháp ở **theme
+tối** đo bằng bộ #383: **0 nền sáng, 0 chữ dưới 4,5:1** (`.tmp-404-dark.js`, đã xoá).
 
-- **Yêu cầu:** một nút duy nhất tạo bài học từ giáo án bằng AI.
-- **Đã làm:** hàng tạo bài học còn **hai** nút — **"✨ Tạo bài học từ giáo án (AI)"** (chính) và "🖇 Ghép từ
-  trò có sẵn". Một nút, ba nhánh theo thứ tự:
-  1. **AI soạn** (`lessonGameCreateFromAi`, `kind: lesson`) khi đã đăng nhập và **còn lượt**;
-  2. **app TỰ dựng** bài học trực tiếp từ chính nội dung ấy (`designGameLesson`) khi chưa đăng nhập / hết
-     lượt / AI lỗi — kèm **một câu cuối** nói rõ: "… App đã dựng bài học N chặng trực tiếp từ chính nội
-     dung ấy (không dùng AI).";
-  3. chưa có nguồn nào (không chọn giáo án, không dán) ⇒ nói thẳng cần gì, **không gọi máy chủ**.
-  Nguồn chữ giữ như #386b: **phần dán thắng** nếu đã có ≥40 ký tự, else giáo án đang chọn.
-- **Vì sao có nhánh tự dựng:** nguyên tắc offline-first — hết lượt AI **không** có nghĩa là không tạo được
-  bài (đúng ca #387). Vì vậy nút **không bị khoá** khi hết lượt; câu `title` nói trước nó sẽ làm gì.
-- **Ba lỗi của chính lượt này, đều do phép đo bắt:**
-  1. nút bị **khoá khi chưa có giáo án đã lưu** — mà nút còn nhận nội dung dán tay ⇒ mất đường tạo bài;
-  2. câu giải thích "AI chưa soạn được…" bị chính câu "Đã tạo bài học 5 chặng" của đường tự dựng **đè
-     mất** ⇒ giáo viên tưởng AI đã làm việc (cổng đo được: toast cuối chỉ còn "Đã tạo bài học 5 chặng.");
-  3. hàng nút lệch 2–6px giữa ô chọn và hai nút ⇒ `align-items: center`.
-- **Cổng `ui-lesson-games-check` giữ 48/48 với ba phép đo được viết lại cho hợp đồng mới:** nút gộp phải
-  thấy được + bấm trúng và nói cả "AI" lẫn "giáo án"; hết lượt ⇒ câu nói lượt tính theo **tài khoản**, nút
-  **vẫn bấm được** và `title` hứa "tự dựng từ giáo án"; gateway hỏng ⇒ nói rõ AI không soạn được **và vẫn
-  ra một bài học** dựng từ giáo án (không phải "không tạo gì" như trước).
-- **Kiểm lại:** `tsc` sạch · unit **128/128** · `npm run check` sạch · `verify:css` **66/66** ·
-  `check:renderer-globals` 0 hàm thiếu (1353 hàm / 10 933 chỗ gọi) · `cargo tauri build` OK (installer
-  **16 510 126 B**) · `ui-lesson-games-check` **48/48** (hai lượt liền) · `ui-dark-surface-check` **35/35** ·
-  `ui-page-trail-check` **38/38** · `ui-lesson-page-check` **23/23** · `ui-results-rename-check` **11/11** ·
-  `ui-cloud-generate-check` **5/5** · `ui-wizard-cloud-check` **11/11** · `ui-lesson-autorun-full` **5/5
-  chặng** + chặng cuối "Xong ✓".
-- **Chưa kiểm:** nhánh AI **thành công thật** qua nút gộp với một giáo án đã chọn (cổng đo bằng payload
-  dựng sẵn + cửa hạn mức thay thế; đường thật cần tài khoản còn lượt); nhánh tự dựng khi **hết lượt** trên
-  một tài khoản thật.
-- **Việc nên làm tiếp:** chạy thử bằng tay một lượt có thật (đăng nhập + còn lượt) để thấy AI soạn, rồi
-  **phát hành v0.5.8** (trang release vẫn chờ `GH_TOKEN` có `contents: write`).
+**Chưa kiểm.** Cảnh báo khi **rời trang** lúc còn bản nháp (hiện chỉ có dải tại chỗ); bài học cũ tạo trước
+#400 vẫn mang tên slug; nhánh AI **thành công thật** qua gateway thật (cổng vẫn dùng
+`window.cloudGenerateLesson` giả).
+
+### 2026-12-03 — Rà nghiệp vụ giao diện Bài học trò chơi
+
+- **Phạm vi:** đọc trang danh sách/mục lục, controller, bộ ghép trò và cổng `ui-lesson-games-check`;
+  không sửa mã, không chạy thao tác ghi/xoá trên app thật. Không có app lắng nghe CDP port 9422 để
+  kiểm bằng mắt trong lượt này.
+- **Lỗi cần ưu tiên — nội dung offline bị lưu trước khi giáo viên duyệt:** câu hướng dẫn trên trang nói
+  dù đi nhánh AI hay tự dựng thì đều xem lại rồi bấm “Lưu bài học”. Nhưng fallback offline gọi
+  `lessonGameCreateFromDocument` / `lessonGameCreateFromText`, và cả hai ghi `saveGameLesson` ngay trước
+  khi mở bài. Kết quả hiện như bài đã lưu, không có dải “Bản nháp chưa lưu”. Điều này trái với lời hứa
+  trên UI và nguyên tắc giáo viên duyệt nội dung AI/được dựng trước khi giữ. Cổng fallback hiện kiểm toast
+  + có bài, nhưng không kiểm số bài trong kho theo đúng tiêu đề mặc định; do đó chưa bắt được khác biệt
+  giữa “bản nháp chờ duyệt” và “đã lưu”.
+- **Lỗi cần ưu tiên — ghép quá 12 trò bị cắt âm thầm:** bảng cho tick mọi trò và nút đếm toàn bộ (ví dụ
+  “Tạo bài học (15 chặng)”), còn `lessonFromLibraryGames` chỉ dựng 12 chặng đầu (`LESSON_COMPOSE_MAX`).
+  Không có dòng báo phần dư bị bỏ. Có thể mất trò giáo viên đã chọn mà giao diện đã hứa đưa vào bài.
+  Unit test hiện xác nhận cắt 15 xuống 12; cổng UI chỉ đo ghép hai trò, chưa đo giới hạn.
+- **Copy cũ gây nhiễu:** đoạn trợ giúp thứ hai vẫn mô tả ba hành động/nút “Tạo từ giáo án này”, “Tạo bài
+  học từ nội dung dán”, “Tạo bằng AI”, dù AI đã gộp với fallback offline thành một nút. Nó lặp và mâu thuẫn
+  với hướng dẫn mới phía trên.
+- **Cổng:** đã đọc `tests/ui/ui-lesson-games-check.js`; cổng có đo AI thành công giả lập (bản nháp chưa lưu),
+  AI lỗi/fallback (toast và có bài), ghép hai trò, và bài học 12 chặng để đo bố cục. Chưa đo fallback lưu
+  hay chưa lưu, ghép 13+ trò, hoặc copy stale. Không chạy cổng vì không có app đang mở trên CDP 9422.
+- **Việc nên làm tiếp:** thống nhất chính sách lưu của fallback offline với lời hứa “xem rồi lưu”; sau đó
+  chặn hoặc báo rõ khi chọn quá 12 trò, sửa copy cũ và bổ sung ba phép đo UI trên.
+
+### 2026-12-03 — Rà soát nghiệp vụ toàn dự án (chỉ đọc mã)
+
+- **Phạm vi:** đối chiếu Project Brief / Architecture / Handoff / Roadmap với luồng đầu vào, tạo bài
+  học, AI + hạn mức, biên tập/lưu/chơi, kho trò chơi, `.egame`, LAN, tài khoản và thanh toán.
+- **Luồng hiện có:** nội dung dán/giáo án/câu hỏi được phân loại; có nhánh AI yêu cầu đăng nhập + lượt và
+  nhánh dựng offline; nội dung trò được kiểm định rồi dựng bằng engine cố định; bài học/trò lưu cục bộ,
+  có thể biên tập và chơi offline. Tài khoản có lịch sử/đồng hồ hạn mức; Pro có checkout ngoài app và
+  chỉ webhook xác minh mới kích hoạt quyền lợi. Đây là đối chiếu mã và unit suite, chưa phải nghiệm thu
+  trải nghiệm của giáo viên.
+- **Lệch tài liệu:** `PROJECT_BRIEF.md` vẫn nói Gateway Gemini là kiến trúc ban đầu và “payment integration
+  is not yet complete”; `AGENT_HANDOFF.md` + `ARCHITECTURE.md` mô tả Offline AI V1/BYOK và gateway tách
+  khỏi gameplay. Mã hiện có cả luồng AI có quota và mã billing Pro. Cần thống nhất lại brief với sản phẩm
+  phát hành hiện tại, và làm rõ phạm vi “Offline AI V1” so với Cloud AI trong UI.
+- **Rủi ro nghiệp vụ còn cần người dùng thật:** chưa xác minh lượt AI thành công qua nút tạo bài học gộp
+  trên tài khoản còn quota; chưa cài bộ phát hành trên máy Windows sạch; chưa xác nhận giao dịch thật
+  PayOS/VNPay end-to-end; chưa đánh giá độ chính xác sư phạm của nội dung AI. Các mục này không thể kết
+  luận từ unit tests.
+- **Kiểm tra:** `npm run check` — đạt; `npm test` — lần đầu bị sandbox chặn loopback, chạy lại ngoài
+  sandbox đạt **128/128 suite** (63.3 giây). Các suite AI-manager, model-installer và runtime-install
+  trước đó báo `EACCES 127.0.0.1`; lần chạy lại xác nhận chúng đạt. Không chạy build Tauri/installer hay
+  kiểm tra giao diện bằng mắt trong lượt rà soát này.
+- **Tệp thay đổi:** `docs/STATUS.md` và lưu trữ #401 vào `docs/handoff/status/2026-12-01.md`; không thay
+  mã ứng dụng. `npm test` sinh lại `src/renderer/features/icon-data.ts` đồng bộ (129 icon), không tạo
+  khác biệt nội dung.
+- **Việc nên làm tiếp:** cập nhật `PROJECT_BRIEF.md` và `AGENT_HANDOFF.md` để thống nhất mô hình AI/quota/
+  billing với v0.5.8; tiếp theo nghiệm thu luồng AI có quota và thanh toán sandbox trên máy Windows thật.
