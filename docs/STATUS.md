@@ -25,19 +25,28 @@ trang đang mở: hai liên kết cùng nổi, không còn "tôi đang ở đây
 5. Mũi tên `←` về giữ **màu thương hiệu**: đó là thứ duy nhất trong dòng nói "bấm được để lùi", còn nhãn chữ
    đi theo mực xám như mẫu.
 
+**Sửa tiếp (chủ dự án: "xem lại cỡ chữ đi, không bằng nhau").** Bản đầu để mắt cha **12px** đứng cạnh `<h1>`
+**18px** trên CÙNG một dòng: cùng một câu mà chữ nhảy cỡ giữa hai mắt. Mẫu Windows giữ hai nhãn **cùng cỡ**,
+bậc thang nằm ở **mực + độ đậm**. Nay header trail có một biến `--trail-size: 18px` cho cả hai nhãn (cha
+600 xám · hiện tại 800 mực chính), `›` **14px**, `←` **15px** — không mắt nào to hơn câu. Đo ở bốn bề rộng
+(1366/1024/820/600): hai nhãn luôn `18px`, dòng vẫn **một hàng**, không tràn.
+
 **Kiểm.** `tsc` sạch · unit **128/128** · `check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0
 (1369 hàm, 11 045 chỗ gọi) · `check:ui-test-syntax` 0 · `npm run build:tauri` + `cargo tauri build` OK ·
-**`ui-page-trail-check` 38 → 42/42** — thêm bốn phép đo `#409a…d`: mắt cha **đúng mực xám** và **không phải
+**`ui-page-trail-check` 38 → 45/45** — thêm bốn phép đo `#409a…d`: mắt cha **đúng mực xám** và **không phải
 tím thương hiệu** (weight ≤ 700) · mắt cuối **đậm hơn** mắt cha (700/800 so với 600) và đúng mực chính · dấu
-`›` nhỏ hơn + opacity .85 · ba mắt cùng dòng, khe **8px**, hộp dòng ≥ 1,15× cỡ chữ (không cắt nét).
+`›` nhỏ hơn + opacity .85 · ba mắt cùng dòng, khe **8px**, hộp dòng ≥ 1,15× cỡ chữ (không cắt nét) ·
+`#409e` hai nhãn **CÙNG cỡ chữ ≥ 16px** · `#409f` `›` và `←` đều **nhỏ hơn** chữ của hai nhãn ·
+`#409g` ở **1024/820** vẫn một dòng, cùng cỡ, `›` nhỏ hơn, không tràn.
 Cùng lượt xanh trên cùng binary: `ui-dark-surface` 33/33 · `ui-lesson-games` 64/64 · `ui-lesson-page` 23/23 ·
 `ui-editor-question-row` 13/13 · `ui-input-routing` 52/52 · `ui-wizard-setup` 14/14.
-Ảnh: `tests/ui/shots/review9-trail-light.png`, `review9-trail-dark.png` — nhãn cha xám, `›` nhỏ xám, trang hiện
-tại đen đậm, cùng baseline, không cắt chữ.
+Ảnh: `tests/ui/shots/review9-trail-light.png`, `review9-trail-dark.png`, `review9b-trail-equal-409.png` — nhãn
+cha xám, `›` nhỏ xám, trang hiện tại đen đậm, **cùng cỡ chữ 18px**, cùng baseline, không cắt chữ.
 
 **Chưa kiểm.** Mẫu của Windows có ~50% chiều cao là khoảng trống trên/dưới; đường dẫn của app nằm trong header
 nên giữ hộp dòng gọn (22px) thay vì đệm dọc — chưa đo cảm giác ở máy chiếu; tương phản ở theme tối đo qua
-cổng chữ của `ui-page-trail-check`, chưa audit toàn màn bằng `ui-dark-surface` khi đang mở trình soạn.
+cổng chữ của `ui-page-trail-check`, chưa audit toàn màn bằng `ui-dark-surface` khi đang mở trình soạn; bề rộng
+**< 600px** (nơi 18px + hai nhãn có thể phải xuống hai dòng) chưa đo.
 
 ### #408 — Hàng công cụ thẻ câu hỏi thành HAI cụm; kéo-thả biết mình đã làm bẩn
 

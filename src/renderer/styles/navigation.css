@@ -358,16 +358,25 @@ html[data-sidebar="hidden"] .app-shell > .sidebar { display: none; }
 .page-trail-current { color: var(--text); font-weight: 700; }
 /* Phiên bản nằm TRONG header trình soạn thảo: cùng cột với tiêu đề, sát trên `<h1>`.
    `line-height: 1` + margin 2px để nó là một dòng phụ, không phải một khối riêng. */
-.page-trail.is-head { margin: 0; gap: 8px; line-height: 1.25; align-items: baseline; }
-.page-trail.is-head .page-trail-link { font-weight: 600; color: var(--muted); }
+.page-trail.is-head {
+  /* #409 (cỡ chữ) — MỘT cỡ chữ cho cả dòng. Bản trước ở header để mắt cha 12px cạnh <h1> 18px: cùng một
+     dòng, cùng một câu "Thư viện trò chơi › Chỉnh sửa trò chơi", mà chữ nhảy 12 → 18 giữa hai mắt.
+     Mẫu Windows Settings giữ HAI nhãn cùng cỡ, chỉ khác mực và độ đậm — nên bậc thang nằm ở
+     màu/weight, không ở cỡ chữ. Một biến duy nhất cho cả cụm để không ai lỡ đổi một nửa. */
+  --trail-size: 18px;
+  margin: 0; gap: 8px; line-height: 1.25; align-items: baseline;
+}
+.page-trail.is-head .page-trail-link { font-size: var(--trail-size); font-weight: 600; color: var(--muted); }
 .page-trail.is-head .page-trail-link:hover { color: var(--text); }
-/* Mắt cuối LÀ <h1>: nó giữ cỡ chữ tiêu đề, không bị 12px của thanh đường dẫn kéo xuống. */
+/* Mắt cuối LÀ <h1>: cùng cỡ với mắt cha, đậm hơn — như mẫu, không phải to hơn. */
 .page-trail.is-head .page-trail-current {
-  font-size: 18px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
+  font-size: var(--trail-size); font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
   color: var(--text, #1e293b); margin: 0;
 }
-.page-trail.is-head .page-trail-sep { transform: translateY(-2px); }
+/* Dấu ngăn nhỏ hơn chữ, và nhỏ hơn CẢ mũi tên: nó không phải một mắt. */
+.page-trail.is-head .page-trail-sep { font-size: 14px; transform: translateY(-1px); }
 /* Mũi tên về giữ màu thương hiệu: đó là thứ DUY NHẤT trong dòng nói "bấm được để lùi", còn
    nhãn chữ đi theo mực xám như mẫu. */
 .page-trail-arrow { font-size: 13px; line-height: 1; color: var(--purple); }
+.page-trail.is-head .page-trail-arrow { font-size: 15px; }
 .page-trail.is-head .page-trail-link:hover .page-trail-arrow { color: var(--purple); }

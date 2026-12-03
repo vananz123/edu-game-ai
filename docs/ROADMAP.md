@@ -28,7 +28,8 @@
 - Cha **xám** (`--muted`, weight 600), `›` mảnh 11px opacity .85, trang hiện tại **đậm** (700/800 mực chính).
 - Hover đổi sang mực chính + gạch chân; mũi tên `←` giữ tím làm dấu "bấm để lùi".
 - Cùng baseline, khe 8px, hộp dòng ≥ 1,15× cỡ chữ (không cắt nét).
-- `ui-page-trail-check` 38 → **42/42** (#409a…d, đo cả theme sáng và tối).
+- **Cùng cỡ chữ 18px** cho cả hai nhãn (bậc thang chỉ ở mực + độ đậm); `›` 14px, `←` 15px.
+- `ui-page-trail-check` 38 → **45/45** (#409a…g, đo cả theme sáng/tối và bề rộng 1024/820).
 - Còn treo: cảm giác đệm dọc ở máy chiếu; audit toàn màn hình tối của trang soạn; phát hành v0.5.9.
 
 ## Hàng công cụ câu hỏi + kéo-thả đánh dấu bẩn (#408, 2026-12-02)

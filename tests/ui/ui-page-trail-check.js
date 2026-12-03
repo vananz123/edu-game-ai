@@ -176,6 +176,7 @@ const CONTRAST = String.raw`(() => {
       text: rgb(ink(root.getPropertyValue('--text'))),
       brand: rgb(ink(root.getPropertyValue('--purple'))),
       link: style(link), sep: style(sep), current: style(current),
+      arrow: style(trail.querySelector('.page-trail-arrow')),
       colGap: Math.round(parseFloat(getComputedStyle(trail).columnGap) || 0),
       trailH: Math.round(trailBox.height),
       paddingTop: Math.round(parseFloat(getComputedStyle(trail).paddingTop) || 0),
@@ -203,6 +204,17 @@ const CONTRAST = String.raw`(() => {
   /* "Không bị cắt" đo bằng HỘP DÒNG, không bằng padding: hộp của <h1> phải cao hơn cỡ chữ ít nhất
      1,15 lần, tức còn leading trên/dưới cho nét cao và dấu xuống. Đòi thêm padding dọc chỉ làm header
      cao lên mà không thêm một pixel chữ nào — bản đầu của phép đo này đỏ oan vì thế. */
+  /* #409b — MỘT cỡ chữ cho cả dòng. Người dùng chỉ ra đúng chỗ này: mắt cha 12px đứng cạnh <h1> 18px
+     trên cùng một dòng đường dẫn. Mẫu giữ hai nhãn CÙNG cỡ, bậc thang nằm ở mực + độ đậm. */
+  check('#409e mắt cha và mắt cuối CÙNG cỡ chữ trong header (bậc thang ở mực/độ đậm, không ở cỡ)',
+    !hierarchy.error && hierarchy.link.size === hierarchy.current.size && hierarchy.link.size >= 16,
+    hierarchy.error ? hierarchy.error :
+      'cha=' + hierarchy.link.size + 'px · hiện tại=' + hierarchy.current.size + 'px');
+  check('#409f dấu › và mũi tên ← đều NHỎ hơn chữ của hai nhãn (không mắt nào to hơn câu)',
+    !hierarchy.error && hierarchy.sep.size < hierarchy.link.size && hierarchy.arrow.size < hierarchy.current.size &&
+      hierarchy.arrow.size >= 13,
+    hierarchy.error ? hierarchy.error :
+      '›=' + hierarchy.sep.size + 'px · ←=' + hierarchy.arrow.size + 'px · nhãn=' + hierarchy.link.size + 'px');
   check('#409d ba mắt nằm trên CÙNG một dòng, khe 8px, hộp dòng đủ leading (không bị cắt nét)',
     !hierarchy.error && hierarchy.colGap >= 6 && hierarchy.colGap <= 10 &&
       Math.abs(hierarchy.link.bottom - hierarchy.current.bottom) <= 3 &&
@@ -211,6 +223,38 @@ const CONTRAST = String.raw`(() => {
       'khe=' + hierarchy.colGap + 'px · đáy link/current=' + hierarchy.link.bottom + '/' +
         hierarchy.current.bottom + ' · hộp dòng=' + hierarchy.current.h + 'px cho ' +
         hierarchy.current.size + 'px chữ');
+
+  /* #409 (cỡ chữ) — một cỡ chữ phải sống ở MỌI bề rộng: 18px cho cả hai nhãn làm dòng dài hơn, nên phải
+     đo lại lúc cửa sổ hẹp — nếu nó xuống hai dòng thì "bằng nhau" đã đổi lấy một hàng breadcrumb gãy. */
+  const trailWidths = {};
+  for (const width of [1024, 820]) {
+    await c.send('Emulation.setDeviceMetricsOverride', { width, height: 768, deviceScaleFactor: 1, mobile: false });
+    await c.settle(320);
+    trailWidths[width] = await c.evaluate(String.raw`(() => {
+      const trail = document.querySelector('.page-trail.is-head');
+      if (!trail) return { error: 'không có đường dẫn' };
+      const link = trail.querySelector('.page-trail-link');
+      const current = trail.querySelector('.page-trail-current');
+      const sep = trail.querySelector('.page-trail-sep');
+      const box = (el) => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; };
+      return {
+        lines: Math.round(trail.getBoundingClientRect().height / current.getBoundingClientRect().height),
+        sameSize: getComputedStyle(link).fontSize === getComputedStyle(current).fontSize,
+        sepSmaller: parseFloat(getComputedStyle(sep).fontSize) < parseFloat(getComputedStyle(current).fontSize),
+        width: window.innerWidth,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+        box: box(trail)
+      };
+    })()`);
+  }
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await c.settle(300);
+  const widthList = Object.keys(trailWidths);
+  check('#409g ở cửa sổ hẹp (1024 · 820) đường dẫn vẫn MỘT dòng, hai nhãn cùng cỡ, không tràn',
+    widthList.every(width => !trailWidths[width].error && trailWidths[width].lines === 1 &&
+      trailWidths[width].sameSize === true && trailWidths[width].sepSmaller === true &&
+      trailWidths[width].overflow === false),
+    widthList.map(width => width + ':' + JSON.stringify(trailWidths[width])).join(' · '));
 
   // 3. Bấm mắt cha ⇒ về thư viện, đường dẫn biến mất.
   await c.evaluate(`document.querySelector('.page-trail [data-page-trail-parent]').click(); 1`);

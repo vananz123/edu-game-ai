@@ -6776,3 +6776,11 @@ có** đường offline). Luật: sau mỗi lần gộp/bỏ nút, grep tên nú
    đo #409d đỏ oan vì thế.
 5. **Đo CẢ HAI theme trong cùng cổng.** Mắt cha/mắt cuối/dấu › là ba mực khác nhau; một theme sáng đẹp không
    nói gì về theme tối, nên cổng #409 đo tương phản ở cả hai trước khi kết luận.
+
+### #409 (cỡ chữ) — Bậc thang breadcrumb nằm ở MỰC và ĐỘ ĐẬM, không ở cỡ chữ
+
+Bản đầu của #409 để mắt cha 12px đứng cạnh `<h1>` 18px trong cùng một dòng: hai mắt của **một câu** mà chữ
+nhảy cỡ, nên mắt đọc chúng như hai thứ khác loại chứ không phải "cha › con". Mẫu Windows Settings giữ **cùng
+một cỡ** cho cả hai nhãn; khác biệt là xám/nhẹ so với đen/đậm. Luật: trong một đường dẫn, **cùng cỡ chữ**;
+phân cấp chỉ bằng `color` + `font-weight`. Dấu `›` và mũi tên `←` thì phải **nhỏ hơn** chữ — chúng là dấu,
+không phải mắt. Một biến `--trail-size` giữ cả cụm, để không ai lỡ đổi một nửa rồi lại lệch.
