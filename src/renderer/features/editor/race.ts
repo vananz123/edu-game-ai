@@ -64,11 +64,17 @@ function raceQuestionOptionRow(option, qid, correctId, index) {
 function raceQuestionCard(q, index) {
   const options = q.options || [];
   return `<div class="editor-question race-question-card" data-race-q-id="${escapeHtml(q.id || `rq${index + 1}`)}">
-    <div class="editor-question-head"><span class="drag-handle" draggable="true" data-rq-drag title="Kéo để sắp xếp câu hỏi">⠿</span><strong>CÂU ${index + 1}</strong>
-      <select data-rq-difficulty class="w-auto"><option value="dễ" ${q.difficulty === 'dễ' ? 'selected' : ''}>Dễ (+1 ô)</option><option value="trung bình" ${!q.difficulty || q.difficulty === 'trung bình' ? 'selected' : ''}>Trung bình (+2 ô)</option><option value="khó" ${q.difficulty === 'khó' ? 'selected' : ''}>Khó (+3 ô)</option></select>
-      ${editorAiButton(q.id)}
-      <button type="button" class="text-link inline-flex items-center gap-[5px]" data-rq-copy>${uiIcon('copy', '', 13)} Nhân bản</button>
-      <button type="button" class="text-link danger-text inline-flex items-center gap-[5px]" data-rq-remove>${uiIcon('trash', '', 13)} Xóa</button>
+    <!-- #408: cùng hai cụm với thẻ câu hỏi thường (xem features/editor/questions.ts) — kéo-thả, số câu và
+         độ khó thuộc về "câu nào", ba nút còn lại thuộc về "làm gì với câu ấy". -->
+    <div class="editor-question-head">
+      <div class="editor-question-title"><span class="drag-handle" draggable="true" data-rq-drag title="Kéo để sắp xếp câu hỏi">⠿</span><strong>CÂU ${index + 1}</strong>
+        <select data-rq-difficulty class="w-auto"><option value="dễ" ${q.difficulty === 'dễ' ? 'selected' : ''}>Dễ (+1 ô)</option><option value="trung bình" ${!q.difficulty || q.difficulty === 'trung bình' ? 'selected' : ''}>Trung bình (+2 ô)</option><option value="khó" ${q.difficulty === 'khó' ? 'selected' : ''}>Khó (+3 ô)</option></select>
+      </div>
+      <div class="editor-question-tools">
+        ${editorAiButton(q.id)}
+        <button type="button" class="text-link inline-flex items-center gap-[5px]" data-rq-copy>${uiIcon('copy', '', 13)} Nhân bản</button>
+        <button type="button" class="text-link danger-text inline-flex items-center gap-[5px]" data-rq-remove>${uiIcon('trash', '', 13)} Xóa</button>
+      </div>
     </div>
     <textarea data-rq-prompt rows="2" placeholder="Nội dung câu hỏi">${escapeHtml(q.prompt || '')}</textarea>
     ${editorAssetFieldsHtml(q)}${editorItemArtHtml(q)}

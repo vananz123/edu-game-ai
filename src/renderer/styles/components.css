@@ -953,7 +953,20 @@ html[data-theme="dark"] .editor-import-table td{border-bottom-color:#2a3350}
   padding:9px 12px;border-bottom:1px solid var(--line);background:#fafbfe}
 .editor-question-head strong{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;
   letter-spacing:.4px;text-transform:uppercase;color:#5f6a7d}
-.editor-question-head>div{display:flex;align-items:center;gap:6px}
+/* #408 — đầu thẻ câu hỏi là HAI cụm, không phải một chuỗi phần tử.
+   Bản trước để `justify-content:space-between` chia khoảng trống cho từng nút: ở 1366px mỗi khe rộng 143px,
+   nút Xoá cách nút Nhân bản 143px trong khi cả hai cùng nói về một câu. Cụm trái ("câu nào") đi với nhau,
+   cụm phải ("làm gì với câu ấy") đi với nhau; chỉ còn MỘT khe giữa hai cụm, và nó tự thu lại khi hẹp. */
+.editor-question-head{gap:8px 12px}
+.editor-question-title{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.editor-question-title select{width:auto;max-width:100%;margin:0}
+.editor-question-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.editor-question-tools>.btn,.editor-question-tools>a.btn{padding:4px 8px;border-radius:7px}
+/* Hai nút mũi tên là MỘT công cụ: dính nhau, không bị chia ra hai đầu hàng. */
+.editor-question-nudge{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#fff}
+.editor-question-nudge .q-move{padding:4px 6px;border-radius:0}
+.editor-question-nudge .q-move+.q-move{border-left:1px solid var(--line)}
+html[data-theme="dark"] .editor-question-nudge{background:var(--surface-1);border-color:var(--line)}
 .editor-question-head .btn{padding:4px 8px;border-radius:7px}
 .editor-question>textarea,.editor-question>.editor-options,.editor-question>.correct-select,
 .editor-question>.editor-item-assets,.editor-question>.text-answer-fields,
@@ -1082,6 +1095,19 @@ html[data-theme="dark"] .correct-select{background:var(--surface-2);border-color
    ⇒ 1,7:1. #383 đã sửa `.correct-select span` nhưng nhãn là `label`, không phải `span`. */
 html[data-theme="dark"] .correct-select,
 html[data-theme="dark"] .correct-select label{color:var(--muted)}
+/* #408 — ô nhập và nút trong phần "ảnh của mục" vẫn giữ nền trắng của bản sáng khi theme tối: cổng đo
+   `.editor-question` thấy 5 nút + ô nhập `rgb(255,255,255)` (nút "Tải ảnh", "Cảnh thử", "Gợi ý cảnh",
+   "Tự động", "Bỏ ảnh"). Luật sáng đặt `background:#fff` trên từng lớp (`.text-answer-fields input`,
+   `.editor-art-buttons select`, `.editor-art-swap`), nên bản tối phải phủ đúng những lớp ấy — dùng lại bốn
+   tầng `--surface-*`, không đẻ màu mới. */
+html[data-theme="dark"] .editor-question input,
+html[data-theme="dark"] .editor-question textarea,
+html[data-theme="dark"] .editor-question select{background:var(--surface-2);border-color:var(--line);color:var(--text)}
+html[data-theme="dark"] .editor-question input::placeholder,
+html[data-theme="dark"] .editor-question textarea::placeholder{color:var(--muted)}
+html[data-theme="dark"] .editor-art-swap{background:var(--surface-1);border-color:var(--line);color:var(--text)}
+html[data-theme="dark"] .editor-art-swap>summary{color:var(--muted)}
+html[data-theme="dark"] .editor-art-buttons select{background:var(--surface-2);border-color:var(--line);color:var(--text)}
 html[data-theme="dark"] .scene-designer{background:#0f1320}
 html[data-theme="dark"] .sd-head{background:#151a2beb;border-bottom-color:var(--line)}
 html[data-theme="dark"] .sd-canvas-wrap{background-color:#131829;background-image:radial-gradient(#2a3350 1px,transparent 1px)}

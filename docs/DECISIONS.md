@@ -6739,3 +6739,25 @@ có** đường offline). Luật: sau mỗi lần gộp/bỏ nút, grep tên nú
 4. **Công tắc phải nói đúng chiều đang có.** Nút "Ẩn" nằm trong cột (chỉ có nghĩa khi cột hiện), nút "Hiện"
    nằm ở đầu trang (chỉ có nghĩa khi cột ẩn) — cùng một `data-wizard-projects-toggle`, hai nửa của một công
    tắc, `aria-expanded` do JS đặt.
+
+### #408 — Hàng công cụ là CỤM, không phải các phần tử chia đều khoảng trống; kéo-thả là một thay đổi
+
+1. **`space-between` với N phần tử là N-1 khe bằng nhau — kể cả khi các phần tử đều nói về cùng một thứ.**
+   Bảy phần tử trong đầu thẻ câu hỏi ⇒ 143px mỗi khe ở 1366; mắt phải quét ngang thẻ để nối "câu này" với
+   "xoá câu này". Luật: chia theo NGHĨA (câu nào · làm gì với câu ấy), để CSS chỉ còn **một** khe giữa hai
+   cụm. Đo bằng khoảng cách thật, không bằng cảm giác.
+2. **Nút phá huỷ đứng cuối cụm.** Xoá không nằm cạnh ô chọn loại câu: một cú nhấp lệch 3px không được biến
+   "đổi loại câu" thành "xoá câu".
+3. **Kéo-thả không phát ra sự kiện form nào.** `input`/`change`/`click` đều im lặng khi `insertBefore`, nên
+   thanh lưu không biết đã có thay đổi và rời trang là mất. Sửa ở gốc: `reorderByDrop()` trả "có đổi hay
+   không", chỉ khi đổi mới bắn `editor:reorder`; trang soạn nghe sự kiện ấy và bật cờ.
+4. **Không đánh dấu bẩn khi thao tác không đổi gì.** Thả vào đúng chỗ cũ, hoặc kéo rồi thả lại chỗ ban đầu,
+   phải để thanh lưu sạch — nếu không giáo viên bị hỏi "rời trang?" cho một thay đổi không tồn tại, và lần
+   sau họ bấm OK cho xong, đúng lúc có thay đổi thật.
+5. **Cảnh báo rời trang phải đọc CẢ HAI nguồn bẩn.** Bản nháp AI (`wizardHasUnsavedDraft`) và trang soạn
+   (`editorHasUnsavedChanges`) là hai đường mất dữ liệu khác nhau; `beforeunload` chỉ kiểm một đường là hứa
+   suông cho đường còn lại.
+6. **Theme tối của trình soạn là một bề mặt riêng phải đo.** Luật sáng đặt `background:#fff` trên từng lớp
+   con (`.editor-art-swap`, `.editor-art-buttons select`, `input`/`textarea`), nên luật tối phải phủ đúng
+   những lớp ấy — `ui-dark-surface-check` không mở trình soạn nên đã bỏ sót 5 nút trắng cho tới khi cổng
+   #408 đo `.editor-question`.

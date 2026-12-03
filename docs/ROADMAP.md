@@ -21,6 +21,16 @@
 
 
 
+
+## Hàng công cụ câu hỏi + kéo-thả đánh dấu bẩn (#408, 2026-12-02)
+
+- Đầu thẻ câu hỏi còn HAI cụm; khe giữa các nút thao tác 143px → **5px** ở 1366/1920/820/600, có xuống dòng.
+- Kéo-thả đổi thứ tự thật ⇒ thanh lưu báo "Có thay đổi chưa lưu"; thả tại chỗ ⇒ vẫn sạch.
+- Lưu giữ đúng thứ tự mới; rời trang khi còn thay đổi ⇒ hỏi "Rời trình chỉnh sửa?"; đóng cửa sổ cũng cảnh báo.
+- Sửa 5 nút/ô nhập còn trắng trong trình soạn ở theme tối.
+- Cổng mới `ui-editor-question-row-check` **13/13**; các cổng liên quan xanh trên cùng binary.
+- Còn treo: cửa sổ < 480px; hộp thoại đóng app thật; kéo bằng chuột thật; phát hành v0.5.9.
+
 ## Ẩn/hiện cột "Dự án đang làm" (#407, 2026-12-02)
 
 - Công tắc trong phần đầu cột + nút "Dự án đang làm (N)" ở đầu trang khi đã ẩn; nhớ lựa chọn qua localStorage.

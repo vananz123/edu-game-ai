@@ -55,7 +55,11 @@ window.addEventListener('beforeunload', event => {
   // A reload or window close must not leave the LAN server listening (Windows keeps
   // the port busy and the next launch trips Firewall again).
   if (typeof lanReleaseForNewGame === 'function') lanReleaseForNewGame();
-  if (typeof wizardHasUnsavedDraft !== 'function' || !wizardHasUnsavedDraft()) return;
+  /* #408: trình soạn trò chơi là đường mất dữ liệu thứ hai — một thứ tự vừa kéo trong bảng ghép cặp không
+     nằm trong bản nháp nào cả. Đóng cửa sổ lúc còn thay đổi ở đó cũng phải hỏi, không chỉ khi có bản nháp AI. */
+  const wizardDirty = typeof wizardHasUnsavedDraft === 'function' && wizardHasUnsavedDraft();
+  const editorDirty = typeof editorHasUnsavedChanges === 'function' && editorHasUnsavedChanges();
+  if (!wizardDirty && !editorDirty) return;
   // Set both forms because WebView implementations differ in which they honour.
   event.preventDefault();
   event.returnValue = '';

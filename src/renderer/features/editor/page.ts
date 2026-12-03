@@ -549,6 +549,9 @@ root.addEventListener('click', event => {
   const dirtyScope = root.querySelector('.editor-page') || root;
   dirtyScope.addEventListener('input', markDirty);
   dirtyScope.addEventListener('change', markDirty);
+  // #408: danh sách kéo-thả (cặp ghép, đội, ô, câu hỏi đường đua) đổi thứ tự mà không phát ra sự kiện form
+  // nào ⇒ nghe riêng sự kiện của `drag.ts`, chỉ bắn khi thứ tự THẬT SỰ đổi.
+  dirtyScope.addEventListener('editor:reorder', markDirty);
   dirtyScope.addEventListener('click', event => {
     const target = event.target;
     // Adding/removing/reordering rows is a change too; the buttons that only *save*
@@ -556,6 +559,18 @@ root.addEventListener('click', event => {
     if (target && target.closest && target.closest('[id^="save"], [data-editor-back], #editorCancelBtn')) return;
     if (target && target.closest && target.closest('button, [data-rq-remove], [data-ai-regenerate]')) markDirty();
   });
+}
+
+/**
+ * #408 — trình soạn có thay đổi chưa lưu hay không.
+ *
+ * Cùng một câu hỏi với `wizardHasUnsavedDraft()` nhưng cho trình soạn: thanh lưu ghim đã mang cờ
+ * `data-dirty` (mọi `input`/`change`/click thao tác đều bật nó), nên đọc đúng cờ ấy thay vì đoán theo việc
+ * trang nào đang mở. Dùng cho cảnh báo đóng cửa sổ trong `bootstrap.ts`.
+ */
+function editorHasUnsavedChanges() {
+  const bar = document.querySelector('[data-editor-save-bar]');
+  return Boolean(bar) && bar.dataset.dirty === '1';
 }
 
 /**

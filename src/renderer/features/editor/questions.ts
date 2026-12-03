@@ -9,20 +9,30 @@ function questionEditor(q, i, allQuestions = []) {
   const timeLimit = q.timeLimit || '';
   const correctOptions = options.map((o,j) => `<option value="${escapeHtml(o.id)}" ${o.id===q.correctOptionId?'selected':''}>${String.fromCharCode(65+j)} — ${escapeHtml(o.text)}</option>`).join('');
   return `<div class="editor-question" data-question-index="${i}" data-question-id="${escapeHtml(q.id || `q${i+1}`)}">
+    <!-- #408: hai CỤM, không phải bảy phần tử rải đều. Bản trước để space-between chia khoảng trống cho
+         từng nút, nên ở 1366px mỗi khe rộng 143px: nút Xoá nằm cách nút Nhân bản cả gang tay, và mắt phải
+         quét cả chiều ngang thẻ mới nối được "câu này" với "xoá câu này". Cụm trái = câu nào; cụm phải =
+         làm gì với câu ấy; nút xoá đứng CUỐI cụm, xa ô chọn loại câu. -->
     <div class="editor-question-head">
-      <strong>CÂU ${i+1}</strong>
-      <select data-field="type" class="w-auto [font:inherit] p-[4px]">
+      <div class="editor-question-title">
+        <strong>CÂU ${i+1}</strong>
+        <select data-field="type" class="w-auto [font:inherit] p-[4px]">
         <option value="multiple-choice" ${type==='multiple-choice'?'selected':''}>Trắc nghiệm</option>
         <option value="scenario" ${isScenario?'selected':''}>Tình huống phân nhánh</option>
         <option value="true-false" ${isTF?'selected':''}>Đúng/Sai</option>
         <option value="fill-in-blank" ${type==='fill-in-blank'?'selected':''}>Điền từ</option>
         <option value="short-answer" ${type==='short-answer'?'selected':''}>Trả lời ngắn</option>
-      </select>
-      ${editorAiButton(q.id)}
-      <button class="text-link danger-text q-icon-btn" data-remove-question title="Xoá câu này" aria-label="Xoá câu này">${uiIcon('trash', '', 13)}</button>
-      <button class="text-link q-icon-btn" data-copy-question title="Nhân bản câu này" aria-label="Nhân bản câu này">${uiIcon('copy', '', 13)}</button>
-      <button class="text-link q-move" data-move-question-up>${uiIcon('arrow-up', '', 14)}</button>
-      <button class="text-link q-move" data-move-question-down>${uiIcon('arrow-down', '', 14)}</button>
+        </select>
+      </div>
+      <div class="editor-question-tools">
+        ${editorAiButton(q.id)}
+        <button class="text-link q-icon-btn" data-copy-question title="Nhân bản câu này" aria-label="Nhân bản câu này">${uiIcon('copy', '', 13)}</button>
+        <span class="editor-question-nudge" role="group" aria-label="Đổi thứ tự câu">
+          <button class="text-link q-move" data-move-question-up title="Đưa câu này lên" aria-label="Đưa câu này lên">${uiIcon('arrow-up', '', 14)}</button>
+          <button class="text-link q-move" data-move-question-down title="Đưa câu này xuống" aria-label="Đưa câu này xuống">${uiIcon('arrow-down', '', 14)}</button>
+        </span>
+        <button class="text-link danger-text q-icon-btn" data-remove-question title="Xoá câu này" aria-label="Xoá câu này">${uiIcon('trash', '', 13)}</button>
+      </div>
     </div>
     <textarea data-field="prompt" rows="2" placeholder="Nội dung câu hỏi">${escapeHtml(q.prompt||'')}</textarea>
     <div class="scenario-question-fields ${isScenario?'':'hidden'}">
