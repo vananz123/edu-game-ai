@@ -1617,10 +1617,16 @@ async function saveDraft(c, waitMs = 2200) {
     'nút "' + createCollapsed.toggleText + '" hiện=' + createCollapsed.toggleVisible +
       ' · bảng tạo ẩn=' + createCollapsed.panelHidden +
       ' · thẻ bài học đầu ở y=' + createCollapsed.firstCardTop + '/' + createCollapsed.viewportH);
-  check('#403b dòng "AI trước, tự dựng sau" THẤY được ngay trong bảng tạo (không chỉ trong title)',
+  /* #405 — lời hướng dẫn trong bảng tạo phải là MỘT lời khớp các nút đang có: AI trước, tự dựng offline
+     phía sau, ghép từ Thư viện, dán tay, và bản nháp phải Lưu. Không được nhắc nút đã gộp/bỏ — nhắc
+     "Tạo bằng AI" như một đường riêng làm giáo viên tưởng nút AI không có đường offline. */
+  check('#403b lời hướng dẫn trong bảng tạo: AI trước + TỰ DỰNG OFFLINE, và không còn tên nút đã bỏ',
     createCollapsed.howVisible === true && createCollapsed.howInsidePanel === true &&
       createCollapsed.howOnScreen === true &&
-      /AI soạn/u.test(createCollapsed.howText) && /tự dựng/u.test(createCollapsed.howText),
+      /AI soạn/u.test(createCollapsed.howText) && /tự dựng/u.test(createCollapsed.howText) &&
+      /không cần mạng/u.test(createCollapsed.howText) && /Ghép từ trò/u.test(createCollapsed.howText) &&
+      /bản nháp/u.test(createCollapsed.howText) && /Lưu bài học/u.test(createCollapsed.howText) &&
+      !/Tạo bằng AI/u.test(createCollapsed.howText) && !/Tạo từ giáo án này/u.test(createCollapsed.howText),
     'trong bảng=' + createCollapsed.howInsidePanel + ' · trong màn hình=' + createCollapsed.howOnScreen +
       ' · "' + String(createCollapsed.howText).slice(0, 80) + '"');
 

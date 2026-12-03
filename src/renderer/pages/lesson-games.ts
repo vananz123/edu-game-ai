@@ -130,9 +130,15 @@ function renderLessonGames() {
       <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
     </div>
     ${lessonComposePanelHtml()}
-    <p class="field-hint" id="lessonGameCreateHow">Bấm nút trên: <strong>AI soạn câu hỏi trước</strong>;
-      chưa đăng nhập hoặc hết lượt thì app <strong>tự dựng bài học</strong> từ chính giáo án ấy (không cần
-      mạng). Dù đi đường nào, bài học tạo ra vẫn cần bạn xem lại rồi bấm “Lưu bài học”.</p>
+    <!-- #405: MỘT lời hướng dẫn cho bảng tạo. Bản trước còn một đoạn thứ hai mô tả “Tạo từ giáo án này” và
+         “✨ Tạo bằng AI” như hai đường riêng — hai nút ấy đã gộp từ #401, và giáo viên đọc đoạn đó sẽ tưởng
+         nút AI không có đường offline. -->
+    <p class="field-hint" id="lessonGameCreateHow"><strong>Một nút để tạo bài học.</strong> App thử
+      <strong>AI soạn câu hỏi trước</strong>; chưa đăng nhập, hết lượt hoặc AI lỗi thì app
+      <strong>tự dựng bài học ngay trên máy</strong> từ chính nội dung ấy — <strong>không cần mạng</strong>.
+      “🖇 Ghép từ trò có sẵn” biến 2–12 trò trong Thư viện thành chặng; mục “Hoặc dán thẳng nội dung bài học”
+      dựng offline từ phần bạn dán. Đường nào cũng cho ra <strong>bản nháp</strong>: xem lại rồi bấm
+      “Lưu bài học”.</p>
     <p class="field-hint" id="lessonGameAiUsage" data-lesson-ai-usage></p>
     <details class="lesson-game-create-paste">
       <summary>Hoặc dán thẳng nội dung bài học</summary>
@@ -142,7 +148,8 @@ function renderLessonGames() {
       <textarea id="lessonGamePasteText" rows="6" placeholder="Dán nội dung bài học (mỗi đoạn một dòng hoặc theo tiêu đề mục)…"></textarea>
       <button class="btn btn-secondary btn-small" id="lessonGameFromTextBtn">Tạo bài học từ nội dung dán</button>
     </details>
-    <p class="field-hint">“Tạo từ giáo án này” và “Tạo bài học từ nội dung dán” chạy <strong>offline</strong>: câu hỏi được bóc từ chính câu văn của giáo án. “✨ Tạo bằng AI” soạn câu hỏi từ nội dung đang chọn (giáo án đã lưu, hoặc phần dán nếu có) — cần đăng nhập và dùng lượt tạo của kỳ; app dựng trò chơi từ câu hỏi đó, và giáo viên vẫn kiểm lại từng chặng trước khi lưu.</p>
+    <!-- #405: đoạn hướng dẫn thứ hai đã bị bỏ — nó nhắc hai nút không còn tồn tại và mô tả AI như một đường
+         riêng, trong khi AI là bước ĐẦU của cùng một nút và luôn có đường offline phía sau. -->
   </div>`;
   let listHtml = '';
   if (loading) listHtml = '<div class="lib-empty">Đang tải danh sách bài học…</div>';

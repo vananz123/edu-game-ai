@@ -18,6 +18,13 @@
 
 
 
+
+## Chữ hướng dẫn khớp nút đã gộp (#405, 2026-12-02)
+
+- Bỏ đoạn hướng dẫn còn nhắc “Tạo từ giáo án này” / “✨ Tạo bằng AI”; bảng tạo còn MỘT lời: AI trước, tự
+  dựng offline phía sau, ghép từ Thư viện, dán tay, và bản nháp phải Lưu.
+- Cổng `ui-lesson-games-check` 64/64 với phép đo `#403b` viết lại (có/không có đúng chữ).
+
 ## Một quy tắc lưu + trần 12 chặng (#404, 2026-12-02)
 
 - Bốn đường tạo đều mở **bản nháp**; chỉ "Lưu bài học" ghi ra đĩa; tiến trình bản nháp giữ trong bộ nhớ.

@@ -6,6 +6,28 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #405 — Bỏ đoạn hướng dẫn cũ trong bảng tạo (gộp còn MỘT lời)
+
+**Bối cảnh.** #404 gộp quy tắc lưu, nhưng bảng tạo vẫn còn **đoạn thứ hai** (`src/renderer/pages/lesson-games.ts`
+dòng ~145) mô tả “Tạo từ giáo án này” và “✨ Tạo bằng AI” như **hai đường riêng** — hai nút ấy đã gộp từ #401.
+Giáo viên đọc đoạn đó sẽ tưởng nút AI không có đường offline, đúng điều #401 đã sửa trên nút mà bỏ quên trong
+chữ.
+
+**Đã làm.** Xoá hẳn đoạn đó; mở rộng `#lessonGameCreateHow` thành **một** lời duy nhất nói đủ: nút chính thử
+AI trước → chưa đăng nhập/hết lượt/AI lỗi thì **tự dựng ngay trên máy, không cần mạng**; “🖇 Ghép từ trò có
+sẵn” = 2–12 trò trong Thư viện thành chặng; mục dán tay dựng offline; mọi đường đều ra **bản nháp** nên phải
+bấm “Lưu bài học”. Không còn tên nút đã gộp ở bất kỳ đâu trên trang tạo.
+
+**Kiểm.** `tsc` sạch · `check:renderer-globals` 0 (1358 hàm, 10 993 chỗ gọi) · `check:ui-test-syntax` sạch ·
+`npm run build:tauri` + `cargo tauri build` OK · **`ui-lesson-games-check` 64/64** với phép đo `#403b` viết
+lại: lời hướng dẫn phải chứa “AI soạn”, “tự dựng”, “không cần mạng”, “Ghép từ trò”, “bản nháp”, “Lưu bài
+học” **và** không chứa “Tạo bằng AI”/“Tạo từ giáo án này” · `ui-page-trail-check` 38/38 ·
+`ui-dark-surface-check` 35/35 · ảnh `tests/ui/shots/review5-create-hint-405.png`: một đoạn hướng dẫn 3 dòng,
+cao 36px, rộng 1086px, không tràn ngang (dòng thứ hai trong ảnh là **hạn mức AI**, không phải hướng dẫn).
+
+**Chưa kiểm.** Lời hướng dẫn này ở theme sáng (ảnh và cổng đo chạy theme tối của máy); nội dung chữ không phụ
+thuộc theme nên rủi ro thấp.
+
 ### #404 — Một quy tắc lưu cho mọi đường tạo; trần 12 chặng bị TỪ CHỐI, không cắt; hướng dẫn nói đúng
 
 **Bối cảnh.** Giáo viên không thể đoán trước bài vừa tạo đã nằm trong kho hay chưa: "Tạo từ giáo án này" /
@@ -51,54 +73,19 @@ tối** đo bằng bộ #383: **0 nền sáng, 0 chữ dưới 4,5:1** (`.tmp-40
 #400 vẫn mang tên slug; nhánh AI **thành công thật** qua gateway thật (cổng vẫn dùng
 `window.cloudGenerateLesson` giả).
 
-### 2026-12-03 — Rà nghiệp vụ giao diện Bài học trò chơi
+### 2026-12-03 — Code review trang Bài học trò chơi sau #404
 
-- **Phạm vi:** đọc trang danh sách/mục lục, controller, bộ ghép trò và cổng `ui-lesson-games-check`;
-  không sửa mã, không chạy thao tác ghi/xoá trên app thật. Không có app lắng nghe CDP port 9422 để
-  kiểm bằng mắt trong lượt này.
-- **Lỗi cần ưu tiên — nội dung offline bị lưu trước khi giáo viên duyệt:** câu hướng dẫn trên trang nói
-  dù đi nhánh AI hay tự dựng thì đều xem lại rồi bấm “Lưu bài học”. Nhưng fallback offline gọi
-  `lessonGameCreateFromDocument` / `lessonGameCreateFromText`, và cả hai ghi `saveGameLesson` ngay trước
-  khi mở bài. Kết quả hiện như bài đã lưu, không có dải “Bản nháp chưa lưu”. Điều này trái với lời hứa
-  trên UI và nguyên tắc giáo viên duyệt nội dung AI/được dựng trước khi giữ. Cổng fallback hiện kiểm toast
-  + có bài, nhưng không kiểm số bài trong kho theo đúng tiêu đề mặc định; do đó chưa bắt được khác biệt
-  giữa “bản nháp chờ duyệt” và “đã lưu”.
-- **Lỗi cần ưu tiên — ghép quá 12 trò bị cắt âm thầm:** bảng cho tick mọi trò và nút đếm toàn bộ (ví dụ
-  “Tạo bài học (15 chặng)”), còn `lessonFromLibraryGames` chỉ dựng 12 chặng đầu (`LESSON_COMPOSE_MAX`).
-  Không có dòng báo phần dư bị bỏ. Có thể mất trò giáo viên đã chọn mà giao diện đã hứa đưa vào bài.
-  Unit test hiện xác nhận cắt 15 xuống 12; cổng UI chỉ đo ghép hai trò, chưa đo giới hạn.
-- **Copy cũ gây nhiễu:** đoạn trợ giúp thứ hai vẫn mô tả ba hành động/nút “Tạo từ giáo án này”, “Tạo bài
-  học từ nội dung dán”, “Tạo bằng AI”, dù AI đã gộp với fallback offline thành một nút. Nó lặp và mâu thuẫn
-  với hướng dẫn mới phía trên.
-- **Cổng:** đã đọc `tests/ui/ui-lesson-games-check.js`; cổng có đo AI thành công giả lập (bản nháp chưa lưu),
-  AI lỗi/fallback (toast và có bài), ghép hai trò, và bài học 12 chặng để đo bố cục. Chưa đo fallback lưu
-  hay chưa lưu, ghép 13+ trò, hoặc copy stale. Không chạy cổng vì không có app đang mở trên CDP 9422.
-- **Việc nên làm tiếp:** thống nhất chính sách lưu của fallback offline với lời hứa “xem rồi lưu”; sau đó
-  chặn hoặc báo rõ khi chọn quá 12 trò, sửa copy cũ và bổ sung ba phép đo UI trên.
-
-### 2026-12-03 — Rà soát nghiệp vụ toàn dự án (chỉ đọc mã)
-
-- **Phạm vi:** đối chiếu Project Brief / Architecture / Handoff / Roadmap với luồng đầu vào, tạo bài
-  học, AI + hạn mức, biên tập/lưu/chơi, kho trò chơi, `.egame`, LAN, tài khoản và thanh toán.
-- **Luồng hiện có:** nội dung dán/giáo án/câu hỏi được phân loại; có nhánh AI yêu cầu đăng nhập + lượt và
-  nhánh dựng offline; nội dung trò được kiểm định rồi dựng bằng engine cố định; bài học/trò lưu cục bộ,
-  có thể biên tập và chơi offline. Tài khoản có lịch sử/đồng hồ hạn mức; Pro có checkout ngoài app và
-  chỉ webhook xác minh mới kích hoạt quyền lợi. Đây là đối chiếu mã và unit suite, chưa phải nghiệm thu
-  trải nghiệm của giáo viên.
-- **Lệch tài liệu:** `PROJECT_BRIEF.md` vẫn nói Gateway Gemini là kiến trúc ban đầu và “payment integration
-  is not yet complete”; `AGENT_HANDOFF.md` + `ARCHITECTURE.md` mô tả Offline AI V1/BYOK và gateway tách
-  khỏi gameplay. Mã hiện có cả luồng AI có quota và mã billing Pro. Cần thống nhất lại brief với sản phẩm
-  phát hành hiện tại, và làm rõ phạm vi “Offline AI V1” so với Cloud AI trong UI.
-- **Rủi ro nghiệp vụ còn cần người dùng thật:** chưa xác minh lượt AI thành công qua nút tạo bài học gộp
-  trên tài khoản còn quota; chưa cài bộ phát hành trên máy Windows sạch; chưa xác nhận giao dịch thật
-  PayOS/VNPay end-to-end; chưa đánh giá độ chính xác sư phạm của nội dung AI. Các mục này không thể kết
-  luận từ unit tests.
-- **Kiểm tra:** `npm run check` — đạt; `npm test` — lần đầu bị sandbox chặn loopback, chạy lại ngoài
-  sandbox đạt **128/128 suite** (63.3 giây). Các suite AI-manager, model-installer và runtime-install
-  trước đó báo `EACCES 127.0.0.1`; lần chạy lại xác nhận chúng đạt. Không chạy build Tauri/installer hay
-  kiểm tra giao diện bằng mắt trong lượt rà soát này.
-- **Tệp thay đổi:** `docs/STATUS.md` và lưu trữ #401 vào `docs/handoff/status/2026-12-01.md`; không thay
-  mã ứng dụng. `npm test` sinh lại `src/renderer/features/icon-data.ts` đồng bộ (129 icon), không tạo
-  khác biệt nội dung.
-- **Việc nên làm tiếp:** cập nhật `PROJECT_BRIEF.md` và `AGENT_HANDOFF.md` để thống nhất mô hình AI/quota/
-  billing với v0.5.8; tiếp theo nghiệm thu luồng AI có quota và thanh toán sandbox trên máy Windows thật.
+- **Đã kiểm:** đọc trang, controller, bộ dựng ghép trò và `ui-lesson-games-check.js`; không sửa mã và
+  không chạy test trong lượt review. `git status --short` sạch trước khi cập nhật handoff này.
+- **Các vấn đề review ở lượt trước đã được xử lý trong #404:** mọi đường tạo mở bản nháp chưa lưu; chỉ
+  nút Lưu ghi vào kho; ghép quá 12 trò bị chặn ở giao diện và bị từ chối ở bộ dựng. Handoff #404 ghi
+  cổng `ui-lesson-games-check` đạt 64/64, nhưng mình chưa tự chạy lại cổng này.
+- **Finding còn lại (P2):** đoạn hướng dẫn bổ sung dưới phần dán trong `src/renderer/pages/lesson-games.ts`
+  vẫn gọi tên “Tạo từ giáo án này” và “✨ Tạo bằng AI” như hai đường riêng; hiện tại là một nút “Tạo bài
+  học từ giáo án (AI)” có fallback offline. Đoạn này cũng nói AI cần đăng nhập/lượt mà không giải thích
+  fallback ngay trong cùng nút. Kiểm tra #404e chỉ đọc khung Hướng dẫn (`lessonGuideBtn`), nên không bắt
+  đoạn trợ giúp tĩnh này.
+- **Kết luận:** các lỗi lưu nháp và giới hạn chặng đã được chặn theo mã + có cổng mới; còn một copy cũ
+  trên trang tạo cần cập nhật và thêm assertion để tránh tái xuất hiện.
+- **Việc tiếp theo:** sửa đoạn trợ giúp tĩnh để mô tả đúng một nút AI/fallback và kiểm tra trực tiếp
+  nội dung trợ giúp trên trang danh sách.

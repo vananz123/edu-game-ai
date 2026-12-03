@@ -6694,3 +6694,10 @@ hàm của app là đủ cho phép đo MÀU; đường đi đã có phép đo ri
    nút không còn tồn tại tệ hơn không có hướng dẫn.
 7. **`npm run build` ≠ bản nhúng.** `dist/` cho test, `dist-tauri/` (`npm run build:tauri`) mới là thứ binary
    chứa. Cổng đỏ ngay sau khi sửa giao diện ⇒ kiểm bản nhúng TRƯỚC, đừng sửa cổng.
+
+### #405 — Đổi nút thì đổi luôn CHỮ; một bảng chỉ có một lời hướng dẫn
+
+Một tính năng gộp mà chữ còn mô tả hai nút cũ thì giáo viên vẫn hiểu sai như trước — #401 gộp nút nhưng để
+lại một đoạn hướng dẫn nói “Tạo bằng AI” là đường riêng, tức là nói ngược lại chính điều đã sửa (nút AI **luôn
+có** đường offline). Luật: sau mỗi lần gộp/bỏ nút, grep tên nút cũ trong `src/` và trong mọi câu hướng dẫn, và
+để mỗi bảng chỉ **một** lời hướng dẫn; cổng đo phải khẳng định cả câu CẦN có và tên nút KHÔNG được có.
