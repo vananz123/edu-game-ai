@@ -171,14 +171,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }
     if (!card) return { error: 'no recommendation card for ' + target.gameType };
     card.click();
-    await new Promise(r => setTimeout(r, 250));
-    const nextBtn = document.getElementById('wizardNextBtn');
-    if (!nextBtn) return { error: 'no wizardNextBtn at recommend', step: wizardState.step };
-    nextBtn.click();
-    const configured = await waitFor(() => wizardState.step === 'configure' && !wizardState.busy);
-    if (!configured) return { error: 'did not reach step 4', step: wizardState.step };
-    const step4Next = document.querySelector('[data-wizard-step-body="configure"] [data-wizard-action="next"]');
-    if (!step4Next) return { error: 'no next button at configure' };
+    /* #406: chọn thể loại là cấu hình hiện NGAY trên cùng màn hình (bước 3+4 đã gộp), nên không còn
+       "bấm Tiếp tục để sang bước 4". Chờ đúng thứ sẽ đo: form cấu hình có mặt, rồi một nút duy nhất. */
+    const configured = await waitFor(() => Boolean(document.querySelector('[data-wizard-step-body="configure"] [data-wizard-config="title"]')));
+    if (!configured) return { error: 'cấu hình không hiện sau khi chọn thể loại', step: wizardState.step };
+    /* #406: màn gộp chỉ có MỘT nút cuối ("Tiếp tục tạo nội dung"); nó nằm ở chân màn hình chung, không
+       nằm trong khối cấu hình, nên đo bằng chính nút ấy thay vì đoán theo khung. */
+    const step4Next = document.getElementById('wizardNextBtn');
+    if (!step4Next) return { error: 'no next button on the merged setup screen' };
     step4Next.click();
     const onGenerate = await waitFor(() => wizardState.step === 'generate' && !wizardState.busy);
     if (!onGenerate) return { error: 'did not reach step 5', step: wizardState.step };

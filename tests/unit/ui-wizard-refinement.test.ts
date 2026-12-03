@@ -57,8 +57,12 @@ test('UI Wizard UX Refinement (Decision #195)', async (t) => {
     assert.ok(analysisSrc.includes('Tạo nhanh</button>'), 'Quick generate button label is shortened to Tạo nhanh');
     assert.ok(analysisSrc.includes('Tiếp tục <span data-icon="arrow-right"'), 'Next button label is shortened to Tiếp tục');
 
-    // Step 3 layout
-    assert.ok(recommendSrc.includes('justify-between gap-2 flex-wrap'), 'Step 3 actions row uses clean flex layout');
+    // #406: bước 3+4 là một màn, nên hàng nút CUỐI nằm ở khối cấu hình (`renderWizardSetup`), không còn ở
+    // danh sách thể loại. Cổng cũ đọc `recommendSrc` và đỏ oan khi phần thân được tách ra.
+    assert.ok(configureSrc.includes('justify-between gap-2 flex-wrap'), 'Hàng nút cuối của màn gộp dùng flex gọn');
+    assert.ok(configureSrc.includes('data-wizard-setup="1"'), 'Màn gộp tự khai dấu nhận diện');
+    assert.ok(!recommendSrc.includes('Tiếp tục · Cấu hình'), 'Không còn nút "Tiếp tục · Cấu hình" của bước 4 riêng');
+    assert.ok(recommendSrc.includes('function wizardTypeSelectionHtml()'), 'Phần chọn thể loại được tách để đặt cùng màn');
   });
 
   await t.test('Sprint C: Step 4 uses progressive disclosure for advanced settings', () => {

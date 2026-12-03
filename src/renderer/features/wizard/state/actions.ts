@@ -233,7 +233,10 @@ async function wizardOpenProject(projectId) {
   wizardState.capacity = null;
   // Reopened projects are already settled: a saved draft means the teacher
   // accepted its item count, so never rewrite it automatically.
-  wizardState.countTouched = Boolean(project.draft || project.gameSnapshot);
+  // #406: một CẤU HÌNH đã lưu cũng là đã chốt — dự án lưu ở bước cấu hình mà chưa có bản nháp từng bị dự báo
+  // ghi đè số lượng ngay khi mở lại (cổng đo được: lưu 11, mở lại thành 4).
+  wizardState.countTouched = Boolean(project.draft || project.gameSnapshot) ||
+    Boolean(project.config && typeof wizardCapacityCountKey === 'function' && wizardCapacityCountKey(project.config.gameType));
   wizardState.quick = null;
   if (project.draft && project.config) {
     try {

@@ -6701,3 +6701,26 @@ Một tính năng gộp mà chữ còn mô tả hai nút cũ thì giáo viên v�
 lại một đoạn hướng dẫn nói “Tạo bằng AI” là đường riêng, tức là nói ngược lại chính điều đã sửa (nút AI **luôn
 có** đường offline). Luật: sau mỗi lần gộp/bỏ nút, grep tên nút cũ trong `src/` và trong mọi câu hướng dẫn, và
 để mỗi bảng chỉ **một** lời hướng dẫn; cổng đo phải khẳng định cả câu CẦN có và tên nút KHÔNG được có.
+
+### #406 — Bước 3+4 là MỘT màn: chọn thể loại là cấu hình hiện ngay dưới
+
+1. **Một quyết định, một màn hình.** Chọn thể loại và cấu hình thể loại ấy là hai nửa của cùng một quyết định;
+   tách thành hai bước chỉ tạo ra một trang trống để bấm "Tiếp tục". Nay một màn, một nút "Tiếp tục tạo nội
+   dung". Bài học vẫn cần nhiều chặng sau đó — nhưng đó là việc của trình soạn, không phải của wizard.
+2. **Hợp đồng lưu dự án KHÔNG đổi theo giao diện.** `project.step` vẫn giữ `'recommend'`/`'configure'`; chỉ
+   `wizardStepIndex()` ánh xạ hai trạng thái về cùng một mục trong thanh bước. Đổi giao diện mà đổi cả dữ liệu
+   đã lưu là cách chắc chắn nhất để dự án cũ mở vào màn hình không tồn tại.
+3. **Đổi thể loại không được làm mất cấu hình mà không báo.** Trường chung đi theo giáo viên; số lượng NHỚ
+   theo từng trò (`genreCounts`); quay lại trò cũ thì con số cũ còn đó và `countTouched` bật để dự báo không
+   ghi đè. Nếu không nhớ được gì thì mới để dự báo điền.
+4. **"Đã lưu cấu hình" cũng là "đã chốt số lượng".** Mở lại dự án có `config` thì dự báo không được sửa con số
+   giáo viên đã lưu (đo được: lưu 11 → mở lại 4 trước khi sửa).
+5. **Nguồn câu hỏi sống lâu hơn bản nháp.** Bỏ bản nháp cũ không được xoá `draftSource` khi
+   `draftOrigin === 'source'`, nếu không màn gộp mời Fast/Thinking cho một lần chạy không gọi model — đúng
+   điều nhánh ngân hàng câu hỏi phải tránh.
+6. **Chọn xong thì ĐƯA PHẦN VỪA MỞ VÀO KHUNG NHÌN.** Màn gộp dài hơn một màn hình 1366×768; không cuộn thì ô
+   "Tên trò chơi" nằm dưới đáy (đo được y=798/768). Cuộn `block:'nearest'` sau render là mức tối thiểu.
+7. **Cổng đo phải đo THỨ TỰ và VỊ TRÍ, không chỉ sự tồn tại.** "Có form cấu hình" không nói được nó có nằm
+   dưới thẻ thể loại và trong khung nhìn hay không; cổng #406 đo cả `cardsAboveConfig` và `configInViewport`.
+8. **Chữ đọc được thì không dưới 11px.** Chip 10,5px trong thẻ Thư viện bị `ui-typography-readability-check`
+   bắt; sửa ở CSS, không nới cổng.

@@ -395,7 +395,10 @@ function wizardGameSavedToLibrary() {
 function wizardDiscardGeneratedContent() {
   wizardState.draft = null;
   // Provenance goes with the draft: a stale flag would let an AI draft skip the model.
-  wizardState.draftSource = null;
+  // #406: ngoại lệ NGÂN HÀNG CÂU HỎI — câu hỏi của giáo viên vẫn là nguồn của lần chạy này, nên nhánh
+  // "không dùng AI" phải sống sót qua việc bỏ bản nháp cũ; nếu xoá, màn gộp sẽ mời Fast/Thinking cho một
+  // lần chạy không hề gọi model.
+  if (wizardState.draftOrigin !== 'source') wizardState.draftSource = null;
   wizardState.gameSnapshot = null;
   wizardState.gameId = null;
   wizardState.quality = null;

@@ -19,6 +19,16 @@
 
 
 
+
+## Gộp bước 3+4 thành "Chọn trò chơi & cấu hình" (#406, 2026-12-02)
+
+- Một màn: thẻ thể loại ở trên, cấu hình thể loại đang chọn ngay dưới, một nút cuối "Tiếp tục tạo nội dung".
+- Đổi thể loại giữ trường chung + số lượng đã chỉnh theo từng trò; dự báo không ghi đè số đã lưu.
+- Hợp đồng lưu dự án không đổi (`project.step` vẫn `recommend`/`configure`).
+- Nhánh ngân hàng câu hỏi: 0 lựa chọn AI, giữ nguồn qua lần bỏ bản nháp.
+- Cổng mới `ui-wizard-setup-check` **9/9**; toàn bộ cổng liên quan xanh trên cùng binary.
+- Còn treo: bố cục ≤600px và 1920 của màn gộp; cảnh báo rời trang khi còn bản nháp; phát hành v0.5.9.
+
 ## Chữ hướng dẫn khớp nút đã gộp (#405, 2026-12-02)
 
 - Bỏ đoạn hướng dẫn còn nhắc “Tạo từ giáo án này” / “✨ Tạo bằng AI”; bảng tạo còn MỘT lời: AI trước, tự

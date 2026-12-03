@@ -84,10 +84,11 @@ const editFirstGame = `(() => {
     await visit(page, `(() => { document.querySelector('.nav-item[data-page="${page}"]')?.click(); return 1; })()`);
   }
 
-  // 2. Năm bước của wizard (mở một dự án đã lưu rồi đi qua từng bước).
+  // 2. Các bước của wizard (mở một dự án đã lưu rồi đi qua từng bước). #406: bước 3+4 gộp còn một mục
+  // "Chọn trò chơi & cấu hình", nên danh sách dưới đây chỉ còn những mục thật sự có trên thanh bước.
   await c.evaluate(`(() => { document.querySelector('.nav-item[data-page="create-wizard"]').click(); const b = document.querySelector('[data-wizard-open]'); if (b) b.click(); return 1; })()`);
   await c.settle(1400);
-  for (const step of ['input', 'analyze', 'recommend', 'configure', 'generate']) {
+  for (const step of ['input', 'analyze', 'recommend', 'generate']) {
     const moved = await c.evaluate(`(() => { const b = document.querySelector('[data-wizard-goto="${step}"]'); if (!b || b.disabled) return false; b.click(); return true; })()`);
     if (!moved) {
       // Bước bị khoá vì chưa phân tích xong: bỏ qua, nhưng NÓI RA, không im lặng.

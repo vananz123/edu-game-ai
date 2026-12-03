@@ -31,8 +31,9 @@ function renderWizardStepBody() {
   switch (wizardState.step) {
     case 'input': return renderWizardInput();
     case 'analyze': return renderWizardAnalysis();
-    case 'recommend': return renderWizardRecommend();
-    case 'configure': return renderWizardConfigure();
+    // #406: steps 3 and 4 are one screen — genre choice on top, its configuration right below.
+    case 'recommend':
+    case 'configure': return renderWizardSetup();
     default: return renderWizardGenerate();
   }
 }
@@ -388,8 +389,9 @@ function wizardNext() {
   wizardSyncCurrentStepFromDom();
   if (wizardState.step === 'input') return wizardInputNext();
   if (wizardState.step === 'analyze') return wizardAnalyzeNext();
-  if (wizardState.step === 'recommend') return wizardRecommendNext();
-  if (wizardState.step === 'configure') return wizardConfigureSave(true);
+  // #406: both internal states of the merged screen go straight to "Tạo nội dung" — the
+  // configuration is already filled in on the same screen, so there is no second hop.
+  if (wizardState.step === 'recommend' || wizardState.step === 'configure') return wizardRecommendNext();
   return undefined;
 }
 

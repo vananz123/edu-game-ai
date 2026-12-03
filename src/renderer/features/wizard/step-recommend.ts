@@ -14,14 +14,17 @@ function wizardObjectiveTitle(id) {
  * stays free to pick any of them. Pure re-render on click: the scores are already in
  * state, so changing genre never calls the model or the converter.
  */
-function renderWizardRecommendFromBank() {
+/**
+ * #406 — phần CHỌN THỂ LOẠI khi chạy từ ngân hàng câu hỏi. Không khung, không nút chuyển bước: màn gộp
+ * ("Chọn trò chơi & cấu hình") bọc phần này và cấu hình hiện ngay dưới nó.
+ */
+function wizardBankSelectionHtml() {
   const s = wizardState;
   const results = Array.isArray(s.questionCompatibility) ? s.questionCompatibility : [];
   if (!results.length) return '';
   const recommended = typeof wizardRecommendedGame === 'function' ? wizardRecommendedGame() : null;
   const stats = wizardQuestionBankStats();
-  const header = `<div class="section-head"><h3>Bước 3 · Chọn trò chơi</h3><span class="tag">Ngân hàng câu hỏi</span></div>
-    <div class="panel-sub">Đánh giá theo ${stats.total} câu hỏi đã nhận diện (${stats.needsReview ? `${stats.needsReview} cần xem lại, ` : ''}${stats.incompatible ? `${stats.incompatible} không tương thích` : 'tương thích tốt'}). Có thể đổi sang thể loại bất kỳ.</div>`;
+  const header = `<div class="panel-sub" data-wizard-bank-step="1">Đánh giá theo ${stats.total} câu hỏi đã nhận diện (${stats.needsReview ? `${stats.needsReview} cần xem lại, ` : ''}${stats.incompatible ? `${stats.incompatible} không tương thích` : 'tương thích tốt'}). Chọn thể loại bất kỳ — câu hỏi của bạn được dùng nguyên vẹn, không qua AI.</div>`;
   const cards = wizardCompatGameOrder.map(gameType => {
     const meta = wizardGameMeta(gameType);
     const result = results.find(item => item.gameType === gameType);
@@ -35,8 +38,6 @@ function renderWizardRecommendFromBank() {
     </article>`;
   }).join('');
   const blocked = s.selectedGameType ? wizardBlockedParsed(s.selectedGameType) : [];
-  // Inline, never a dialog (#115 §2.4c): what the chosen genre would leave out, and
-  // what the teacher can do about it. Nothing is dropped unless they pick that action.
   const blockedNote = !blocked.length
     ? ''
     : `<div class="mt-[10px] text-[12px] px-2.5 py-2 rounded-lg bg-[#fff8e6] border border-[#f6e3b4] text-[#7a5b00] dark:bg-[#2d2614] dark:border-[#4a3d1a] dark:text-[#fbbf24] leading-relaxed" data-compat-blocked-note>
@@ -48,15 +49,9 @@ function renderWizardRecommendFromBank() {
           <button type="button" class="underline" data-wizard-action="bank-drop-blocked" data-game-type="${escapeHtml(s.selectedGameType)}">Bỏ các câu đó</button>
         </div>
       </div>`;
-  return `<section class="form-panel" data-wizard-step-body="recommend" data-wizard-bank-step="1">${header}
-    <div class="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[12px]" id="wizardRecommendations">${cards}</div>
-    ${blockedNote}
-    ${s.selectedGameType ? `<div class="field-hint mt-[10px]" data-wizard-selected-type="1">Đang chọn: <strong>${escapeHtml(wizardGameMeta(s.selectedGameType).label)}</strong>. Bấm “Tạo trò chơi” để hoàn tất — câu hỏi của bạn được dùng nguyên vẹn, không qua AI.</div>` : ''}
-    <div class="publish-actions">
-      <button class="btn btn-secondary" data-wizard-action="back"><span data-icon="arrow-left" data-icon-size="13"></span> Nhập giáo án</button>
-      <button class="btn btn-primary" id="wizardNextBtn" data-wizard-action="next"${s.selectedGameType ? '' : ' disabled'}${s.busy ? ' disabled' : ''}>${s.busy === 'save' ? '<span data-icon="loader-circle" data-icon-size="13" data-icon-class="animate-spin"></span> Đang tạo trò chơi…' : '<span data-icon="wand-sparkles" data-icon-size="13"></span> Tạo trò chơi <span data-icon="arrow-right" data-icon-size="13"></span>'}</button>
-    </div>
-  </section>`;
+  return `${header}
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[12px]" id="wizardRecommendations">${cards}</div>
+    ${blockedNote}`;
 }
 
 /** "2 câu điền khuyết, 1 câu đúng/sai" — counts only, no question text. */
@@ -108,73 +103,55 @@ function wizardDropBlockedQuestions(gameType) {
   render();
 }
 
-function renderWizardRecommend() {
+/**
+ * #406 — phần CHỌN thể loại của màn gộp. Không khung, không nút chuyển bước: khi giáo viên chọn, phần cấu
+ * hình hiện ngay bên dưới trong CÙNG màn hình.
+ */
+function wizardTypeSelectionHtml() {
   const s = wizardState;
   const loading = s.busy === 'recommend';
   const analysis = s.analysis;
-  // #115: questions were recognised, so the genre is chosen from real compatibility
-  // scores instead of a lesson analysis the run never produced.
+  // #115: questions were recognised, so the genre is chosen from real compatibility scores
+  // instead of a lesson analysis the run never produced.
   if ((s.importedMode || s.draftOrigin === 'source') && (s.questionCompatibility || []).length) {
-    return renderWizardRecommendFromBank();
+    return wizardBankSelectionHtml();
   }
-  const header = `<div class="section-head"><h3>Bước 3 · Chọn trò chơi</h3><span class="tag">2–3 gợi ý</span></div>
-    <div class="panel-sub">Gợi ý thể loại trò chơi phù hợp với giáo án. Bạn có thể chọn gợi ý hoặc chọn thể loại khác bên dưới.</div>`;
-
   if (!analysis) {
-    return `<section class="form-panel" data-wizard-step-body="recommend">${header}
-      <div class="field-hint">Chưa có phân tích. Hãy quay lại bước phân tích giáo án.</div>
-      <div class="publish-actions"><button class="btn btn-secondary" data-wizard-action="back"><span data-icon="arrow-left" data-icon-size="13"></span> Phân tích giáo án</button></div>
-    </section>`;
+    return `<div class="field-hint" data-wizard-selection-empty="1">Chưa có phân tích. Hãy quay lại bước phân tích giáo án.</div>`;
   }
-
   if (!s.recommendations.length) {
-    return `<section class="form-panel" data-wizard-step-body="recommend">${header}
+    return `<div data-wizard-selection-empty="1">
       <div class="field"><strong class="text-[12px] block mb-[6px]">Chủ đề: ${escapeHtml(analysis.topic || '—')}</strong>
         <small class="block text-[12px] text-[#5f6a7d]">${analysis.objectives.length} mục tiêu · ${analysis.keyConcepts.length} kiến thức trọng tâm</small></div>
       <div class="publish-actions">
         <button class="btn btn-primary" id="wizardRecommendBtn" data-wizard-action="recommend"${loading ? ' disabled' : ''}>${loading ? 'Đang chọn thể loại…' : '<span data-icon="wand-sparkles" data-icon-size="13"></span> Gợi ý thể loại phù hợp'}</button>
         ${loading ? '<button class="btn btn-secondary" data-wizard-action="cancel">Huỷ</button>' : ''}
-        <button class="btn btn-secondary" data-wizard-action="back"><span data-icon="arrow-left" data-icon-size="13"></span> Xem lại phân tích</button>
       </div>
       ${loading ? '<div class="field-hint" data-wizard-loading="recommend">Đang đối chiếu mục tiêu, kiến thức trọng tâm với 5 thể loại…</div>' : ''}
-    </section>`;
+    </div>`;
   }
-
-  return `<section class="form-panel" data-wizard-step-body="recommend">${header}
-    <div class="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[12px]" id="wizardRecommendations">
-      ${s.recommendations.map(recommendation => {
-        const meta = wizardGameMeta(recommendation.gameType);
-        // The config is the source of truth: a genre picked from "thể loại khác"
-        // has no recommendation id, but it is still the active choice.
-        const selected = recommendation.gameType === s.selectedGameType;
-        return `<article class="border rounded-[12px] p-[15px] bg-white min-w-0 flex flex-col gap-[8px] ${selected ? 'border-[#6258e8] shadow-[0_0_0_2px_#6258e826]' : 'border-line'}" data-wizard-recommendation="${escapeHtml(recommendation.id)}" data-game-type="${recommendation.gameType}" data-selected="${selected ? 'true' : 'false'}">
-          <div class="flex items-center gap-[9px]"><span class="text-[24px]">${meta.icon}</span><div class="min-w-0"><strong class="text-[13px] block">${escapeHtml(recommendation.title || meta.label)}</strong><small class="text-[12px] text-[#5f6a7d]">${escapeHtml(meta.label)} · gợi ý ${Number(recommendation.suggestedDurationMinutes) || 10} phút</small></div></div>
-          <p class="text-[12px] text-[#5b6478] leading-[1.6] m-0">${escapeHtml(recommendation.reason || recommendation.description || meta.hint)}</p>
-          ${recommendation.learningObjectiveIds && recommendation.learningObjectiveIds.length ? `<ul class="m-0 pl-[16px] text-[12px] text-[#4f5a6e]">${recommendation.learningObjectiveIds.map(id => `<li>${escapeHtml(wizardObjectiveTitle(id))}</li>`).join('')}</ul>` : ''}
-          <button class="btn ${selected ? 'btn-primary' : 'btn-secondary'} btn-small mt-auto" data-wizard-action="select" data-id="${escapeHtml(recommendation.id)}" data-game-type="${recommendation.gameType}" aria-pressed="${selected ? 'true' : 'false'}">${selected ? '✓ Đã chọn' : 'Chọn thể loại này'}</button>
-        </article>`;
-      }).join('')}
-    </div>
-    ${(() => {
-      const shown = new Set(s.recommendations.map(item => item.gameType));
-      const others = wizardGameTypeOrder.filter(gameType => !shown.has(gameType));
-      if (!others.length) return '';
-      return `<div class="field mt-[10px]"><small class="block text-[12px] text-[#5f6a7d] mb-[6px]">Thể loại khác:</small>
-        <div class="flex flex-wrap gap-[6px]">${others.map(gameType => {
-          const meta = wizardGameMeta(gameType);
-          const selected = gameType === s.selectedGameType;
-          return `<button class="btn ${selected ? 'btn-primary' : 'btn-secondary'} btn-small" data-wizard-action="select-type" data-game-type="${escapeHtml(gameType)}" aria-pressed="${selected ? 'true' : 'false'}">${selected ? '✓ ' : ''}${meta.icon} ${escapeHtml(meta.label)}</button>`;
-        }).join('')}</div></div>`;
-    })()}
-    ${s.selectedGameType ? `<div class="field-hint mt-[10px]" data-wizard-selected-type="1">✓ Đã chọn <strong>${escapeHtml(wizardGameMeta(s.selectedGameType).label)}</strong>. Bấm “Tiếp tục” để tuỳ chỉnh cấu hình.</div>` : ''}
-    <div class="publish-actions flex items-center justify-between gap-2 flex-wrap">
-      <div class="flex items-center gap-2">
-        <button class="btn btn-secondary" data-wizard-action="back"><span data-icon="arrow-left" data-icon-size="13"></span> Xem lại phân tích</button>
-        <button class="btn btn-secondary" data-wizard-action="rerun-recommend"${loading ? ' disabled' : ''}><span data-icon="refresh-cw" data-icon-size="13"></span> Gợi ý lại</button>
-      </div>
-      <button class="btn btn-primary" id="wizardNextBtn" data-wizard-action="next"${s.selectedGameType ? '' : ' disabled'}>Tiếp tục · Cấu hình <span data-icon="arrow-right" data-icon-size="13"></span></button>
-    </div>
-  </section>`;
+  const cards = s.recommendations.map(recommendation => {
+    const meta = wizardGameMeta(recommendation.gameType);
+    // The config is the source of truth: a genre picked from "thể loại khác"
+    // has no recommendation id, but it is still the active choice.
+    const selected = recommendation.gameType === s.selectedGameType;
+    return `<article class="border rounded-[12px] p-[15px] bg-white min-w-0 flex flex-col gap-[8px] ${selected ? 'border-[#6258e8] shadow-[0_0_0_2px_#6258e826]' : 'border-line'}" data-wizard-recommendation="${escapeHtml(recommendation.id)}" data-game-type="${recommendation.gameType}" data-selected="${selected ? 'true' : 'false'}">
+      <div class="flex items-center gap-[9px]"><span class="text-[24px]">${meta.icon}</span><div class="min-w-0"><strong class="text-[13px] block">${escapeHtml(recommendation.title || meta.label)}</strong><small class="text-[12px] text-[#5f6a7d]">${escapeHtml(meta.label)} · gợi ý ${Number(recommendation.suggestedDurationMinutes) || 10} phút</small></div></div>
+      <p class="text-[12px] text-[#5b6478] leading-[1.6] m-0">${escapeHtml(recommendation.reason || recommendation.description || meta.hint)}</p>
+      ${recommendation.learningObjectiveIds && recommendation.learningObjectiveIds.length ? `<ul class="m-0 pl-[16px] text-[12px] text-[#4f5a6e]">${recommendation.learningObjectiveIds.map(id => `<li>${escapeHtml(wizardObjectiveTitle(id))}</li>`).join('')}</ul>` : ''}
+      <button class="btn ${selected ? 'btn-primary' : 'btn-secondary'} btn-small mt-auto" data-wizard-action="select" data-id="${escapeHtml(recommendation.id)}" data-game-type="${recommendation.gameType}" aria-pressed="${selected ? 'true' : 'false'}">${selected ? '✓ Đã chọn' : 'Chọn thể loại này'}</button>
+    </article>`;
+  }).join('');
+  const shown = new Set(s.recommendations.map(item => item.gameType));
+  const others = wizardGameTypeOrder.filter(gameType => !shown.has(gameType));
+  const otherChips = !others.length ? '' : `<div class="field mt-[10px]"><small class="block text-[12px] text-[#5f6a7d] mb-[6px]">Thể loại khác:</small>
+      <div class="flex flex-wrap gap-[6px]">${others.map(gameType => {
+        const meta = wizardGameMeta(gameType);
+        const selected = gameType === s.selectedGameType;
+        return `<button class="btn ${selected ? 'btn-primary' : 'btn-secondary'} btn-small" data-wizard-action="select-type" data-game-type="${escapeHtml(gameType)}" aria-pressed="${selected ? 'true' : 'false'}">${selected ? '✓ ' : ''}${meta.icon} ${escapeHtml(meta.label)}</button>`;
+      }).join('')}</div></div>`;
+  return `<div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[12px]" id="wizardRecommendations">${cards}</div>
+    ${otherChips}`;
 }
 
 async function wizardRecommendRun() {
@@ -223,8 +200,10 @@ async function wizardRecommendSelect(recommendationId) {
   wizardState.selectedGameType = recommendation.gameType;
   wizardState.quick = null;
   if (changed || !wizardState.config) {
-    wizardState.config = wizardDefaultConfig(recommendation, wizardState.analysis);
-    wizardState.countTouched = false;
+    // #406: nhớ số lượng của thể loại ĐANG dùng trước khi dựng config mới, rồi mang theo trường chung.
+    wizardRememberGenreCount(wizardState.config);
+    wizardState.config = wizardConfigForGenreSwitch(wizardState.config, wizardDefaultConfig(recommendation, wizardState.analysis));
+    if (!wizardState.countTouched) wizardState.countTouched = false;
     wizardState.capacity = null;
   }
   if (outcome && outcome.kind === 'converted' && outcome.draft) {
@@ -234,8 +213,15 @@ async function wizardRecommendSelect(recommendationId) {
   } else if (staleDraft || (changed && !wizardState.draft)) {
     wizardDiscardGeneratedContent();
   }
+  // #406: màn gộp — chọn thể loại là chuyển sang trạng thái "đang cấu hình" trên CÙNG màn hình, và lưu
+  // dự án ngay để mở lại đúng chỗ (hợp đồng lưu dự án không đổi: project.step vẫn là 'configure').
+  if (wizardState.selectedGameType) {
+    wizardState.step = 'configure';
+    void wizardSaveProject('configure').catch(() => undefined);
+  }
   wizardClearMessages();
   render();
+  if (wizardState.selectedGameType && typeof wizardRevealConfigHost === 'function') wizardRevealConfigHost();
 }
 
 /**
@@ -258,8 +244,9 @@ async function wizardRecommendSelectType(gameType) {
   wizardState.selectedGameType = gameType;
   wizardState.quick = null;
   if (changed || !wizardState.config) {
-    wizardState.config = wizardDefaultConfig(suggested || { gameType }, wizardState.analysis);
-    wizardState.countTouched = false;
+    wizardRememberGenreCount(wizardState.config);
+    wizardState.config = wizardConfigForGenreSwitch(wizardState.config, wizardDefaultConfig(suggested || { gameType }, wizardState.analysis));
+    if (!wizardState.countTouched) wizardState.countTouched = false;
     wizardState.capacity = null;
   }
   if (outcome && outcome.kind === 'converted' && outcome.draft) {
@@ -269,8 +256,13 @@ async function wizardRecommendSelectType(gameType) {
   } else if (staleDraft || (changed && !wizardState.draft)) {
     wizardDiscardGeneratedContent();
   }
+  if (wizardState.selectedGameType) {
+    wizardState.step = 'configure';
+    void wizardSaveProject('configure').catch(() => undefined);
+  }
   wizardClearMessages();
   render();
+  if (wizardState.selectedGameType && typeof wizardRevealConfigHost === 'function') wizardRevealConfigHost();
 }
 
 async function wizardRecommendNext() {
@@ -304,20 +296,11 @@ async function wizardRecommendNext() {
     return;
   }
   if (!wizardState.selectedGameType) {
-    wizardSetError(new Error('Hãy chọn một thể loại trò chơi trước khi cấu hình.'));
+    wizardSetError(new Error('Hãy chọn một thể loại trò chơi trước khi tiếp tục.'));
     render();
     return;
   }
-  wizardState.busy = 'save';
-  wizardClearMessages();
-  render();
-  try {
-    wizardState.step = 'configure';
-    await wizardSaveProject('configure');
-    wizardSetNotice('Đã lưu lựa chọn thể loại. Bước tiếp theo: cấu hình chi tiết.');
-  } catch (error) {
-    wizardSetError(error);
-  }
-  wizardState.busy = '';
-  render();
+  // #406: cấu hình đã nằm ngay trên màn hình này, nên "Tiếp tục tạo nội dung" lưu cấu hình và sang bước tạo
+  // luôn — không còn bước thứ hai chỉ để điền form.
+  if (typeof wizardConfigureSave === 'function') return wizardConfigureSave(true);
 }

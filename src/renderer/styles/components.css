@@ -1192,8 +1192,8 @@ html[data-theme="dark"] .lib-search:focus-within{border-color:#8c84ff;background
    nó đè lên pill "Cách chơi" (đo được ở ảnh chụp #307). */
 .lib-item .lib-card-cover{padding-right:48px}
 .lib-card-glyph{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#ffffffcc;color:#4f46e5;box-shadow:0 1px 2px #1e293b14}
-.lib-card-kind{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5b5590}
-.lib-mode-pill{flex:0 1 auto;min-width:0;font-size:10.5px;font-weight:750;color:#4338ca;background:#ffffff8c;border:1px solid #ffffffaa;border-radius:999px;padding:3px 9px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lib-card-kind{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5b5590}
+.lib-mode-pill{flex:0 1 auto;min-width:0;font-size:11px;font-weight:750;color:#4338ca;background:#ffffff8c;border:1px solid #ffffffaa;border-radius:999px;padding:3px 9px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .lib-card.is-quiz .lib-card-cover{background:linear-gradient(135deg,#fff7ea,#fdeccd)}
 .lib-card.is-quiz .lib-card-glyph{color:#b45309}
 .lib-card.is-quiz .lib-card-kind{color:#8a5410}

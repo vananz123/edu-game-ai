@@ -58,6 +58,65 @@ function wizardApplyCapacity() {
   }
 }
 
+/**
+ * #406 — NHỚ số lượng theo từng thể loại trước khi đổi trò.
+ *
+ * Bản trước đổi thể loại là dựng lại config từ đầu: giáo viên vừa gõ "12 câu", chọn thử Ghép cặp rồi quay lại
+ * Đấu trường thì con số về mặc định — mất cấu hình mà không ai báo. Nay con số của từng trò được giữ lại.
+ */
+/**
+ * #406 — chọn thể loại xong thì ĐƯA PHẦN CẤU HÌNH vào khung nhìn.
+ *
+ * Màn gộp giữ danh sách thể loại ở trên và cấu hình ở dưới; ở 1366×768 (máy chiếu trong lớp) ô "Tên trò chơi"
+ * rơi xuống dưới đáy màn hình nếu không cuộn — cổng đo được y=798/768 ở lần đo đầu. Cuộn một lần ngay sau khi
+ * render, để giáo viên thấy ngay chỗ vừa mở ra mà không phải tự tìm.
+ */
+function wizardRevealConfigHost() {
+  setTimeout(() => {
+    const host = document.querySelector('[data-wizard-config-host="1"]');
+    if (host && typeof host.scrollIntoView === 'function') host.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, 0);
+}
+
+function wizardRememberGenreCount(config) {
+  if (!config || !config.gameType) return;
+  const key = typeof wizardCapacityCountKey === 'function' ? wizardCapacityCountKey(config.gameType) : '';
+  if (!key) return;
+  wizardState.genreCounts = wizardState.genreCounts || {};
+  wizardState.genreCounts[config.gameType] = { [key]: Number(config[key]) || 0 };
+}
+
+/**
+ * Cấu hình của thể loại MỚI = mặc định của nó + những gì thuộc về GIÁO VIÊN chứ không thuộc về thể loại.
+ *
+ * Trường chung (tên, chủ đề, môn, lớp, độ khó, thời lượng, chế độ tạo, đối tượng, hình thức, phong cách,
+ * mục tiêu trọng tâm) đi theo giáo viên. Số lượng là của riêng từng trò: lấy số đã nhớ cho thể loại ấy nếu
+ * có, nếu không thì để dự báo điền — và khi đã khôi phục số cũ thì cờ countTouched bật để dự báo không ghi đè.
+ */
+function wizardConfigForGenreSwitch(previous, fresh) {
+  if (!previous || !fresh) return fresh;
+  const carried = { ...fresh };
+  ['title', 'topic', 'subject', 'grade', 'difficulty', 'durationMinutes', 'audience', 'playMode', 'style', 'generationMode', 'answerMode']
+    .forEach(key => {
+      const value = previous[key];
+      if (value === undefined || value === null || value === '') return;
+      carried[key] = value;
+    });
+  if (Array.isArray(previous.focusObjectiveIds) && previous.focusObjectiveIds.length) {
+    carried.focusObjectiveIds = previous.focusObjectiveIds.slice();
+  }
+  const key = typeof wizardCapacityCountKey === 'function' ? wizardCapacityCountKey(fresh.gameType) : '';
+  if (key) {
+    const remembered = wizardState.genreCounts && wizardState.genreCounts[fresh.gameType];
+    const value = remembered ? Number(remembered[key]) : 0;
+    if (Number.isFinite(value) && value > 0) {
+      carried[key] = value;
+      wizardState.countTouched = true;
+    }
+  }
+  return carried;
+}
+
 /** Re-renders only the hint when the teacher types a different count. */
 function wizardUpdateCapacityUi() {
   const s = wizardState;
@@ -173,30 +232,19 @@ function wizardSetGenerationMode(mode) {
   return undefined;
 }
 
-function renderWizardConfigure() {
+/**
+ * #406 — phần CẤU HÌNH của màn gộp. Tách khỏi khung để màn "Chọn trò chơi & cấu hình" đặt nó ngay dưới
+ * danh sách thể loại, thay vì bắt giáo viên bấm "Tiếp tục" sang một trang thứ hai.
+ */
+function wizardConfigureFieldsHtml() {
   const s = wizardState;
   const config = s.config;
+  if (!config) return '';
   const analysis = s.analysis;
-  if (!config) {
-    return `<section class="form-panel" data-wizard-step-body="configure">
-      <div class="section-head"><h3>Bước 4 · Cấu hình trò chơi</h3></div>
-      <div class="field-hint">Chưa chọn thể loại trò chơi. Hãy quay lại bước chọn trò chơi.</div>
-      <div class="publish-actions"><button class="btn btn-secondary" data-wizard-action="back"><span data-icon="arrow-left" data-icon-size="13"></span> Chọn trò chơi</button></div>
-    </section>`;
-  }
   const meta = wizardGameMeta(config.gameType);
   const objectives = (analysis && analysis.objectives) || [];
-  // Fetch the prediction after this render (never during it), then patch the
-  // count field/hint in place when it arrives.
-  if (typeof wizardEnsureCapacity === 'function') {
-    setTimeout(() => {
-      if (wizardState.step === 'configure' && wizardState.config === config) wizardEnsureCapacity();
-    }, 0);
-  }
-
-  return `<section class="form-panel" data-wizard-step-body="configure">
-    <div class="section-head"><h3>Bước 4 · Cấu hình ${escapeHtml(meta.label)}</h3><span class="tag">${meta.icon} ${escapeHtml(config.gameType)}</span></div>
-    <div class="panel-sub">${escapeHtml(meta.hint)} Giáo viên có thể chỉnh lại toàn bộ trong trình soạn thảo sau khi tạo nội dung.</div>
+  const chosen = (config.focusObjectiveIds || []).length;
+  return `<div class="panel-sub" data-wizard-config-sub="1">${escapeHtml(meta.hint)} Giáo viên có thể chỉnh lại toàn bộ trong trình soạn thảo sau khi tạo nội dung.</div>
 
     ${wizardIsBankRun() ? wizardBankConfigureNote() : wizardModeChoice(config)}
 
@@ -217,7 +265,7 @@ function renderWizardConfigure() {
     </div>
 
     <!-- Tuỳ chọn nâng cao (Progressive Disclosure) -->
-    <details class="create-advanced-options border border-[#e2e8f0] dark:border-[#2a324b] rounded-xl bg-[#f8fafc] dark:bg-[#151a30] p-3 text-[#1e293b] dark:text-[#f1f5f9] transition-all mb-4">
+    <details class="create-advanced-options border border-[#e2e8f0] dark:border-[#2a324b] rounded-xl bg-[#f8fafc] dark:bg-[#151a30] p-3 text-[#1e293b] dark:text-[#f1f5f9] transition-all mb-3">
       <summary class="cursor-pointer text-[12px] font-bold text-[#4f46e5] dark:text-[#818cf8] flex items-center justify-between select-none list-none">
         <span class="flex items-center gap-2">
           <span data-icon="sliders-horizontal" data-icon-size="14"></span>
@@ -235,17 +283,53 @@ function renderWizardConfigure() {
       </div>
     </details>
 
-    ${objectives.length ? `<div class="section-head mt-[14px]"><h4>Mục tiêu trọng tâm</h4><small class="text-[12px] text-[#5f6a7d]">Bỏ chọn mục tiêu không muốn đưa vào trò chơi.</small></div>
-    <div class="grid gap-[6px]">${objectives.map(objective => `<label class="switch-row"><span class="switch-copy"><strong class="text-[12px]">${escapeHtml(objective.description)}</strong></span><input type="checkbox" data-wizard-focus="${escapeHtml(objective.id)}"${(config.focusObjectiveIds || []).includes(objective.id) ? ' checked' : ''}></label>`).join('')}</div>` : ''}
+    ${objectives.length ? `<details class="create-advanced-options border border-[#e2e8f0] dark:border-[#2a324b] rounded-xl bg-[#f8fafc] dark:bg-[#151a30] p-3 text-[#1e293b] dark:text-[#f1f5f9] mb-3">
+      <summary class="cursor-pointer text-[12px] font-bold text-[#4f46e5] dark:text-[#818cf8] flex items-center justify-between select-none list-none">
+        <span class="flex items-center gap-2"><span data-icon="target" data-icon-size="14"></span> Mục tiêu trọng tâm (${chosen}/${objectives.length} đang chọn)</span>
+        <span class="text-[11px] text-[#5f6a7d] dark:text-[#94a3b8] font-normal">Mở rộng / thu gọn ▾</span>
+      </summary>
+      <div class="mt-3 pt-3 border-t border-[#e2e8f0] dark:border-[#2a324b] grid gap-[6px]">${objectives.map(objective => `<label class="switch-row"><span class="switch-copy"><strong class="text-[12px]">${escapeHtml(objective.description)}</strong></span><input type="checkbox" data-wizard-focus="${escapeHtml(objective.id)}"${(config.focusObjectiveIds || []).includes(objective.id) ? ' checked' : ''}></label>`).join('')}</div>
+    </details>` : ''}`;
+}
 
+/**
+ * #406 — MỘT màn cho bước 3+4: "Chọn trò chơi & cấu hình".
+ *
+ * Trước đây: chọn thể loại ở bước 3 → bấm "Tiếp tục · Cấu hình" → một trang khác chỉ có form. Giáo viên phải
+ * đi qua một bước trống, và mỗi lần đổi ý về thể loại lại quay về đầu. Nay chọn thể loại là cấu hình hiện
+ * ngay dưới, một nút cuối "Tiếp tục tạo nội dung".
+ */
+function renderWizardSetup() {
+  const s = wizardState;
+  const config = s.config;
+  // Fetch the prediction AFTER this render (never during it), then patch the count field/hint in place.
+  if (config && typeof wizardEnsureCapacity === 'function') {
+    setTimeout(() => {
+      if ((wizardState.step === 'recommend' || wizardState.step === 'configure') && wizardState.config === config) {
+        wizardEnsureCapacity();
+      }
+    }, 0);
+  }
+  const meta = config ? wizardGameMeta(config.gameType) : null;
+  const nextLabel = wizardIsBankRun()
+    ? `Tiếp tục · ${s.gameSnapshot ? 'Mở bước lưu' : 'Lưu vào thư viện'}`
+    : 'Tiếp tục tạo nội dung';
+  return `<section class="form-panel wizard-setup" data-wizard-setup="1" data-wizard-step-body="recommend">
+    <div class="section-head"><h3>Bước 3 · Chọn trò chơi &amp; cấu hình</h3>
+      <span class="tag">${meta ? `${meta.icon} ${escapeHtml(meta.label)}` : '2–3 gợi ý'}</span></div>
+    <div class="panel-sub">Chọn thể loại — cấu hình chính hiện ngay bên dưới. Đổi thể loại vẫn giữ tên, chủ đề,
+      môn, lớp và số lượng bạn đã tự chỉnh cho từng trò.</div>
+    ${wizardTypeSelectionHtml()}
+    ${config ? `<div class="wizard-config-host mt-[14px] pt-[14px] border-t border-line" data-wizard-step-body="configure" data-wizard-config-host="1">
+      <div class="section-head"><h4>Cấu hình ${escapeHtml(meta.label)}</h4><span class="tag">${escapeHtml(config.gameType)}</span></div>
+      ${wizardConfigureFieldsHtml()}
+    </div>` : ''}
     <div class="publish-actions flex items-center justify-between gap-2 flex-wrap">
       <div class="flex items-center gap-2">
-        <button class="btn btn-secondary" data-wizard-action="back"><span data-icon="arrow-left" data-icon-size="13"></span> Chọn trò chơi</button>
+        <button class="btn btn-secondary" data-wizard-action="back"><span data-icon="arrow-left" data-icon-size="13"></span> Xem lại phân tích</button>
         <button class="btn btn-secondary" data-wizard-action="save"${s.busy ? ' disabled' : ''}>${s.busy === 'save' ? 'Đang lưu…' : 'Lưu dự án'}</button>
       </div>
-      ${wizardIsBankRun()
-        ? `<button class="btn btn-primary" id="wizardNextBtn" data-wizard-action="next"${s.busy ? ' disabled' : ''}>Xong · ${s.gameSnapshot ? 'Mở bước lưu' : 'Lưu vào thư viện'} <span data-icon="arrow-right" data-icon-size="13"></span></button>`
-        : `<button class="btn btn-primary" id="wizardNextBtn" data-wizard-action="next"${s.busy ? ' disabled' : ''}>Tiếp tục · Tạo nội dung <span data-icon="arrow-right" data-icon-size="13"></span></button>`}
+      <button class="btn btn-primary" id="wizardNextBtn" data-wizard-action="next"${config && !s.busy ? '' : ' disabled'}>${nextLabel} <span data-icon="arrow-right" data-icon-size="13"></span></button>
     </div>
   </section>`;
 }

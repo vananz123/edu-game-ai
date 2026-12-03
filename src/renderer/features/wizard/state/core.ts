@@ -7,11 +7,18 @@
  * and call the helpers below; rendering is plain template strings like the rest
  * of the renderer.
  */
+/**
+ * #406 — Bước 3 và 4 là MỘT màn hình: "Chọn trò chơi & cấu hình".
+ *
+ * Chọn thể loại rồi bấm "Tiếp tục" để sang một trang cấu hình riêng bắt giáo viên đi qua một bước trống
+ * (một danh sách thẻ rồi một form không liên quan gì tới thẻ vừa bấm). Nay chọn thể loại là cấu hình hiện
+ * ngay bên dưới. Hợp đồng lưu dự án KHÔNG đổi: `project.step` vẫn là `'recommend'` / `'configure'` như cũ,
+ * `wizardStepIndex()` ánh xạ cả hai về cùng một mục trong thanh bước, nên dự án đã lưu vẫn mở đúng.
+ */
 const wizardSteps = [
   { id: 'input', label: 'Nhập giáo án', short: 'Nhập' },
   { id: 'analyze', label: 'Phân tích giáo án', short: 'Phân tích' },
-  { id: 'recommend', label: 'Chọn trò chơi', short: 'Gợi ý' },
-  { id: 'configure', label: 'Cấu hình trò chơi', short: 'Cấu hình' },
+  { id: 'recommend', label: 'Chọn trò chơi & cấu hình', short: 'Chọn & cấu hình' },
   { id: 'generate', label: 'Tạo nội dung', short: 'Tạo nội dung' }
 ];
 
@@ -63,6 +70,8 @@ const wizardState = {
   context: null, // O3: which lesson chunks fed the prompt
   capacity: null, // O12: predicted item count for the current document + model + mode
   countTouched: false, // teacher edited the item count; auto-adjust must not override it
+  // #406: số lượng đã chỉnh, NHỚ theo từng thể loại — đổi trò rồi quay lại thì con số cũ còn đó.
+  genreCounts: {},
   quick: null, // O13: inline confirmation for "AI gợi ý & tạo ngay"
   busy: '', // '' | 'analyze' | 'recommend' | 'generate' | 'save'
   // #349: the Cloud AI line under its button. Kept in STATE because every `render()`
@@ -155,7 +164,10 @@ function wizardNow() {
 
 function wizardStepIndex(step) {
   if (step === 'edit' || step === 'done') return wizardSteps.length - 1;
-  const index = wizardSteps.findIndex(item => item.id === step);
+  // #406: 'configure' is the same screen as 'recommend' — one step in the bar, two internal
+  // states (no genre chosen yet / genre chosen and being configured).
+  const id = step === 'configure' ? 'recommend' : step;
+  const index = wizardSteps.findIndex(item => item.id === id);
   return index < 0 ? 0 : index;
 }
 
@@ -531,6 +543,7 @@ function wizardReset() {
     context: null,
     capacity: null,
     countTouched: false,
+    genreCounts: {},
     quick: null,
     busy: '',
     cloudStatus: '',
