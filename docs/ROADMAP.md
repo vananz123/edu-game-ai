@@ -22,6 +22,15 @@
 
 
 
+
+## Đường dẫn trang theo mẫu Windows Settings (#409, 2026-12-02)
+
+- Cha **xám** (`--muted`, weight 600), `›` mảnh 11px opacity .85, trang hiện tại **đậm** (700/800 mực chính).
+- Hover đổi sang mực chính + gạch chân; mũi tên `←` giữ tím làm dấu "bấm để lùi".
+- Cùng baseline, khe 8px, hộp dòng ≥ 1,15× cỡ chữ (không cắt nét).
+- `ui-page-trail-check` 38 → **42/42** (#409a…d, đo cả theme sáng và tối).
+- Còn treo: cảm giác đệm dọc ở máy chiếu; audit toàn màn hình tối của trang soạn; phát hành v0.5.9.
+
 ## Hàng công cụ câu hỏi + kéo-thả đánh dấu bẩn (#408, 2026-12-02)
 
 - Đầu thẻ câu hỏi còn HAI cụm; khe giữa các nút thao tác 143px → **5px** ở 1366/1920/820/600, có xuống dòng.

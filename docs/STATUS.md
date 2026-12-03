@@ -6,6 +6,39 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #409 — Đường dẫn trang theo mẫu breadcrumb Windows Settings (cha xám · › mảnh · con đậm)
+
+**Bối cảnh.** Mẫu gửi kèm — `docs/archive/Screenshot 2026-12-03 222811.png`, dải **634×78px**, đúng một
+hàng `Bluetooth & devices › Devices`: nhãn cha **xám**, mũi tên `›` **mảnh xám**, trang hiện tại **đen
+đậm**. Đường dẫn của app đang để mắt cha màu **tím thương hiệu + weight 600**, nên nó **ngang hàng** với
+trang đang mở: hai liên kết cùng nổi, không còn "tôi đang ở đây".
+
+**Đã làm** (`src/renderer/styles/navigation.css`, chỉ CSS — markup `page-trail.ts` giữ nguyên):
+1. Mắt cha dùng `color: inherit` ⇒ mực xám `var(--muted)`; hover **đổi sang** `var(--text)` + gạch chân (trước
+   chỉ gạch chân), nên liên kết vẫn thấy bấm được khi trỏ vào. Đo được: link `rgb(95,106,125)` = đúng token
+   `--muted`, không còn `--purple` `rgb(98,88,232)`; weight **600**.
+2. Mắt cuối `var(--text)` + weight **700** (trong header 18px/800) — **đậm hơn mắt cha**, đúng tương phản bậc
+   thang của mẫu.
+3. Dấu `›` nhỏ hơn chữ (**11px** so với 12/18px), `opacity .85`, xám — một dấu ngăn, không phải mắt thứ ba.
+4. `align-items: baseline`, khe **8px** (trước 6px), `line-height 1.5`/header 1.25 — ba mắt cùng một dòng,
+   hộp dòng **22px cho 18px chữ** (leading đủ, không cắt nét).
+5. Mũi tên `←` về giữ **màu thương hiệu**: đó là thứ duy nhất trong dòng nói "bấm được để lùi", còn nhãn chữ
+   đi theo mực xám như mẫu.
+
+**Kiểm.** `tsc` sạch · unit **128/128** · `check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0
+(1369 hàm, 11 045 chỗ gọi) · `check:ui-test-syntax` 0 · `npm run build:tauri` + `cargo tauri build` OK ·
+**`ui-page-trail-check` 38 → 42/42** — thêm bốn phép đo `#409a…d`: mắt cha **đúng mực xám** và **không phải
+tím thương hiệu** (weight ≤ 700) · mắt cuối **đậm hơn** mắt cha (700/800 so với 600) và đúng mực chính · dấu
+`›` nhỏ hơn + opacity .85 · ba mắt cùng dòng, khe **8px**, hộp dòng ≥ 1,15× cỡ chữ (không cắt nét).
+Cùng lượt xanh trên cùng binary: `ui-dark-surface` 33/33 · `ui-lesson-games` 64/64 · `ui-lesson-page` 23/23 ·
+`ui-editor-question-row` 13/13 · `ui-input-routing` 52/52 · `ui-wizard-setup` 14/14.
+Ảnh: `tests/ui/shots/review9-trail-light.png`, `review9-trail-dark.png` — nhãn cha xám, `›` nhỏ xám, trang hiện
+tại đen đậm, cùng baseline, không cắt chữ.
+
+**Chưa kiểm.** Mẫu của Windows có ~50% chiều cao là khoảng trống trên/dưới; đường dẫn của app nằm trong header
+nên giữ hộp dòng gọn (22px) thay vì đệm dọc — chưa đo cảm giác ở máy chiếu; tương phản ở theme tối đo qua
+cổng chữ của `ui-page-trail-check`, chưa audit toàn màn bằng `ui-dark-surface` khi đang mở trình soạn.
+
 ### #408 — Hàng công cụ thẻ câu hỏi thành HAI cụm; kéo-thả biết mình đã làm bẩn
 
 **Bối cảnh.** Đầu thẻ câu hỏi để `justify-content:space-between` chia khoảng trống cho **từng** phần tử: ở
@@ -81,53 +114,3 @@ tràn ngang).
 
 **Chưa kiểm.** Bố cục ở ≤600px và 1920 của cả hai trạng thái; ẩn/hiện khi cửa sổ hẹp (dưới 1180px) nơi lưới
 vốn đã một cột.
-
-### #406 — Bước 3+4 gộp thành MỘT màn "Chọn trò chơi & cấu hình"
-
-**Bối cảnh.** Chọn thể loại (bước 3) rồi bấm "Tiếp tục · Cấu hình" để sang một trang thứ hai chỉ có form
-(bước 4): giáo viên đi qua một bước trống, và mỗi lần đổi ý về thể loại lại phải quay về đầu. Tệ hơn, đổi thể
-loại dựng lại config từ đầu — số câu giáo viên vừa gõ về mặc định mà không ai báo.
-
-**Đã làm.**
-1. **Một màn, một nút.** `renderWizardSetup()` dựng cả hai phần: danh sách thể loại ở trên, cấu hình của thể
-   loại ĐANG chọn hiện ngay dưới (`data-wizard-config-host`), chân màn hình chỉ còn **"Tiếp tục tạo nội
-   dung"**. `wizardNext()` ở cả `recommend` lẫn `configure` gọi `wizardRecommendNext()` → lưu cấu hình → sang
-   bước tạo. Chọn thể loại giờ **đưa phần cấu hình vào khung nhìn** (`wizardRevealConfigHost`): ở 1366×768 ô
-   "Tên trò chơi" từng nằm ở y=798/768.
-2. **Hợp đồng lưu dự án KHÔNG đổi.** `wizardSteps` còn 4 mục (bước 4 thành `generate`), nhưng `project.step`
-   vẫn là `'recommend'`/`'configure'` như cũ; `wizardStepIndex()` ánh xạ `'configure'` về cùng một mục, nên dự
-   án đã lưu vẫn mở đúng. Dự án lưu ở `configure` mở lại là màn gộp với đúng thể loại + cấu hình.
-3. **Đổi thể loại không mất cấu hình.** `wizardRememberGenreCount()` nhớ số lượng của từng trò;
-   `wizardConfigForGenreSwitch()` mang theo trường CHUNG (tên, chủ đề, môn, lớp, độ khó, thời lượng, chế độ
-   tạo, đối tượng, hình thức, phong cách, mục tiêu trọng tâm) và khôi phục số lượng của trò được quay lại
-   (đặt `countTouched` để dự báo không ghi đè).
-4. **Dự báo vẫn đúng.** Prediction về sau chỉ điền khi `!countTouched`; số giáo viên tự chỉnh (kể cả khi mở
-   lại dự án đã lưu cấu hình) không bị ghi đè — sửa thêm: `wizardOpenProject` nay coi **cấu hình đã lưu** là
-   đã chốt số lượng (cổng đo được: lưu 11, mở lại thành 4).
-5. **Nhánh ngân hàng câu hỏi vẫn không dùng AI.** Bỏ bản nháp cũ nay **giữ `draftSource`** khi
-   `draftOrigin === 'source'` — trước đó nó bị xoá và màn gộp mời Fast/Thinking cho một lần chạy không gọi
-   model. Nhánh này cũng không còn nút "Tiếp tục · Cấu hình".
-6. **Hướng dẫn gộp theo (#405).** Bảng tạo chỉ còn MỘT lời: AI trước → tự dựng offline; ghép 2–12 trò; dán
-   tay; mọi đường ra bản nháp phải "Lưu bài học". Không còn "Tạo bằng AI"/"Tạo từ giáo án này".
-7. **Chữ nhỏ hơn 11px** trong thẻ Thư viện (`lib-card-kind`, `lib-mode-pill` 10,5px) được nâng lên **11px** —
-   cổng `ui-typography-readability-check` bắt được.
-
-**Kiểm.** `tsc` sạch · unit **128/128** (nhóm `ui-wizard-refinement` cập nhật: hàng nút cuối nay nằm ở màn gộp,
-không còn nút "Tiếp tục · Cấu hình") · `npm run check` sạch · `verify:css` **66/66** ·
-`check:renderer-globals` 0 (1362 hàm, 11 020 chỗ gọi) · `check:ui-test-syntax` 0 · `npm run build:tauri` +
-`cargo tauri build` OK.
-Cổng trên binary mới (cùng một lượt): **`ui-wizard-setup-check` mới, 9/9** (`#406a…i`: một màn + cấu hình
-trong khung nhìn y=400/768 · thanh bước 4 mục, không còn bước `configure` · một nút cuối bấm được · đổi thể
-loại giữ tên/môn/lớp · quay lại trò cũ giữ số 9 · dự báo 4 nhưng ô giữ 11 · lưu rồi mở lại đúng 11/11 và có
-khối cấu hình · ngân hàng câu hỏi 0 lựa chọn AI + ghi chú "không dùng AI" · dọn sạch 0 dự án tạm) ·
-`ui-draft-guard-check` 10/10 · `ui-input-routing-check` 52/52 · `ui-wizard-structure-check` 19/19 ·
-`ui-wizard-motion-check` 8/8 · `ui-wizard-cloud-check` 11/11 · `ui-wizard-cancel-genre-check` 8/8 ·
-`ui-dark-surface-check` 29/29 · `ui-typography-readability-check` PASS (sau khi nâng 11px) ·
-`ui-lesson-games-check` 64/64 · `ui-page-trail-check` 38/38 · `ui-lesson-page-check` 23/23 ·
-`ui-results-rename-check` 11/11 · `ui-account-check` 21/21 · `ui-account-guest-check` 17/17 ·
-`ui-ai-provider-wizard-check` PASS · `ui-project-selection-check` PASS.
-Ảnh: `tests/ui/shots/review6-setup-merged-406.png` (sáng) và `review6-setup-merged-dark-406.png` (tối) — thẻ
-thể loại và form là một cột liền, không lớp phủ, không tràn ngang.
-
-**Chưa kiểm.** Bố cục ở ≤600px và 1920 (ảnh đo chạy 1366×768); nhánh AI **thành công thật** qua gateway thật
-(cổng vẫn dùng `window.cloudGenerateLesson` giả); cảnh báo rời trang khi còn bản nháp.

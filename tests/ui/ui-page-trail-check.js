@@ -157,6 +157,61 @@ const CONTRAST = String.raw`(() => {
   await c.evaluate(`document.documentElement.setAttribute('data-theme','light'); 1`);
   await c.settle(500);
 
+  /* #409 — mẫu breadcrumb của Windows Settings (docs/archive/Screenshot 2026-12-03 222811.png):
+     mắt CHA xám, mũi tên mảnh xám, mắt CUỐI đen đậm. Trước #409 mắt cha tím thương hiệu + weight 600,
+     nên nó ngang hàng với trang đang mở: hai liên kết cùng nổi, không còn "tôi đang ở đây". */
+  const hierarchy = await c.evaluate(String.raw`(() => {
+    const trail = document.querySelector('.page-trail.is-head');
+    if (!trail) return { error: 'không có đường dẫn trong header' };
+    const link = trail.querySelector('.page-trail-link');
+    const sep = trail.querySelector('.page-trail-sep');
+    const current = trail.querySelector('.page-trail-current');
+    const root = getComputedStyle(document.documentElement);
+    const ink = (value) => { const probe = document.createElement('span'); probe.style.color = value.trim(); document.body.appendChild(probe); const out = getComputedStyle(probe).color; probe.remove(); return out; };
+    const rgb = (value) => { const m = String(value).match(/(\d+),\s*(\d+),\s*(\d+)/); return m ? 'rgb(' + m[1] + ', ' + m[2] + ', ' + m[3] + ')' : value; };
+    const style = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { color: rgb(cs.color), weight: Number(cs.fontWeight) || 400, size: Math.round(parseFloat(cs.fontSize) * 10) / 10, top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) }; };
+    const trailBox = trail.getBoundingClientRect();
+    return {
+      muted: rgb(ink(root.getPropertyValue('--muted'))),
+      text: rgb(ink(root.getPropertyValue('--text'))),
+      brand: rgb(ink(root.getPropertyValue('--purple'))),
+      link: style(link), sep: style(sep), current: style(current),
+      colGap: Math.round(parseFloat(getComputedStyle(trail).columnGap) || 0),
+      trailH: Math.round(trailBox.height),
+      paddingTop: Math.round(parseFloat(getComputedStyle(trail).paddingTop) || 0),
+      sepOpacity: Number(getComputedStyle(sep).opacity)
+    };
+  })()`);
+  check('#409a mắt CHA dùng mực xám của token (không phải tím thương hiệu) — mẫu: "Bluetooth & devices"',
+    !hierarchy.error && hierarchy.link.color === hierarchy.muted && hierarchy.link.color !== hierarchy.brand &&
+      hierarchy.link.weight <= 700,
+    hierarchy.error ? hierarchy.error :
+      'link=' + hierarchy.link.color + ' · muted=' + hierarchy.muted + ' · brand=' + hierarchy.brand +
+        ' · weight=' + hierarchy.link.weight);
+  check('#409b mắt CUỐI dùng mực chính và đậm hơn mắt cha — mẫu: "Devices" in đậm/đen',
+    !hierarchy.error && hierarchy.current.color === hierarchy.text &&
+      hierarchy.current.weight >= 700 && hierarchy.current.weight > hierarchy.link.weight,
+    hierarchy.error ? hierarchy.error :
+      'current=' + hierarchy.current.color + '/' + hierarchy.current.weight +
+        ' · link=' + hierarchy.link.color + '/' + hierarchy.link.weight);
+  check('#409c dấu › nhỏ hơn và mờ hơn cả hai mắt — một dấu ngăn, không phải một mắt thứ ba',
+    !hierarchy.error && hierarchy.sep.size <= hierarchy.link.size &&
+      hierarchy.sepOpacity >= 0.7 && hierarchy.sepOpacity <= 0.9,
+    hierarchy.error ? hierarchy.error :
+      'cỡ ›=' + hierarchy.sep.size + 'px (link ' + hierarchy.link.size + 'px) · opacity=' +
+        hierarchy.sepOpacity);
+  /* "Không bị cắt" đo bằng HỘP DÒNG, không bằng padding: hộp của <h1> phải cao hơn cỡ chữ ít nhất
+     1,15 lần, tức còn leading trên/dưới cho nét cao và dấu xuống. Đòi thêm padding dọc chỉ làm header
+     cao lên mà không thêm một pixel chữ nào — bản đầu của phép đo này đỏ oan vì thế. */
+  check('#409d ba mắt nằm trên CÙNG một dòng, khe 8px, hộp dòng đủ leading (không bị cắt nét)',
+    !hierarchy.error && hierarchy.colGap >= 6 && hierarchy.colGap <= 10 &&
+      Math.abs(hierarchy.link.bottom - hierarchy.current.bottom) <= 3 &&
+      hierarchy.current.h >= hierarchy.current.size * 1.15,
+    hierarchy.error ? hierarchy.error :
+      'khe=' + hierarchy.colGap + 'px · đáy link/current=' + hierarchy.link.bottom + '/' +
+        hierarchy.current.bottom + ' · hộp dòng=' + hierarchy.current.h + 'px cho ' +
+        hierarchy.current.size + 'px chữ');
+
   // 3. Bấm mắt cha ⇒ về thư viện, đường dẫn biến mất.
   await c.evaluate(`document.querySelector('.page-trail [data-page-trail-parent]').click(); 1`);
   await c.settle(900);

@@ -6761,3 +6761,18 @@ có** đường offline). Luật: sau mỗi lần gộp/bỏ nút, grep tên nú
    con (`.editor-art-swap`, `.editor-art-buttons select`, `input`/`textarea`), nên luật tối phải phủ đúng
    những lớp ấy — `ui-dark-surface-check` không mở trình soạn nên đã bỏ sót 5 nút trắng cho tới khi cổng
    #408 đo `.editor-question`.
+
+### #409 — Đường dẫn là BẬC THANG mực, không phải hai liên kết cùng nổi
+
+1. **Nhãn cha xám, trang hiện tại đậm.** Mẫu breadcrumb của Windows Settings đặt cha ở mực phụ và trang đang
+   mở ở mực chính + đậm. Bản trước để cha **tím thương hiệu weight 600** ⇒ hai mắt cùng nổi, câu "tôi đang ở
+   đây" biến mất. Luật: đường dẫn là **ba tầng mực** (cha · dấu ngăn · hiện tại), không phải hai nút ngang hàng.
+2. **Liên kết xám vẫn phải thấy bấm được.** Vì cha không còn màu thương hiệu, `:hover` **đổi màu** sang mực
+   chính (không chỉ gạch chân) và mũi tên `←` giữ tím — thứ duy nhất trong dòng nói "bấm để lùi".
+3. **Dấu `›` là dấu ngăn, không phải mắt thứ ba.** Nhỏ hơn cả hai nhãn (11px), xám, opacity .85 — nếu nó to
+   bằng chữ thì mắt đọc nó thành một mục.
+4. **"Không bị cắt" là chuyện HỘP DÒNG, không phải padding.** Đo bằng hộp của `<h1>` so với cỡ chữ (≥ 1,15×),
+   không đòi đệm dọc: thêm padding chỉ làm header cao lên mà không thêm một pixel chữ nào — bản đầu của phép
+   đo #409d đỏ oan vì thế.
+5. **Đo CẢ HAI theme trong cùng cổng.** Mắt cha/mắt cuối/dấu › là ba mực khác nhau; một theme sáng đẹp không
+   nói gì về theme tối, nên cổng #409 đo tương phản ở cả hai trước khi kết luận.

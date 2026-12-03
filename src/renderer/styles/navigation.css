@@ -340,26 +340,34 @@ html[data-sidebar="hidden"] .app-shell > .sidebar { display: none; }
    Một dòng nhỏ ngay trên đầu trang, không phải một thanh: nó trả lời "tôi đang ở đâu"
    chứ không phải một chỗ để bấm. Chỉ trang CON mới có (pageTrailHtml trả '' cho cấp 1),
    nên sáu trang chính không bị thêm một dòng vô nghĩa. */
+/* #409 — mẫu: breadcrumb của Windows Settings (docs/archive/Screenshot 2026-12-03 222811.png).
+   Mắt CHA là chữ xám, mũi tên mảnh xám, mắt CUỐI là chữ đen đậm: ba tầng mực, một hướng đọc.
+   Bản trước để mắt cha màu tím thương hiệu + weight 600, nên nó tranh chỗ với mắt cuối (cùng đậm,
+   cùng nổi) — người đọc không thấy "tôi đang ở đây" mà thấy hai liên kết ngang nhau. */
 .page-trail {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  font-size: 12px; line-height: 1.4; color: var(--muted); margin: 0 0 8px;
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; line-height: 1.5; color: var(--muted); margin: 0 0 8px;
 }
 .page-trail-link {
   appearance: none; background: none; border: 0; padding: 0; margin: 0;
-  font: inherit; color: var(--purple); cursor: pointer; border-radius: 4px;
+  font: inherit; color: inherit; cursor: pointer; border-radius: 4px;
 }
-.page-trail-link:hover { text-decoration: underline; }
+.page-trail-link:hover { color: var(--text); text-decoration: underline; }
 .page-trail-link:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
-.page-trail-sep { color: var(--muted); opacity: .7; }
-.page-trail-current { color: var(--text); font-weight: 600; }
+.page-trail-sep { color: var(--muted); opacity: .85; font-size: 11px; }
+.page-trail-current { color: var(--text); font-weight: 700; }
 /* Phiên bản nằm TRONG header trình soạn thảo: cùng cột với tiêu đề, sát trên `<h1>`.
    `line-height: 1` + margin 2px để nó là một dòng phụ, không phải một khối riêng. */
-.page-trail.is-head { margin: 0; gap: 6px; line-height: 1.2; align-items: baseline; }
-.page-trail.is-head .page-trail-link { font-weight: 600; }
+.page-trail.is-head { margin: 0; gap: 8px; line-height: 1.25; align-items: baseline; }
+.page-trail.is-head .page-trail-link { font-weight: 600; color: var(--muted); }
+.page-trail.is-head .page-trail-link:hover { color: var(--text); }
 /* Mắt cuối LÀ <h1>: nó giữ cỡ chữ tiêu đề, không bị 12px của thanh đường dẫn kéo xuống. */
 .page-trail.is-head .page-trail-current {
   font-size: 18px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2;
   color: var(--text, #1e293b); margin: 0;
 }
 .page-trail.is-head .page-trail-sep { transform: translateY(-2px); }
-.page-trail-arrow { font-size: 13px; line-height: 1; }
+/* Mũi tên về giữ màu thương hiệu: đó là thứ DUY NHẤT trong dòng nói "bấm được để lùi", còn
+   nhãn chữ đi theo mực xám như mẫu. */
+.page-trail-arrow { font-size: 13px; line-height: 1; color: var(--purple); }
+.page-trail.is-head .page-trail-link:hover .page-trail-arrow { color: var(--purple); }
