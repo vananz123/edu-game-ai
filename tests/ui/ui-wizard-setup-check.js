@@ -239,6 +239,34 @@ const SETUP = String.raw`(async () => {
     'bước lưu=' + reopen.savedStep + ' · mở lại ở=' + reopen.step + ' · thể loại=' + reopen.type +
       ' · số lượng=' + reopen.count + '/' + reopen.before.count + ' · khối cấu hình=' + reopen.hasConfigHost);
 
+  /* 4b. QUAY LẠI rồi quay vào: về đúng bước phân tích, và khi vào lại thì cấu hình vẫn còn. */
+  const backForth = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const before = { type: wizardState.config ? wizardState.config.gameType : '', title: wizardState.config ? wizardState.config.title : '' };
+    const back = document.querySelector('[data-wizard-step-body="recommend"] [data-wizard-action="back"]');
+    if (!back) return { error: 'không có nút quay lại trên màn gộp' };
+    back.click();
+    await sleep(700);
+    const afterBack = { step: wizardState.step, page: state.page };
+    wizardGoto('recommend');
+    await sleep(900);
+    const input = document.querySelector('[data-wizard-config="title"]');
+    return {
+      before,
+      afterBack,
+      step: wizardState.step,
+      title: input ? input.value : '',
+      hasConfigHost: Boolean(document.querySelector('[data-wizard-config-host="1"]'))
+    };
+  })()`);
+  check('#406j "Xem lại phân tích" về đúng bước phân tích, rồi vào lại thì cấu hình vẫn còn nguyên',
+    !backForth.error && backForth.afterBack.step === 'analyze' && backForth.afterBack.page === 'create-wizard' &&
+      backForth.hasConfigHost === true && backForth.title === backForth.before.title &&
+      backForth.title.length > 0,
+    backForth.error ? backForth.error :
+      'quay lại=' + backForth.afterBack.step + '/' + backForth.afterBack.page + ' · vào lại=' +
+        backForth.step + ' · tên="' + backForth.title + '" · khối cấu hình=' + backForth.hasConfigHost);
+
   /* 5. Nhánh ngân hàng câu hỏi: KHÔNG hiện lựa chọn AI (Fast/Thinking), nút cuối nói "Lưu vào thư viện". */
   const bank = await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
