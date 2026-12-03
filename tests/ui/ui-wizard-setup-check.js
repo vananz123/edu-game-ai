@@ -293,6 +293,8 @@ const SETUP = String.raw`(async () => {
     const afterHide = {
       ...measure(),
       attr: document.documentElement.getAttribute('data-wizard-projects'),
+      // Lựa chọn phải sống qua lần MỞ APP sau, không chỉ qua lần vẽ lại trong phiên này.
+      stored: (() => { try { return String(localStorage.getItem('edugame.wizard.projects') || ''); } catch (e) { return 'blocked'; } })(),
       revealHidden: document.querySelector('[data-wizard-projects-show]').hidden
     };
     // Vẽ lại (đổi bước rồi quay lại) — trạng thái phải còn, vì nó nằm trên <html> chứ không trên <aside>.
@@ -316,7 +318,8 @@ const SETUP = String.raw`(async () => {
     togglePanel.error ? togglePanel.error : 'cột=' + togglePanel.before.column + 'px');
   check('#407b ẩn cột ⇒ lưới thành MỘT cột (aside biến mất, form rộng hơn hẳn) và nút "Hiện" xuất hiện',
     !togglePanel.error && togglePanel.afterHide.attr === 'hidden' && togglePanel.afterHide.column === 0 &&
-      togglePanel.afterHide.layout > togglePanel.before.layout + 200 && togglePanel.afterHide.revealHidden === false,
+      togglePanel.afterHide.layout > togglePanel.before.layout + 200 &&
+      togglePanel.afterHide.revealHidden === false && togglePanel.afterHide.stored === 'hidden',
     togglePanel.error ? togglePanel.error :
       'attr=' + togglePanel.afterHide.attr + ' · cột=' + togglePanel.afterHide.column +
         'px · lưới ' + togglePanel.before.layout + ' → ' + togglePanel.afterHide.layout +
