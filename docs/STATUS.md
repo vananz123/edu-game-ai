@@ -6,6 +6,59 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #410 — "Xoá" phải xoá: `confirm()` của bản Tauri bị ACL từ chối; danh sách đọc lại mỗi lần mở; báo chặng có tên
+
+**Bối cảnh.** Chủ dự án báo hai lỗi trên bản đóng gói trong cùng một lượt: (1) "lỗi không xóa được" — bấm
+**Xoá** một bài học trò chơi thì không có gì xảy ra: không hộp thoại, không mất bài, không một dòng báo;
+(2) "chuyển giữa các chặng không có thông báo". Cả hai đo lại được trên binary trước khi sửa.
+
+**Lỗi 1 — `await` cũng NÉM, và nó ném vào chỗ bấm nút.** `confirmAction` bọc lời gọi `confirm(...)` trong
+`try`, nhưng **`await Promise.resolve(answer)`** nằm NGOÀI. Trong bản Tauri `confirm` là shim gọi
+`plugin:dialog|message`; capability của cửa sổ chính chỉ có `core:default`, nên lời gọi **reject**:
+`Command plugin:dialog|message not allowed by ACL`. Lỗi ấy thoát ra khỏi handler click ⇒ không hộp thoại,
+không xoá, không toast — và **mọi** thao tác không hoàn tác được của app đều đi qua đây. Không mở quyền
+`dialog:`: `tests/unit/tauri-contract.test.ts` CẤM quyền ấy (frontend không được chạm hộp thoại/tệp), nên
+chữa đúng chỗ là **hộp thoại trong app**:
+1. `confirmAction` bắt cả lỗi đồng bộ lẫn Promise reject ⇒ `askConfirm()`;
+2. `askConfirm()` (`src/renderer/shared/dialog-confirm.ts`) là modal trong app, cùng bộ class
+   `.modal*`/`.ask-text-modal`, `Enter` = đồng ý, `Esc`/bấm nền = huỷ, phím gắn vào **chính lớp phủ** (gỡ
+   node là gỡ listener — không để lại một `keydown` bắt `Enter` của trang sau);
+3. `closeAllDialogs()` gọi `__cancel` của hộp đang chờ **trước khi** gỡ: bỏ node mà không settle thì
+   `await confirmAction(...)` ở nơi gọi treo mãi.
+
+**Lỗi 2 — danh sách chỉ đọc kho khi CHƯA có dữ liệu.** Trang chỉ đọc khi `!loaded` (hoặc khi danh sách
+RỖNG đã cũ), nên một lần đọc xong là đứng im: đo được kho **6** bài mà màn hình vẽ **5** thẻ, bài vừa lưu
+chỉ hiện sau khi khởi động lại app. `navigate()` giờ đặt `lessonGamesState.loaded = false` khi mở trang Bài
+học trò chơi — chỗ DUY NHẤT biết "người dùng vừa bước vào trang"; luật chống vòng lặp của #397b trong thân
+trang giữ nguyên.
+
+**Lỗi 3 — "chuyển chặng" tự động chỉ nói "Chặng 2/3".** Ở chế độ "Chạy cả bài", dòng báo chuyển chặng giờ
+mang **tên chặng**: `Sang Chặng 2/3 · Ôn tập ánh sáng và bóng tối qua thí nghiệm 2` — đo được **371px**,
+2 dòng, trong khung nhìn, không tràn ngang ở 1366×768. Khung "Chuyển chặng" (#399) vẫn KHÔNG hiện trong chế
+độ tự động, đúng thiết kế.
+
+**Kiểm.** `tsc` sạch · unit **128/128** · `check` sạch · `verify:css` **66/66** ·
+`check:renderer-globals` 0 (1370 hàm, 11 067 chỗ gọi) · `check:ui-test-syntax` 0 (86 tệp) · `build:tauri` +
+`cargo tauri build` OK · **`ui-confirm-cancel-check` 5 → 13/13** (ACL từ chối ⇒ hộp thoại trong app hiện
+đúng câu hỏi + hai nút "Huỷ"/"Đồng ý" · nút Đồng ý trong màn hình và bấm trúng · Huỷ ⇒ không xoá · Đồng ý ⇒
+xoá đúng 3 · Esc ⇒ huỷ, không để lại phím Enter treo) · **`ui-lesson-games-check` 64 → 65/65** (lưu một bài
+trong lúc danh sách đang hiện, sang trang khác rồi quay lại ⇒ thẻ mới xuất hiện, 6 → 7 thẻ) ·
+**`ui-lesson-autorun-full` 5/5** + dòng báo có tên chặng. Cùng lượt xanh trên cùng binary: `ui-page-trail`
+45/45 · `ui-wizard-setup` 14/14 · `ui-editor-question-row` 13/13 · `ui-lesson-page` 23/23 · `ui-input-routing`
+52/52 · `ui-dark-surface` 33/33 · `ui-typography-readability` PASS · `ui-wizard-cloud` 11/11 ·
+`ui-wizard-structure` 19/19 · `ui-wizard-motion` 8/8 · `ui-wizard-cancel-genre` 8/8 · `ui-draft-guard` 10/10 ·
+`ui-results-rename` 11/11 · `ui-editor-cloud` 15/15.
+Hộp xác nhận đo ở 1366/1024/820/600: rộng **460px**, luôn trong khung nhìn, hai nút cùng hàng, không tràn
+ngang; theme tối giữ **hòn đảo sáng** như mọi `.modal` khác của app (chữ `#172033` trên `#fff` = **16,3:1**).
+Ảnh: `tests/ui/shots/review10-confirm-dialog-410.png` (câu hỏi dài xuống 3 dòng, hai nút cùng hàng) ·
+`review10-confirm-410.png` (sau khi xoá: thẻ biến mất, toast "Đã xoá bài học.") ·
+`review10-autorun-toast-410.png` (dòng "Sang Chặng 2/3 · <tên chặng>" ở góc phải dưới).
+
+**Chưa kiểm.** "Đồng ý" khi chính thao tác xoá thất bại giữa đường (lỗi từ `deleteGameLessons` sau khi đã
+đồng ý) · nhánh `confirm()` của Electron thật (chỉ đo qua stub boolean) · hộp thoại khi trang đang cuộn sâu
+(lớp phủ `position:fixed`, chưa đo với trang dài) · và toàn bộ nợ cũ của #409 giữ nguyên (breadcrumb ở
+<600px, audit tối toàn màn khi đang mở trình soạn).
+
 ### #409 — Đường dẫn trang theo mẫu breadcrumb Windows Settings (cha xám · › mảnh · con đậm)
 
 **Bối cảnh.** Mẫu gửi kèm — `docs/archive/Screenshot 2026-12-03 222811.png`, dải **634×78px**, đúng một
@@ -91,35 +144,3 @@ Cùng lượt xanh: `ui-item-assets-editor-check` 157/157 · `ui-dark-surface-ch
 **Chưa kiểm.** Cửa sổ rất hẹp (< 480px) nơi cụm công cụ có thể cần xuống hai dòng; cảnh báo đóng cửa sổ của
 trình soạn qua hộp thoại Tauri thật (cổng đo `beforeunload` + hàm đọc cờ, không đóng app thật); kéo-thả bằng
 chuột thật (cổng dùng `DragEvent` tổng hợp, như các cổng #294/#369).
-
-### #407 — Ẩn/hiện cột "Dự án đang làm" trên màn tạo trò chơi
-
-**Bối cảnh.** Cột "Dự án đang làm" chiếm `minmax(270px,.8fr)` bên phải (đo được **340px** ở 1366×768). Khi giáo
-viên đang soạn một bài mới, nó không giúp gì mà còn đẩy form cấu hình xuống; trên máy chiếu trong lớp, 340px
-ấy là chỗ của câu hỏi và đáp án.
-
-**Đã làm.** Thêm công tắc ẩn/hiện, theo đúng luật của #368 (thanh bên):
-1. `src/renderer/features/wizard/projects-panel.ts` — `wizardProjectsPrefRead/apply/set/toggle/init`, trạng thái ở
-   `document.documentElement.dataset.wizardProjects` (`shown` | `hidden`) và nhớ trong `localStorage`
-   (`edugame.wizard.projects`). Trạng thái nằm **ngoài** `#wizardRoot` vì mỗi lần `render()` dựng lại phần thân —
-   một class trên `<aside>` sẽ mất y như #368.
-2. Nút **"Ẩn"** nằm ngay trong phần đầu cột; nút **"Dự án đang làm (N)"** hiện ở phần đầu trang khi cột đã ẩn
-   (chỉ khi đó mới có nghĩa). Phần đầu trang đọc trạng thái lúc vẽ (`wizardProjectsIsHidden()`), nên một lần vẽ
-   lại không làm nút hiện sai chỗ.
-3. CSS (`wizard.css`): ẩn thì lưới phải thành **MỘT cột** (`grid-template-columns:minmax(0,1fr)`), không chỉ
-   `display:none` cái `<aside>` — nếu chỉ ẩn aside, lưới vẫn giữ cột 270px và form vẫn hẹp y như cũ.
-4. `bootstrap.ts` gọi `initWizardProjectsToggle()` **trước** lần vẽ đầu tiên, như `initSidebarToggle()`.
-
-**Kiểm.** `tsc` sạch · unit **128/128** · `check` sạch · `verify:css` **66/66** ·
-`check:renderer-globals` 0 (1368 hàm, 11 039 chỗ gọi) · `check:ui-test-syntax` 0 · `build:tauri` +
-`cargo tauri build` OK · **`ui-wizard-setup-check` 10 → 14/14** (#407a…d: cột hiện mặc định 340px + có nút Ẩn ·
-ẩn ⇒ cột 0px, cột nội dung **724 → 1076px**, nút "Hiện" hiện ra · ẩn sống qua lần vẽ lại · bấm "Dự án đang
-làm" ⇒ cột về 340px và cột nội dung về 724px) · `ui-draft-guard` 10/10 · `ui-input-routing` 52/52 ·
-`ui-wizard-structure` 19/19 · `ui-wizard-motion` 8/8 · `ui-dark-surface` 29/29 · `ui-typography-readability`
-PASS.
-Ảnh: `tests/ui/shots/review7-panel-shown-407.png`, `review7-panel-hidden-407.png`,
-`review7-panel-hidden-dark-407.png` — ẩn cột thì form rộng hết (cấu hình ở y=381/768, trong khung nhìn, không
-tràn ngang).
-
-**Chưa kiểm.** Bố cục ở ≤600px và 1920 của cả hai trạng thái; ẩn/hiện khi cửa sổ hẹp (dưới 1180px) nơi lưới
-vốn đã một cột.

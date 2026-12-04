@@ -2024,6 +2024,49 @@ async function saveDraft(c, waitMs = 2200) {
   check('#403 bài học tạm của lượt đo này đã được dọn (không để lại rác trong kho)',
     cleaned403.leftover === 0, 'đã xoá ' + cleaned403.removed + ' bài · còn lại ' + cleaned403.leftover);
 
+  /* #410 — một bài vừa lưu phải XUẤT HIỆN khi giáo viên quay lại danh sách.
+     Đo được trên bản đóng gói: kho có 6 bài mà màn hình vẽ 5 thẻ, và bài mới chỉ hiện sau khi khởi
+     động lại app — trang chỉ đọc kho khi "chưa có dữ liệu", nên danh sách đã đọc một lần là đứng im.
+     Phép đo này lưu một bài trong lúc danh sách ĐANG hiện, rồi đi sang trang khác và quay lại. */
+  const listRefresh = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const question = (id, n) => ({ id, type: 'multiple-choice', prompt: 'Câu ' + n + '?',
+      options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'a', explanation: '', points: 100 });
+    const now = new Date().toISOString();
+    const title = 'Bài tạm #410 — danh sách phải đọc lại';
+    const lesson = { schemaVersion: 1, title, subject: 'Sinh học', grade: '7', description: '', objectives: ['Mục tiêu'],
+      totalMinutes: 10, sourceLessonId: null, sourceName: '', createdAt: now, updatedAt: now,
+      stages: [1, 2].map((n) => ({ id: 'stage-0' + n, order: n, phase: 'khoi-dong', title: 'Chặng ' + n, objective: 'x',
+        description: '', durationMinutes: 5, gameType: 'quiz', reason: 'đo', game: { id: 'lesson-stage-' + n,
+          title: 'Trò ' + n, subject: 'Sinh học', grade: '7', topic: '', template: 'quiz', description: '', tags: [],
+          sourceName: '', createdAt: now, questions: [question('q' + n, n)] } })) };
+    navigate('lesson-games');
+    await sleep(1200);
+    const before = document.querySelectorAll('[data-lesson-card]').length;
+    const saved = await desktop.call('saveGameLesson', lesson);
+    await sleep(300);
+    const whileLoaded = document.querySelectorAll('[data-lesson-card]').length;
+    navigate('lesson-plans');
+    await sleep(700);
+    navigate('lesson-games');
+    await sleep(1800);
+    const card = saved && saved.id ? document.querySelector('[data-lesson-card="' + saved.id + '"]') : null;
+    const result = { id: saved && saved.id ? saved.id : null, before, whileLoaded,
+      after: document.querySelectorAll('[data-lesson-card]').length, appeared: Boolean(card),
+      hasTitle: card ? new RegExp(title).test(String(card.textContent || '')) : false };
+    if (result.id) await desktop.call('deleteGameLessons', [result.id]);
+    lessonGamesState.open = null;
+    lessonGamesState.loaded = false;
+    navigate('lesson-games');
+    await sleep(900);
+    return result;
+  })()`);
+  check('#410 bài vừa lưu xuất hiện khi quay lại danh sách (trang đọc lại kho mỗi lần mở)',
+    listRefresh.id && listRefresh.appeared === true && listRefresh.hasTitle === true &&
+      listRefresh.after === listRefresh.before + 1,
+    'trước ' + listRefresh.before + ' thẻ · trong lúc danh sách đang hiện ' + listRefresh.whileLoaded +
+      ' · sau khi quay lại ' + listRefresh.after + ' · thấy thẻ=' + listRefresh.appeared);
+
   const lessonId = created.lessonId;
   await c.evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(lessonId)}]).then(() => { lessonGamesState.lessons = lessonGamesState.lessons.filter((x) => x.id !== ${JSON.stringify(lessonId)}); render(); })`);
   await c.settle(1200);

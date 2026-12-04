@@ -6784,3 +6784,24 @@ nhảy cỡ, nên mắt đọc chúng như hai thứ khác loại chứ không p
 một cỡ** cho cả hai nhãn; khác biệt là xám/nhẹ so với đen/đậm. Luật: trong một đường dẫn, **cùng cỡ chữ**;
 phân cấp chỉ bằng `color` + `font-weight`. Dấu `›` và mũi tên `←` thì phải **nhỏ hơn** chữ — chúng là dấu,
 không phải mắt. Một biến `--trail-size` giữ cả cụm, để không ai lỡ đổi một nửa rồi lại lệch.
+
+### #410 — Một câu hỏi xoá không bao giờ được biến mất; một bài vừa lưu phải hiện ra
+
+1. **`confirmAction` phải bắt cả lỗi của `await`, không chỉ lỗi đồng bộ.** `confirm()` của Tauri là một lời
+   gọi IPC; thiếu quyền ACL thì **Promise reject**, và một `await` ngoài `try` ném thẳng vào chỗ bấm nút.
+   Đo được: bấm "Xoá" một bài học ⇒ không hộp thoại, không xoá, không lỗi nào thấy được. Luật: **mọi** đường
+   hỏi Yes/No đi qua một hàm duy nhất, và hàm ấy không được để câu trả lời rơi mất.
+2. **Không mở quyền `dialog:` cho frontend — hộp thoại là của APP.** `tauri-contract.test` cấm quyền ấy, và
+   đúng: một frontend chạm được hộp thoại hệ điều hành là mở thêm một cửa. Đường dự phòng vì thế là
+   `askConfirm()` — cùng bộ class `.modal*`, `Enter`/`Esc`, nằm trong lớp phủ riêng để `closeAllDialogs()`
+   dọn được khi đổi trang.
+3. **Bỏ node mà không settle là treo lời gọi.** `closeAllDialogs()` phải gọi `__cancel` của hộp đang chờ
+   trước khi `remove()`: nếu không, `await confirmAction(...)` không bao giờ trả về và thao tác xoá đứng giữa
+   đường. Phím gắn vào **lớp phủ**, không vào `document` — gỡ node là gỡ luôn listener.
+4. **Một trang chỉ đọc kho khi "chưa có dữ liệu" là một danh sách đứng im.** `navigate()` đặt
+   `loaded = false` cho trang Bài học trò chơi: đó là chỗ duy nhất biết "người dùng vừa bước vào trang". Luật
+   chống vòng lặp của #397b vẫn nằm trong thân trang (không tự bật `loading`, `loadedAt` có hạn dùng) — đọc
+   lại mỗi lần MỞ không mâu thuẫn với nó.
+5. **Chuyển chặng tự động phải nói TÊN chặng.** "Chặng 2/3" là con số dễ trôi qua mắt nhất ở màn hình thứ
+   hai của lớp; thêm tên chặng (và giữ khung "Chuyển chặng" cho chế độ chạy từng chặng) mới trả lời được
+   "chuyển giữa các chặng không có thông báo".

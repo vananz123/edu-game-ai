@@ -1482,6 +1482,11 @@ html[data-theme="dark"] .account-quota-line{color:#94a3b8}
 .ask-text-input:focus{outline:2px solid #8c84ff;outline-offset:1px;border-color:#8c84ff}
 .ask-text-hint{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--text-2,#5b5680)}
 
+/* #410: hộp Yes/No trong app — dự phòng khi `confirm()` của runtime bị ACL từ chối.
+   `pre-line` vì câu hỏi xoá là nhiều dòng (câu hỏi + hậu quả); mực theo token để theme tối đọc được. */
+.ask-confirm-message{margin:0;font-size:14px;line-height:1.55;color:var(--text,#1b2438);white-space:pre-line}
+html[data-theme="dark"] .ask-confirm-message{color:var(--text)}
+
 /* === #383 — những mặt phẳng còn sót màu SÁNG ở theme tối =====================
    Đo bằng cách quét DOM (quét cả 7 trang, tính alpha trộn với nền cha) ở 1366x768:
    63 phần tử có nền sáng, và chúng chỉ thuộc BỐN lớp — nghĩa là không phải "dark

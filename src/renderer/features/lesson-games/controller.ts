@@ -352,7 +352,11 @@ function lessonGameScheduleNextStage(lesson, finishedStageId) {
     const running = lessonGamesState.running;
     if (running && String(running.stageId) !== String(finishedStageId)) return;
     if (state.page !== 'lesson-game') return;
-    toast('Chặng ' + position.position + '/' + position.total);
+    /* #410 — chuyển chặng tự động phải NÓI nó đang đi đâu. Một dòng "Chặng 2/3" trống tên là thứ dễ
+       trôi qua mắt nhất ở màn hình thứ hai của lớp; thêm tên chặng để giáo viên nhận ra bài đang chạy. */
+    const nextStage = lessonStagesOf(lesson).find((stage) => stage.id === nextId);
+    const nextTitle = nextStage && nextStage.title ? String(nextStage.title).trim() : '';
+    toast('Sang Chặng ' + position.position + '/' + position.total + (nextTitle ? ' · ' + nextTitle : ''));
     lessonGameStartStage(nextId);
   }, 2200);
 }

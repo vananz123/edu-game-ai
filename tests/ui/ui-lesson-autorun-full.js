@@ -180,8 +180,13 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
   // 3. Tự chơi: mỗi vòng nhìn màn hình rồi chọn hành động ĐÚNG loại trò đang hiện.
   const log = [];
   let noticesDuringRun = 0;
+  /* #410 — "chuyển giữa các chặng không có thông báo": ở chế độ tự động, chặng kế được mời bằng một
+     dòng toast ngắn. Ghi lại mọi câu toast khác nhau để cuối lượt kiểm nó có TÊN chặng, không chỉ số. */
+  const toastsDuringRun = [];
   for (let round = 0; round < 90; round += 1) {
     const step = await evaluate(AUTO_STEP);
+    const toastText = await evaluate(`(document.querySelector('.toast') || {}).textContent || ''`);
+    if (toastText && toastsDuringRun[toastsDuringRun.length - 1] !== String(toastText).trim()) toastsDuringRun.push(String(toastText).trim());
     log.push(step.action + (step.stageId ? '@' + step.stageId : ''));
     // #399: trong "Chạy cả bài" không được có khung "Chuyển chặng" ở bất kỳ vòng nào.
     if (typeof step.notices === 'number') noticesDuringRun = Math.max(noticesDuringRun, step.notices);
@@ -220,6 +225,10 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
   console.log(noticesDuringRun === 0
     ? 'khung "Chuyển chặng": KHÔNG hiện lần nào trong chế độ tự động (đúng thiết kế)'
     : 'LỖI: khung "Chuyển chặng" đã hiện ' + noticesDuringRun + ' lần trong chế độ tự động');
+  const namedTransition = toastsDuringRun.find((text) => /^Sang Chặng \d+\/\d+ · \S/u.test(text)) || '';
+  console.log(namedTransition
+    ? 'dòng báo tự chuyển chặng có tên chặng: "' + namedTransition.slice(0, 64) + '"'
+    : 'LỖI: dòng báo tự chuyển chặng không nói tên chặng — ' + JSON.stringify(toastsDuringRun.slice(0, 6)));
 
   /* 3b. #399b — chặng CUỐI: chơi lại chặng cuối tới hết rồi đóng màn kết quả ⇒ khung "Chuyển chặng"
      phải nói "Xong ✓" và KHÔNG mời "Sang Chặng N+1" (không có chặng nào sau nó). Chơi lại là đường
@@ -271,5 +280,5 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
   const removed = await evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(created.lessonId)}]).then((r) => ({ r }))`);
   const leftover = await evaluate(`desktop.call('listGameLessons').then((list) => (list || []).filter((x) => x.id === ${JSON.stringify(created.lessonId)}).length)`);
   console.log('dọn dẹp: còn ' + leftover + ' bài học của phép đo');
-  process.exit(done === final.rows.length && leftover === 0 ? 0 : 1);
+  process.exit(done === final.rows.length && leftover === 0 && namedTransition ? 0 : 1);
 })().catch((error) => { console.error(error); process.exit(1); });

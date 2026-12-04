@@ -10,6 +10,12 @@ function navigate(page) {
   // thảo từ một nơi khác sẽ hiện breadcrumb của lần trước — một câu sai về vị trí.
   if (typeof pageTrailParent === 'function' && !pageTrailParent(page)) state.pageParent = '';
   state.search = '';
+  /* #410 — mỗi lần MỞ trang Bài học trò chơi là một lần ĐỌC LẠI danh sách. Trước đây trang chỉ đọc khi
+     chưa có dữ liệu (và chỉ đọc lại khi danh sách RỖNG đã cũ), nên một bài vừa lưu xong không bao giờ
+     xuất hiện: đo được kho có 6 bài mà màn hình vẽ 5 thẻ cho tới khi khởi động lại app. Đặt `loaded`
+     về false ở đây là chỗ DUY NHẤT biết "người dùng vừa bước vào trang"; thân trang vẫn giữ nguyên
+     luật chống vòng lặp của #397b. */
+  if (page === 'lesson-games' && typeof lessonGamesState !== 'undefined') lessonGamesState.loaded = false;
   render();
   if (page === 'my-projects') refreshProjectsPage();
   if (page === 'lesson-plans') refreshLessonLibraryPage();

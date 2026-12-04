@@ -1141,6 +1141,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+- [x] **#410 — xoá được, danh sách đọc lại, báo chặng có tên**: `confirmAction` bắt cả Promise reject (Tauri
+  thiếu quyền `dialog:allow-message` ⇒ bấm Xoá chết lặng) và rơi về hộp thoại trong app `askConfirm()`;
+  `closeAllDialogs()` settle hộp đang chờ; `navigate('lesson-games')` đọc lại kho (đo được 6 bài / 5 thẻ);
+  dòng báo "Chạy cả bài" mang tên chặng. Cổng `ui-confirm-cancel-check` **5 → 13/13**,
+  `ui-lesson-games-check` **64 → 65/65**, `ui-lesson-autorun-full` **5/5**.
 - [x] **#385c — "Tiếp tục" đúng chỗ**: đóng giữa chừng lưu ảnh chụp `{gameIndex, answers}` trong TIẾN
   TRÌNH (không phải nội dung), "Tiếp tục" đặt lại đúng câu + sổ đáp án (chỉ quiz/tình huống; ba trò
   còn lại chơi lại từ đầu, có ghi lý do). Cổng `ui-lesson-games-check` **22/22**. Còn lại: AI sinh cấu

@@ -62,7 +62,7 @@ const SNAPSHOT = String.raw`(() => {
   // Dọn trước: bỏ mọi "tài liệu thử" còn sót của lần chạy hỏng trước.
   await c.evaluate(`window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(String(e.message))); 1`);
   await c.evaluate(String.raw`(async () => {
-    const docs = await desktop.call('listLessonDocuments').catch(() => []);
+    const docs = await desktop.call('listLessonLibrary').catch(() => []);
     const stale = (Array.isArray(docs) ? docs : []).filter((d) => /^Cổng 380 — tài liệu thử /u.test(d.name || ''));
     if (stale.length) await desktop.call('deleteLessonDocuments', stale.map((d) => d.id));
     return stale.length;
@@ -152,15 +152,106 @@ const SNAPSHOT = String.raw`(() => {
   check('true đồng bộ (Electron, bấm đồng ý) ⇒ vẫn xoá đúng 3',
     afterSyncOk.seedAlive === 0, 'còn ' + afterSyncOk.seedAlive + '/3 · toast="' + afterSyncOk.toast + '"');
 
+  // 5. #410 — runtime TỪ CHỐI `confirm()` (Tauri thiếu quyền `dialog:allow-message`: Promise reject).
+  //    Đo trên bản đóng gói: lỗi ấy ném vào chỗ bấm nút, nên bấm "Xoá" KHÔNG hiện hộp thoại nào,
+  //    KHÔNG xoá gì, KHÔNG toast — thao tác xoá chết lặng. Giờ phải rơi về hộp thoại TRONG app.
+  const ids3 = await c.evaluate(seed);
+  await c.evaluate(`window.__seedIds = ${JSON.stringify(ids3)}`);
+  await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-plans"]').click(); 1`);
+  await c.settle(1200);
+  const askState = String.raw`(() => {
+    const overlay = document.querySelector('.ask-confirm-backdrop');
+    const ok = overlay && overlay.querySelector('[data-ask-ok]');
+    const message = overlay && overlay.querySelector('.ask-confirm-message');
+    return {
+      open: Boolean(overlay),
+      message: message ? String(message.textContent || '').trim() : '',
+      buttons: overlay ? [...overlay.querySelectorAll('.modal-foot .btn')].map((b) => String(b.textContent || '').trim()) : [],
+      inViewport: (() => {
+        if (!ok) return false;
+        const box = ok.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return box.width > 0 && box.height > 0 && box.top >= 0 && box.bottom <= window.innerHeight &&
+          (hit === ok || ok.contains(hit));
+      })(),
+    };
+  })()`;
+  await pickSeedDocs();
+  await c.evaluate(`window.confirm = () => Promise.reject(new Error('Command plugin:dialog|message not allowed by ACL')); 1`);
+  await c.evaluate(`document.querySelector('#lessonDeleteSelectedBtn').click(); 1`);
+  await c.settle(1200);
+  const askOpen = await c.evaluate(askState);
+  check('ACL từ chối confirm() ⇒ hộp thoại TRONG app hiện ra với đúng câu hỏi xoá',
+    askOpen.open && /Xoá 3 giáo án/u.test(askOpen.message) && askOpen.buttons.join(',') === 'Huỷ,Đồng ý',
+    JSON.stringify({ open: askOpen.open, message: askOpen.message.slice(0, 80), buttons: askOpen.buttons }));
+  check('nút "Đồng ý" của hộp thoại trong app nằm trong màn hình và bấm trúng được',
+    askOpen.inViewport, 'nút không bấm trúng được hoặc nằm ngoài màn hình');
+
+  const askCancel = await c.evaluate(`(() => { const b = document.querySelector('.ask-confirm-backdrop [data-ask-cancel]'); if (!b) return false; b.click(); return true; })()`);
+  await c.settle(600);
+  const afterAskCancel = await c.evaluate(`(async () => {
+    const docs = (await desktop.call('listLessonLibrary').catch(() => [])) || [];
+    return { open: Boolean(document.querySelector('.ask-confirm-backdrop')),
+      alive: (window.__seedIds || []).filter((id) => docs.some((d) => d.id === id)).length,
+      toast: (document.querySelector('.toast') || {}).textContent || '' };
+  })()`);
+  check('bấm "Huỷ" trong hộp thoại ấy ⇒ KHÔNG xoá gì, hộp thoại đóng',
+    askCancel && !afterAskCancel.open && afterAskCancel.alive === SEED_COUNT,
+    'mở=' + afterAskCancel.open + ' · còn ' + afterAskCancel.alive + '/3 · toast="' + afterAskCancel.toast + '"');
+
+  await pickSeedDocs();
+  await c.evaluate(`document.querySelector('#lessonDeleteSelectedBtn').click(); 1`);
+  await c.settle(1000);
+  const askOk = await c.evaluate(`(() => { const b = document.querySelector('.ask-confirm-backdrop [data-ask-ok]'); if (!b) return false; b.click(); return true; })()`);
+  await c.settle(2000);
+  const afterAskOk = await c.evaluate(`(async () => {
+    const docs = (await desktop.call('listLessonLibrary').catch(() => [])) || [];
+    return { open: Boolean(document.querySelector('.ask-confirm-backdrop')),
+      alive: (window.__seedIds || []).filter((id) => docs.some((d) => d.id === id)).length,
+      toast: (document.querySelector('.toast') || {}).textContent || '' };
+  })()`);
+  check('bấm "Đồng ý" trong hộp thoại ấy ⇒ xoá đúng 3 (không phải huỷ lặng)',
+    askOk && !afterAskOk.open && afterAskOk.alive === 0 && /Đã xoá 3 giáo án/u.test(afterAskOk.toast),
+    'mở=' + afterAskOk.open + ' · còn ' + afterAskOk.alive + '/3 · toast="' + afterAskOk.toast + '"');
+
+  // Esc cũng phải là huỷ, và KHÔNG để lại một `keydown` bắt phím của trang sau khi hộp thoại đóng.
+  const ids4 = await c.evaluate(seed);
+  await c.evaluate(`window.__seedIds = ${JSON.stringify(ids4)}`);
+  await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-plans"]').click(); 1`);
+  await c.settle(1200);
+  await pickSeedDocs();
+  await c.evaluate(`document.querySelector('#lessonDeleteSelectedBtn').click(); 1`);
+  await c.settle(900);
+  const escKey = await c.evaluate(`(() => {
+    const overlay = document.querySelector('.ask-confirm-backdrop');
+    if (!overlay) return false;
+    overlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    return true;
+  })()`);
+  await c.settle(600);
+  const afterEsc = await c.evaluate(`(async () => {
+    const docs = (await desktop.call('listLessonLibrary').catch(() => [])) || [];
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    return { open: Boolean(document.querySelector('.ask-confirm-backdrop')),
+      alive: (window.__seedIds || []).filter((id) => docs.some((d) => d.id === id)).length };
+  })()`);
+  check('Esc trong hộp thoại ấy ⇒ huỷ (không xoá) và không để lại phím Enter treo trên trang',
+    escKey && !afterEsc.open && afterEsc.alive === SEED_COUNT,
+    'mở=' + afterEsc.open + ' · còn ' + afterEsc.alive + '/3');
+
   const errs = await c.evaluate(`(window.__errs || []).slice(-4)`);
-  check('không có lỗi JavaScript nào trong suốt bốn lượt', errs.length === 0, JSON.stringify(errs));
+  check('không có lỗi JavaScript nào trong suốt các lượt', errs.length === 0, JSON.stringify(errs));
 
   // Dọn: xoá mọi tài liệu thử còn lại.
   const left = await c.evaluate(String.raw`(async () => {
-    const docs = await desktop.call('listLessonDocuments').catch(() => []);
-    const stale = (Array.isArray(docs) ? docs : []).filter((d) => /^Cổng 380 — tài liệu thử /u.test(d.name || ''));
+    const docs = await desktop.call('listLessonLibrary').catch(() => []);
+    // #410: quét CẢ hai tiền tố (380 của cổng cũ, 410 của hộp thoại trong app mới). Chỉ đụng vào
+    // tài liệu do chính cổng này tạo — giáo án thật của giáo viên không khớp mẫu.
+    const isSeed = (doc) => /^Cổng (380|410) /u.test(String((doc && doc.name) || ''));
+    const stale = (Array.isArray(docs) ? docs : []).filter(isSeed);
     if (stale.length) await desktop.call('deleteLessonDocuments', stale.map((d) => d.id));
-    return stale.length;
+    const rest = (await desktop.call('listLessonLibrary').catch(() => [])) || [];
+    return (Array.isArray(rest) ? rest : []).filter(isSeed).length;
   })()`);
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-plans"]').click(); 1`);
   await c.settle(900);
