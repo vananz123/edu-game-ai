@@ -718,6 +718,7 @@ async function saveDraft(c, waitMs = 2200) {
     const head = document.querySelector('.lesson-complete-head');
     const primary = document.querySelector('[data-lesson-complete-next]');
     const home = document.querySelector('[data-lesson-complete-home]');
+    const nextLine = document.querySelector('.lesson-complete-next');
     const headBox = head ? head.getBoundingClientRect() : null;
     const primaryBox = primary ? primary.getBoundingClientRect() : null;
     const backdropBox = backdrop ? backdrop.getBoundingClientRect() : null;
@@ -727,6 +728,10 @@ async function saveDraft(c, waitMs = 2200) {
       shown: Boolean(panel),
       head: head ? String(head.textContent || '').trim() : '',
       primary: primary ? String(primary.textContent || '').trim() : '',
+      /* #411 — chặng kế là TRÒ GÌ: nhãn lấy từ chính bảng của app, nên phép đo đòi đúng chuỗi mà
+         mục lục/trình soạn đang hiện cho cùng gameType ấy. */
+      nextLine: nextLine ? String(nextLine.textContent || '').trim() : '',
+      nextLabel: secondStage ? String(LESSON_STAGE_GAME_LABELS[secondStage.gameType] || secondStage.gameType || '') : '',
       hasHome: Boolean(home),
       headFont: headBox ? Math.round(parseFloat(getComputedStyle(head).fontSize)) : 0,
       primaryH: primaryBox ? Math.round(primaryBox.height) : 0,
@@ -754,12 +759,14 @@ async function saveDraft(c, waitMs = 2200) {
     !completeNotice.error && completeNotice.afterCount === 1 && completeNotice.shown === true &&
       completeNotice.head.indexOf('Hoàn thành Chặng 1') >= 0 &&
       completeNotice.head.indexOf(completeNotice.stageTitle) >= 0 &&
+      completeNotice.nextLabel && completeNotice.nextLine.indexOf(completeNotice.nextLabel) >= 0 &&
       /Sang Chặng 2/u.test(completeNotice.primary) && completeNotice.hasHome === true &&
       completeNotice.headFont >= 16 && completeNotice.primaryH >= 34 &&
       completeNotice.inViewport === true && completeNotice.backdropCovers === true &&
       completeNotice.noticeGone === true && completeNotice.runningStage === completeNotice.expectedNext,
     completeNotice.error ? completeNotice.error :
-      'thông báo: "' + completeNotice.head.slice(0, 60) + '" · nút: "' + completeNotice.primary + '"' +
+      'thông báo: "' + completeNotice.head.slice(0, 60) + '" · tiếp theo: "' + completeNotice.nextLine.slice(0, 80) +
+      '" (nhãn trò: "' + completeNotice.nextLabel + '") · nút: "' + completeNotice.primary + '"' +
       ' · lớp phủ trước/sau: ' + completeNotice.beforeCount + '/' + completeNotice.afterCount +
       ' · chữ ' + completeNotice.headFont + 'px · nút cao ' + completeNotice.primaryH + 'px' +
       ' · phủ ngang: ' + completeNotice.backdropCovers +

@@ -6,6 +6,43 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #411 — Câu chuyển chặng nói rõ chặng kế là TRÒ GÌ
+
+**Bối cảnh.** Chủ dự án, ngay sau #410: "lúc chuyển chặng phải hiện thông báo kiểu, sang chặng tiếp theo là
+trò gì đó". Bản #399 chỉ ghi `Tiếp theo: Chặng 2 · <tên chặng>` — mà tên chặng thường đặt theo NỘI DUNG
+("Ghép thuật ngữ với câu trong giáo án"), không nói loại trò. Giáo viên đứng trước lớp không biết mình sắp mở
+ghép cặp hay đường đua để kịp dặn học sinh.
+
+**Đã làm** (`src/renderer/features/lesson-games/controller.ts`, chỉ hai chỗ nói câu ấy):
+1. Khung "Chuyển chặng" (`lessonStageCompleteNotice`): nhãn trò lấy từ `LESSON_STAGE_GAME_LABELS` — cùng bảng
+   mà mục lục, thẻ chặng và trình soạn đang dùng, nên ba màn không lệch. Câu mới:
+   `Tiếp theo: Chặng 2 · Ghép cặp kiến thức — Ghép thuật ngữ với câu trong giáo án`.
+2. Dòng báo tự chuyển chặng ("Chạy cả bài"): cùng thứ tự, `Sang Chặng 2/5 · Ghép cặp kiến thức — <tên chặng>`.
+3. Nhãn trò suy từ `gameType` của chính chặng kế (không chép chuỗi), nên đổi tên loại trò một chỗ là cả ba
+   màn đổi theo.
+
+**Kiểm.** `tsc` sạch · unit **128/128** · `check` sạch · `verify:css` **66/66** ·
+`check:renderer-globals` 0 · `check:ui-test-syntax` 0 · `build:tauri` + `cargo tauri build` OK ·
+**`ui-lesson-games-check` 65/65** — phép đo #399 giờ ĐÒI câu "Tiếp theo" chứa đúng nhãn trò của chặng kế
+(lấy từ chính bảng của app, không phải chuỗi viết tay) · **`ui-lesson-autorun-full` 5/5** — dòng toast tự
+chuyển chặng phải khớp một trong năm nhãn trò, đo được
+`"Sang Chặng 2/5 · Ghép cặp kiến thức — Ghép thuật ngữ với câu trong giáo án"`.
+Đo bố cục ở 1366/1024/820/600: câu "Tiếp theo" vẫn **một dòng**, 13px, nằm trong panel (620px, ở 600px là
+576px), không tràn ngang, tiêu đề và hai nút vẫn trong khung.
+Ảnh: `tests/ui/shots/review11-next-stage-411.png`, `review11-next-stage-600-411.png` (câu chuyển chặng đọc
+được trọn, hai nút cùng hàng).
+Cùng lượt xanh trên cùng binary: `ui-confirm-cancel` 13/13 · `ui-page-trail` 45/45 · `ui-wizard-setup` 14/14 ·
+`ui-editor-question-row` 13/13 · `ui-lesson-page` 23/23 · `ui-input-routing` 52/52 · `ui-dark-surface` 33/33 ·
+`ui-typography-readability` PASS · `ui-wizard-cloud` 11/11 · `ui-wizard-structure` 19/19 · `ui-wizard-motion`
+8/8 · `ui-wizard-cancel-genre` 8/8 · `ui-draft-guard` 10/10 · `ui-results-rename` 11/11 · `ui-editor-cloud`
+15/15 · `ui-item-assets-editor` 157/157 · `ui-account` 21/21 · `ui-account-guest` 17/17 ·
+`ui-project-selection` PASS.
+
+**Chưa kiểm.** Nhãn trò trong câu chuyển chặng khi chặng kế là **kho báu/đường đua/điền từ** (mới đo qua
+ghép cặp; ba loại kia đi cùng một bảng nhãn nên rủi ro thấp, nhưng chưa chạy) · câu dài hơn ở cửa sổ
+**< 600px** (mới đo 600) · và toàn bộ nợ cũ của #410 giữ nguyên (đồng ý khi thao tác xoá lỗi giữa đường,
+nhánh `confirm()` của Electron thật, breadcrumb < 600px).
+
 ### #410 — "Xoá" phải xoá: `confirm()` của bản Tauri bị ACL từ chối; danh sách đọc lại mỗi lần mở; báo chặng có tên
 
 **Bối cảnh.** Chủ dự án báo hai lỗi trên bản đóng gói trong cùng một lượt: (1) "lỗi không xóa được" — bấm
@@ -100,47 +137,3 @@ cha xám, `›` nhỏ xám, trang hiện tại đen đậm, **cùng cỡ chữ 1
 nên giữ hộp dòng gọn (22px) thay vì đệm dọc — chưa đo cảm giác ở máy chiếu; tương phản ở theme tối đo qua
 cổng chữ của `ui-page-trail-check`, chưa audit toàn màn bằng `ui-dark-surface` khi đang mở trình soạn; bề rộng
 **< 600px** (nơi 18px + hai nhãn có thể phải xuống hai dòng) chưa đo.
-
-### #408 — Hàng công cụ thẻ câu hỏi thành HAI cụm; kéo-thả biết mình đã làm bẩn
-
-**Bối cảnh.** Đầu thẻ câu hỏi để `justify-content:space-between` chia khoảng trống cho **từng** phần tử: ở
-1366px mỗi khe rộng **143px** (đo được), nên nút Xoá nằm cách nút Nhân bản cả gang tay, và mắt phải quét cả
-chiều ngang thẻ mới nối được "câu này" với "xoá câu này". Cùng lúc: kéo-thả đổi thứ tự (cặp ghép, đội, ô,
-câu hỏi đường đua) chỉ `insertBefore` rồi vẽ lại preview — không phát ra `input`/`change`/`click` nào, nên
-thanh lưu vẫn nói "chưa có thay đổi" và rời trang lúc đó là mất thứ tự vừa sắp, im lặng.
-
-**Đã làm.**
-1. **Hai cụm** trong `features/editor/questions.ts` và `features/editor/race.ts`: `.editor-question-title`
-   (số câu + ô chọn loại/độ khó, kèm tay nắm kéo ở bảng đường đua) và `.editor-question-tools` (AI · nhân
-   bản · cặp mũi tên `.editor-question-nudge` · xoá **đứng cuối**). Nút xoá rời khỏi ô chọn loại câu.
-2. **CSS** (`components.css`): đầu thẻ `flex-wrap` + `gap:8px 12px`, cụm công cụ `margin-left:auto` để chỉ
-   còn **một** khe giữa hai cụm, và `.editor-question-nudge` gom cặp mũi tên thành một khối liền (khe trong
-   cụm 0–5px thay vì 143px).
-3. **Kéo-thả đánh dấu bẩn** (`features/editor/drag.ts`): `reorderByDrop()` so chỉ số **trước/sau** khi chèn
-   và trả `true/false`; chỉ khi thứ tự THẬT SỰ đổi mới bắn `editor:reorder` (nổi bọt) — thả vào đúng chỗ cũ
-   thì không bắn, nên không đánh dấu bẩn oan.
-4. `features/editor/page.ts` nghe `editor:reorder` trên chính trang soạn ⇒ `markDirty()`; thêm
-   `editorHasUnsavedChanges()` đọc cờ `data-dirty` của thanh lưu, và `core/bootstrap.ts` dùng nó cho cảnh báo
-   đóng cửa sổ (trước đó chỉ cảnh báo khi còn bản nháp AI).
-5. **Lỗi theme tối có sẵn, cổng bắt được**: 5 nút + ô nhập trong khối ảnh của mục (`.editor-art-swap`,
-   `.editor-art-buttons select`, `input`/`textarea` trong `.editor-question`) vẫn `rgb(255,255,255)` trên nền
-   tối. Đã thêm luật tối dùng lại bốn tầng `--surface-*`.
-
-**Kiểm.** `tsc` sạch · unit **128/128** · `check` sạch · `verify:css` **66/66** ·
-`check:renderer-globals` 0 (1369 hàm, 11 045 chỗ gọi) · `check:ui-test-syntax` 0 · `npm run build:tauri` +
-`cargo tauri build` OK. Cổng mới **`ui-editor-question-row-check` 13/13** (`#408a…l`: đầu thẻ đúng **2** phần
-tử trực tiếp · đo được cả bốn kích thước 1366/1920/820/600 · khe giữa các nút thao tác **5px** ở mọi kích
-thước (trước: 143px) · không nút nào bị che/bấm trượt, vùng bấm ≥ 22px, không tràn ngang · hàng công cụ
-xuống dòng khi chật (khe cụm 219px ở 820, 135px ở 600) · theme tối **0 nền sáng, 0 chữ < 4,5:1** · thả tại
-chỗ ⇒ cờ `data-dirty` vẫn `0` · kéo thật ⇒ cờ `1` + "Có thay đổi chưa lưu" + thứ tự `p2,p3,p1` ·
-`editorHasUnsavedChanges()` = true · bấm quay lại ⇒ hỏi "Rời trình chỉnh sửa?" và chọn Ở LẠI thì vẫn ở trang
-soạn · lưu ⇒ kho có đúng `p2,p3,p1` ("Hai,Ba,Một") · dọn sạch trò tạm).
-Cùng lượt xanh: `ui-item-assets-editor-check` 157/157 · `ui-dark-surface-check` 33/33 · `ui-page-trail-check`
-38/38 · `ui-lesson-games-check` 64/64 · `ui-results-rename-check` 11/11 · `ui-wizard-setup-check` 14/14 ·
-`ui-editor-cloud-check` 15/15.
-Ảnh: `tests/ui/shots/review8-editor-row-1366.png`, `review8-editor-row-600.png`,
-`review8-editor-row-1920.png`, `review8-editor-row-dark.png`.
-
-**Chưa kiểm.** Cửa sổ rất hẹp (< 480px) nơi cụm công cụ có thể cần xuống hai dòng; cảnh báo đóng cửa sổ của
-trình soạn qua hộp thoại Tauri thật (cổng đo `beforeunload` + hàm đọc cờ, không đóng app thật); kéo-thả bằng
-chuột thật (cổng dùng `DragEvent` tổng hợp, như các cổng #294/#369).

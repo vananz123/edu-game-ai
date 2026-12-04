@@ -356,7 +356,10 @@ function lessonGameScheduleNextStage(lesson, finishedStageId) {
        trôi qua mắt nhất ở màn hình thứ hai của lớp; thêm tên chặng để giáo viên nhận ra bài đang chạy. */
     const nextStage = lessonStagesOf(lesson).find((stage) => stage.id === nextId);
     const nextTitle = nextStage && nextStage.title ? String(nextStage.title).trim() : '';
-    toast('Sang Chặng ' + position.position + '/' + position.total + (nextTitle ? ' · ' + nextTitle : ''));
+    // #411 — dòng báo tự chuyển chặng cũng phải nói TRÒ GÌ, cùng thứ tự với khung "Chuyển chặng".
+    const nextLabel = nextStage ? (LESSON_STAGE_GAME_LABELS[nextStage.gameType] || String(nextStage.gameType || '')) : '';
+    toast('Sang Chặng ' + position.position + '/' + position.total +
+      (nextLabel ? ' · ' + nextLabel : '') + (nextTitle ? ' — ' + nextTitle : ''));
     lessonGameStartStage(nextId);
   }, 2200);
 }
@@ -409,13 +412,17 @@ function lessonStageCompleteNotice(lesson, stageId, progress) {
   if (index < 0) return false;
   const stage = stages[index];
   const next = stages[index + 1] || null;
+  /* #411 — câu chuyển chặng phải nói chặng kế là TRÒ GÌ, không chỉ số thứ tự và tên chặng: giáo viên
+     đứng trước lớp cần biết mình sắp mở "ghép cặp" hay "đường đua" để kịp dặn học sinh. Nhãn lấy từ
+     `LESSON_STAGE_GAME_LABELS` — cùng bảng mà mục lục và trình soạn đang dùng, nên ba màn không lệch. */
+  const nextLabel = next ? (LESSON_STAGE_GAME_LABELS[next.gameType] || String(next.gameType || '')) : '';
   const points = progress && Number.isFinite(Number(progress.lastPoints)) ? Number(progress.lastPoints) : null;
   const max = progress && Number.isFinite(Number(progress.lastMaxPoints)) ? Number(progress.lastMaxPoints) : null;
   const scoreLine = points === null ? '' : ` · <strong>${points}${max ? '/' + max : ''} điểm</strong>`;
   const body = `<div class="lesson-complete-panel" role="dialog" aria-modal="true" aria-label="Hoàn thành chặng">
     <div class="lesson-complete-head">🎉 Hoàn thành Chặng ${index + 1}: ${escapeHtml(stage.title)}</div>
     <p class="lesson-complete-body">${escapeHtml(lessonStageContentSummary(stage))} đã xong${scoreLine}${
-      next ? `<br><span class="lesson-complete-next">Tiếp theo: Chặng ${index + 2} · ${escapeHtml(next.title)}</span>` : '<br><span class="lesson-complete-next">Đây là chặng cuối của bài học.</span>'}</p>
+      next ? `<br><span class="lesson-complete-next">Tiếp theo: Chặng ${index + 2} · ${escapeHtml(nextLabel)} — ${escapeHtml(next.title)}</span>` : '<br><span class="lesson-complete-next">Đây là chặng cuối của bài học.</span>'}</p>
     <div class="lesson-complete-actions">
       <button class="btn btn-primary" data-lesson-complete-next="${next ? escapeHtml(next.id) : ''}">${next ? 'Sang Chặng ' + (index + 2) + ' →' : 'Xong ✓'}</button>
       <button class="btn btn-secondary" data-lesson-complete-home>🏠 Về mục lục</button>

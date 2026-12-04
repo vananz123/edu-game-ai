@@ -6805,3 +6805,13 @@ không phải mắt. Một biến `--trail-size` giữ cả cụm, để không 
 5. **Chuyển chặng tự động phải nói TÊN chặng.** "Chặng 2/3" là con số dễ trôi qua mắt nhất ở màn hình thứ
    hai của lớp; thêm tên chặng (và giữ khung "Chuyển chặng" cho chế độ chạy từng chặng) mới trả lời được
    "chuyển giữa các chặng không có thông báo".
+
+### #411 — Câu chuyển chặng phải nói chặng kế là TRÒ GÌ, không chỉ tên chặng
+
+Tên chặng do giáo viên (hoặc AI) đặt theo **nội dung** — "Ghép thuật ngữ với câu trong giáo án" — nên nó
+không nói loại trò. Giáo viên đứng trước lớp cần biết mình sắp mở ghép cặp hay đường đua để kịp dặn học sinh;
+một con số "Chặng 2" cộng một câu văn về nội dung vẫn để câu hỏi ấy mở. Luật: mọi câu mời chuyển chặng (khung
+"Chuyển chặng" của #399 và dòng toast của chế độ "Chạy cả bài") đều đọc **cùng một thứ tự**: số chặng · nhãn
+trò · tên chặng. Nhãn trò **suy từ `gameType`** qua `LESSON_STAGE_GAME_LABELS` — bảng mà mục lục, thẻ chặng
+và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường cho ba màn lệch nhau. Cổng đo cũng đòi đúng nhãn
+ấy (lấy từ chính bảng của app), nên đổi tên loại trò một chỗ là cổng đỏ ngay nếu có màn bị bỏ quên.

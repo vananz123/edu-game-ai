@@ -225,10 +225,11 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
   console.log(noticesDuringRun === 0
     ? 'khung "Chuyển chặng": KHÔNG hiện lần nào trong chế độ tự động (đúng thiết kế)'
     : 'LỖI: khung "Chuyển chặng" đã hiện ' + noticesDuringRun + ' lần trong chế độ tự động');
-  const namedTransition = toastsDuringRun.find((text) => /^Sang Chặng \d+\/\d+ · \S/u.test(text)) || '';
+  const namedTransition = toastsDuringRun.find((text) =>
+    /^Sang Chặng \d+\/\d+ · (Đấu trường kiến thức|Thử thách tình huống|Ghép cặp kiến thức|Giải mã kho báu|Đường đua chinh phục)/u.test(text)) || '';
   console.log(namedTransition
-    ? 'dòng báo tự chuyển chặng có tên chặng: "' + namedTransition.slice(0, 64) + '"'
-    : 'LỖI: dòng báo tự chuyển chặng không nói tên chặng — ' + JSON.stringify(toastsDuringRun.slice(0, 6)));
+    ? 'dòng báo tự chuyển chặng nói rõ TRÒ và tên chặng: "' + namedTransition.slice(0, 72) + '"'
+    : 'LỖI: dòng báo tự chuyển chặng không nói trò gì / chặng nào — ' + JSON.stringify(toastsDuringRun.slice(0, 6)));
 
   /* 3b. #399b — chặng CUỐI: chơi lại chặng cuối tới hết rồi đóng màn kết quả ⇒ khung "Chuyển chặng"
      phải nói "Xong ✓" và KHÔNG mời "Sang Chặng N+1" (không có chặng nào sau nó). Chơi lại là đường
