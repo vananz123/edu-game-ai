@@ -1141,6 +1141,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+- [x] **#412 — trang Giáo án ẩn/hiện được khối "Tài liệu của tôi"**: trạng thái ở
+  `<html data-lesson-docs>` + `localStorage` (`edugame.lessonDocs`), áp trước lần vẽ đầu; ẩn thì **cả cột**
+  rời bố cục và lưới về một track, nút "Tài liệu của tôi (N)" hiện ở phần đầu khung chat. Sửa kèm lỗi ảnh
+  chụp bắt được: khung chat chỉ 795/1086px vì là flex item `width:auto` → `width:100%`. Cổng mới
+  `ui-lesson-docs-toggle-check` **18/18**, unit **128 → 129/129**.
 - [x] **#411 — chuyển chặng nói rõ TRÒ GÌ**: khung "Chuyển chặng" và dòng báo "Chạy cả bài" đọc cùng một thứ
   tự — `Chặng N · <nhãn trò> — <tên chặng>`, nhãn trò suy từ `gameType` qua `LESSON_STAGE_GAME_LABELS`. Cổng
   `ui-lesson-games-check` **65/65** (đòi đúng nhãn trò của chặng kế), `ui-lesson-autorun-full` **5/5**.

@@ -42,6 +42,9 @@ function stubElement() {
     appendChild: noop,
     removeChild: noop,
     setAttribute: noop,
+    // #412: các hàm trạng thái (ẩn/hiện thanh bên, cột dự án, khối tài liệu) ĐỌC thuộc tính này lúc vẽ;
+    // một DOM giả thiếu nó thì phép đo đỏ vì chính cái stub, không phải vì app.
+    getAttribute: () => null,
     removeAttribute: noop,
     insertAdjacentHTML: noop,
     querySelector: () => null,

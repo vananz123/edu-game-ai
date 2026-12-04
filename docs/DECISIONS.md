@@ -6815,3 +6815,22 @@ một con số "Chặng 2" cộng một câu văn về nội dung vẫn để c�
 trò · tên chặng. Nhãn trò **suy từ `gameType`** qua `LESSON_STAGE_GAME_LABELS` — bảng mà mục lục, thẻ chặng
 và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường cho ba màn lệch nhau. Cổng đo cũng đòi đúng nhãn
 ấy (lấy từ chính bảng của app), nên đổi tên loại trò một chỗ là cổng đỏ ngay nếu có màn bị bỏ quên.
+
+### #412 — Trang Giáo án: khối "Tài liệu của tôi" phải ẩn được thật, và khung chat phải LẤP ĐẦY cột
+
+1. **Ẩn một khối trong lưới hai cột là chuyện của CẢ LƯỚI, không phải của`<section>`.** Chỉ `display:none`
+   khối tài liệu thì track phải vẫn giữ ~37% và khung chat vẫn hẹp y như cũ — đúng lỗi #407 đã đo với cột
+   "Dự án đang làm". Luật: trạng thái ẩn nằm trên `<html data-lesson-docs>`; CSS ẩn **cả cột** và đổi
+   `grid-template-columns` về MỘT track. `render()` không thể vô tình làm nó hiện lại.
+2. **Nút "hiện" không được nằm trong thứ đang ẩn.** Nó nằm ở phần đầu KHUNG CHAT (chỗ còn nhìn thấy), cùng
+   chỗ với nút "Dự án đang làm (N)" của #407, và chỉ hiện khi khối đã ẩn. Một nút nói "hiện" trong lúc khối
+   đang hiện là câu vô nghĩa.
+3. **Lựa chọn thuộc về MÀN HÌNH này, nên sống ở localStorage** (`edugame.lessonDocs`), không phải
+   `settings.preferences`: máy chiếu hẹp thì ẩn, máy để bàn thì hiện, và phải nhớ được cả khi không có mạng.
+   Áp trạng thái **trước lần vẽ đầu** (`initLessonDocsToggle()` trong bootstrap) để cột không nhá ra rồi mất.
+4. **Một flex item `width:auto` KHÔNG lấp đầy hàng.** `.lesson-chat-col` là flex row từ #373 (để giãn chiều
+   cao); khi cột tài liệu bị ẩn, khung chat đo được **795px trong cột 1086px** — một dải trống 291px trông y
+   như cột cũ còn sót, và ảnh chụp bắt được chứ phép đo "cột chat rộng hơn" thì không. Luật: khung chat có
+   `width:100%`; và cổng phải đo **khung so với cột**, không chỉ đo cột.
+5. **Gate dọn dẹp phải trả lại trạng thái người dùng** — cổng ẩn cột để đo thì cuối lượt phải `shown` lại,
+   nếu không máy giáo viên mở app ra sẽ thấy một trang Giáo án thiếu nửa phải mà không hiểu vì sao.

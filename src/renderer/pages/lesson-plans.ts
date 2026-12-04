@@ -103,8 +103,10 @@ function renderLessonPlans() {
       <div class="lesson-list-col min-w-0">
         <div class="flex gap-[10px] items-center mb-[20px] flex-wrap"><div class="relative flex-1 min-w-[200px]"><input id="lessonSearch" placeholder="Tìm theo tên tệp, chủ đề, môn, lớp..." value="${escapeHtml(state.search || '')}" class="w-full px-[13px] py-[11px] pl-[37px] border border-line rounded-[9px] bg-white outline-0 text-[12px]"></div><span class="px-[4px] py-[7px] bg-[#f5f6fa] rounded-[5px] text-[#5f6a7d] text-[12px]">${library === null ? 'Đang tải…' : `${docs.length} giáo án`}</span></div>
         <div id="lessonDropzone" class="mb-[16px] border-2 border-dashed border-[#dfe2ed] rounded-[12px] p-[18px] text-center text-[#5f6a7d] text-[12px] transition-colors" ondragover="event.preventDefault(); this.classList.add('border-[#6258e8]','bg-[#f4f3ff]')" ondragleave="this.classList.remove('border-[#6258e8]','bg-[#f4f3ff]')" ondrop="handleLessonDrop(event)">Kéo thả tệp giáo án (TXT, MD, DOCX, PDF, PPTX) vào đây</div>
-        <section class="bg-white border border-line rounded-xl p-4">
-          <div class="flex items-center justify-between gap-3 mb-3"><div><h3 class="text-[14px] m-0 tracking-[-0.2px]">Tài liệu của tôi</h3><p class="text-[12px] text-[#5f6a7d] mt-1 mb-0">Tệp nguồn lưu trên máy; mở lại để xem phân tích hoặc tạo trò chơi.</p></div><span class="px-[4px] py-[7px] bg-[#f5f6fa] rounded-[5px] text-[#5f6a7d] text-[12px]">${library === null ? 'Đang tải…' : `${docs.length} tệp`}</span></div>
+        <section class="bg-white border border-line rounded-xl p-4" data-lesson-docs-panel>
+          <div class="flex items-center justify-between gap-3 mb-3"><div><h3 class="text-[14px] m-0 tracking-[-0.2px]">Tài liệu của tôi</h3><p class="text-[12px] text-[#5f6a7d] mt-1 mb-0">Tệp nguồn lưu trên máy; mở lại để xem phân tích hoặc tạo trò chơi.</p></div>
+            <div class="flex items-center gap-[7px] flex-wrap justify-end"><span class="px-[4px] py-[7px] bg-[#f5f6fa] rounded-[5px] text-[#5f6a7d] text-[12px]">${library === null ? 'Đang tải…' : `${docs.length} tệp`}</span>
+              <button type="button" class="btn btn-secondary btn-small" data-lesson-docs-hide title="Ẩn danh sách tệp để khung chat rộng hơn (nhớ lựa chọn)" aria-label="Ẩn khối Tài liệu của tôi" aria-expanded="true"><span data-icon="panel-left" data-icon-size="13"></span> Ẩn</button></div></div>
           ${library === null
             ? `<div class="p-[30px] text-center text-[#5f6a7d] text-[12px]">Đang tải kho giáo án…</div>`
             : docs.length

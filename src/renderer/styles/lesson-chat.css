@@ -38,10 +38,24 @@
   z-index: 3;
 }
 
+/* #412 — ẩn khối "Tài liệu của tôi": ẩn cả CỘT danh sách rồi cho lưới về MỘT cột. Chỉ `display:none` cái
+   <section> là chưa đủ — lưới vẫn giữ track ~37% và khung chat vẫn hẹp y như cũ (đúng lỗi #407 đã đo với cột
+   "Dự án đang làm"). Trạng thái do `initLessonDocsToggle()` đặt trên <html data-lesson-docs>, nên một lần
+   `render()` không thể làm cột hiện lại.
+   Nút "hiện" (trong phần đầu khung chat) chỉ có nghĩa khi cột đang ẩn: ẩn nó bằng CSS thay vì tin vào việc
+   mỗi lần vẽ đều nhớ đặt `hidden`. */
+html[data-lesson-docs="hidden"] .lesson-list-col{display:none}
+html[data-lesson-docs="hidden"] .lesson-two-col{grid-template-columns:minmax(0,1fr)}
+html[data-lesson-docs="shown"] [data-lesson-docs-show]{display:none}
+
 .lesson-chat-frame {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* #412 — khung chat phải LẤP ĐẦY cột. Ở ≥1181px cột chat là một flex row (để giãn chiều cao), và
+     trong flex row thì một mục `width:auto` co lại bằng nội dung: đo được khung 795px trong cột 1086px
+     khi cột tài liệu bị ẩn — một dải trống 291px bên phải trông như cột cũ còn sót. */
+  width: 100%;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;

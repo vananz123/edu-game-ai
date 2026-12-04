@@ -235,6 +235,10 @@ function lessonChatHeadHtml() {
       <strong>${escapeHtml(title)}</strong>
     </div>
     <div class="lesson-chat-head-actions">
+      <!-- #412: nút "hiện" của khối Tài liệu của tôi nằm ở ĐÂY, không nằm trong cột đã bị ẩn — một nút nói
+           "hiện" mà nằm trong thứ đang ẩn thì không bấm được. Cùng chỗ với #407 (nút "Dự án đang làm (N)"
+           ở phần đầu trang, chỉ hiện khi cột đã ẩn). -->
+      <button type="button" class="lesson-chat-mode" data-lesson-docs-show${typeof lessonDocsIsHidden === 'function' && lessonDocsIsHidden() ? '' : ' hidden'} title="Hiện lại danh sách tệp nguồn (nhớ lựa chọn)" aria-label="Hiện khối Tài liệu của tôi"><span data-icon="folder-open" data-icon-size="13"></span> Tài liệu của tôi${Array.isArray(state.lessonLibrary) && state.lessonLibrary.length ? ` (${state.lessonLibrary.length})` : ''}</button>
       <!-- #373: hai nút của trang Giáo án chuyển vào đây khi hàng tiêu đề bị bỏ. -->
       <button type="button" class="lesson-chat-mode" data-action="import-document" title="Nhập giáo án từ tệp"><span data-icon="upload" data-icon-size="13"></span> Nhập tệp</button>
       <button type="button" class="lesson-chat-mode" data-page="create-wizard" title="Tạo dự án mới từ giáo án"><span data-icon="circle-plus" data-icon-size="13"></span> Dự án mới</button>

@@ -191,6 +191,9 @@ window.addEventListener('resize', () => {
     // #368: áp lựa chọn ẩn/hiện thanh bên TRƯỚC lần vẽ đầu tiên. Nếu để sau `render()`,
     // người đã ẩn thanh bên sẽ thấy nó nhá ra rồi biến mất ở mỗi lần mở app.
     if (typeof initSidebarToggle === 'function') initSidebarToggle();
+    // #412: khối "Tài liệu của tôi" (trang Giáo án) — cùng lý do với thanh bên: áp trạng thái đã lưu TRƯỚC
+    // lần vẽ đầu, nếu không cột danh sách nhá ra rồi biến mất ở mỗi lần mở app.
+    if (typeof initLessonDocsToggle === 'function') initLessonDocsToggle();
     // #407: cột "Dự án đang làm" — cùng lý do: áp trạng thái đã lưu TRƯỚC lần vẽ đầu, nếu không nó nhá ra
     // rồi biến mất ở mỗi lần mở app.
     if (typeof initWizardProjectsToggle === 'function') initWizardProjectsToggle();
