@@ -129,6 +129,63 @@ const QUOTA_PROBE = String.raw`(async () => {
   return out;
 })()`;
 
+// #415: "Đăng xuất" phải LÀ MỘT NÚT (bản cũ mang lớp `btn-ghost` — chưa từng được định
+// nghĩa ở đâu — nên vẽ ra thành chữ trần), và thẻ "chưa bật thanh toán" không được đọc tên
+// biến môi trường cho giáo viên nghe. Đo trên chính artefact đã dựng trong binary: trạng thái
+// member được dựng lại bằng stub y như QUOTA_PROBE (đăng nhập thật cần người bấm, #313).
+const SIGNOUT_PROBE = String.raw`(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const rgb = s => (String(s).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+  const lum = c => {
+    const s = c.map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
+  };
+  const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+  const original = accountUiState;
+  const originalBilling = accountState.billing;
+  accountUiState = () => 'member';
+  accountState.billing = { ok: true, configured: false, missing: ['EDUGAME_BILLING_PROVIDER', 'PAYOS_CLIENT_ID'], priceVnd: 99000, plan: 'free' };
+  rerenderAccountPanel();
+  await sleep(180);
+  const panel = document.querySelector('[data-account-panel]');
+  const btn = panel ? panel.querySelector('[data-account-signout]') : null;
+  const style = btn ? getComputedStyle(btn) : null;
+  const box = btn ? btn.getBoundingClientRect() : null;
+  const proCard = panel ? panel.querySelector('[data-account-pro]') : null;
+  // getComputedStyle trả ĐỐI TƯỢNG SỐNG: để dành style.color đọc sau khi đổi theme là đọc
+  // ra màu của theme mới (đo thật: hai lượt ra cùng 10.57 khi chưa chốt chuỗi sớm). Chốt
+  // chuỗi ngay lúc này.
+  const lightFg = style ? style.color : '';
+  const lightBg = style ? style.backgroundColor : '';
+  // Lượt tối: nút đổi màu bằng đúng thuộc tính trên <html>, không cần dựng lại — đo luôn
+  // trên nút đang vẽ (#412 đã lập thông lệ: cặp màu tối phải được đo, không đoán).
+  // PHẢI chờ >120ms: nút .btn có transition 0.12s — đọc ngay sau khi đổi thuộc tính là đọc
+  // màu đang chuyển giữa hai theme (đo thật: 50ms ra rgb(77,74,99), không phải cặp nào).
+  const originalTheme = document.documentElement.dataset.theme || '';
+  document.documentElement.dataset.theme = 'dark';
+  await sleep(250);
+  const darkStyle = btn ? getComputedStyle(btn) : null;
+  const darkFg = darkStyle ? darkStyle.color : '';
+  const darkBg = darkStyle ? darkStyle.backgroundColor : '';
+  document.documentElement.dataset.theme = originalTheme;
+  const out = {
+    proState: proCard ? proCard.getAttribute('data-account-pro') : 'missing',
+    signoutText: btn ? btn.textContent.trim() : '',
+    signoutHeight: box ? Math.round(box.height) : 0,
+    fontWeight: style ? Number(style.fontWeight) : 0,
+    borderWidth: style ? parseFloat(style.borderTopWidth) : 0,
+    contrast: lightFg ? ratio(rgb(lightFg), rgb(lightBg)) : 0,
+    darkContrast: darkFg ? ratio(rgb(darkFg), rgb(darkBg)) : 0,
+    panelText: panel ? panel.textContent : '',
+    upgrades: panel ? panel.querySelectorAll('[data-account-upgrade]').length : -1
+  };
+  accountUiState = original;
+  accountState.billing = originalBilling;
+  rerenderAccountPanel();
+  await sleep(120);
+  return out;
+})()`;
+
 // #352: the usage log channel, measured where it is reachable without a Google click.
 // A guest must get a NAMED refusal over the real IPC channel, not an empty list.
 const USAGE_GUEST = String.raw`(async () => {
@@ -246,6 +303,24 @@ const USAGE_GUEST = String.raw`(async () => {
   check('the meter block draws the reported allowance', quotaProbe.mode === 'ready', String(quotaProbe.mode));
   check('the meter sentence carries the plan and the unit', /Gói Plus/u.test(String(quotaProbe.text)) && /496\/500 credits/u.test(String(quotaProbe.text)), String(quotaProbe.text));
   check('the meter says how much was already spent', /đã dùng 4/u.test(String(quotaProbe.text)), String(quotaProbe.text));
+
+  const signoutProbe = await cdp.evaluate(SIGNOUT_PROBE);
+  check('#415 the unconfigured card draws in the built bundle', signoutProbe.proState === 'unconfigured',
+    String(signoutProbe.proState));
+  check('#415 the card never reads env-var names to the teacher',
+    !/EDUGAME_|PAYOS_|VNPAY_|\(thiếu/u.test(String(signoutProbe.panelText)) && /chưa bật thanh toán/u.test(String(signoutProbe.panelText)),
+    (String(signoutProbe.panelText).match(/.{0,20}(EDUGAME_|PAYOS_|\(thiếu).{0,30}/u) || ['(sạch)'])[0]);
+  check('#415 a machine that cannot sell shows no buy button', signoutProbe.upgrades === 0, 'upgrades=' + signoutProbe.upgrades);
+  check('#415 sign-out is drawn as a real button, not bare text',
+    signoutProbe.signoutText === 'Đăng xuất' && signoutProbe.fontWeight >= 700 &&
+    // Ngưỡng 0.5px chứ không phải 1px: trên màn 150% một viền "1px" được Chromium làm tròn
+    // xuống đúng 1 pixel vật lý = 0.667 CSS px — vẫn là viền thật, còn 0 mới là không có.
+    signoutProbe.borderWidth >= 0.5 && signoutProbe.signoutHeight >= 30,
+    'weight=' + signoutProbe.fontWeight + ' border=' + signoutProbe.borderWidth + ' h=' + signoutProbe.signoutHeight);
+  check('#415 sign-out text is readable on its background', signoutProbe.contrast >= 4.5,
+    signoutProbe.contrast.toFixed(2) + ':1');
+  check('#415 the same holds in dark theme', signoutProbe.darkContrast >= 4.5,
+    signoutProbe.darkContrast.toFixed(2) + ':1');
 
   check('a guest is offered Google sign-in', dom.state === 'guest' ? panel.signIn === true : panel.signIn !== true,
     'state=' + dom.state + ' signIn=' + panel.signIn);

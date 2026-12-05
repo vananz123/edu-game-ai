@@ -1461,6 +1461,16 @@ html[data-theme="dark"] .account-signin-title{color:#f1f5f9}
 html[data-theme="dark"] .account-perks{color:#c7d2fe}
 .account-pro,.account-card.account-pro{border-color:#c7d2fe;background:linear-gradient(180deg,#f7f8ff 0%,#fff 62%)}
 .account-upgrade-btn{width:100%;justify-content:center}
+/* #415 — "Đăng xuất" phải NỔI BẬT: đường ra duy nhất của một phiên đang mở mà bản cũ vẽ
+   bằng diện mạo xám mặc định của trình duyệt (lớp `btn-ghost` chưa từng được định nghĩa ở
+   đâu, không phân biệt nổi với các nút phụ). Nền trắng + viền chàm + chữ đậm, dồn về cuối
+   hàng để tách khỏi nút ghost bên cạnh; không dùng đỏ — đăng xuất không phá gì, đỏ sẽ nói
+   dối. */
+.account-signout-btn{margin-left:auto;border:1px solid #c7d2fe;background:#fff;color:#3730a3;font-weight:800}
+.account-signout-btn:hover{border-color:#a5b4fc;background:#f5f6ff}
+.account-signout-btn:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+html[data-theme="dark"] .account-signout-btn{border-color:#4c4494;background:#221f3d;color:#c7d2fe}
+html[data-theme="dark"] .account-signout-btn:hover{background:#2b2750;border-color:#5f57b0}
 .account-pro .account-plan-line.is-low{color:#b45309}
 .account-pro .account-actions{margin-top:10px}
 html[data-theme="dark"] .account-pro,html[data-theme="dark"] .account-card.account-pro{border-color:#3730a3;background:linear-gradient(180deg,#1b1e33 0%,#151827 62%)}

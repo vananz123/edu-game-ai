@@ -45,12 +45,15 @@ async function main() {
     assert.equal(/Nâng cấp/u.test(out), false, 'chưa biết giá thì chưa được mời mua');
   }
 
-  // 2. Chưa bật thanh toán: nói tên biến còn thiếu, và KHÔNG có nút mua.
+  // 2. Chưa bật thanh toán: nói thẳng, nhưng KHÔNG rò tên biến môi trường ra mặt giáo viên
+  //    (#415 — bản cũ in "(thiếu: EDUGAME_BILLING_PROVIDER)"), và KHÔNG có nút mua.
   {
-    const out = html({ ok: true, configured: false, missing: ['PAYOS_CLIENT_ID'], priceVnd: 99000, plan: 'free' });
+    const out = html({ ok: true, configured: false, missing: ['EDUGAME_BILLING_PROVIDER', 'PAYOS_CLIENT_ID'], priceVnd: 99000, plan: 'free' });
     assert.match(out, /data-account-pro="unconfigured"/u);
     assert.match(out, /Chưa mở/u);
-    assert.match(out, /PAYOS_CLIENT_ID/u);
+    assert.match(out, /chưa bật thanh toán/u);
+    assert.equal(/EDUGAME_[A-Z_]+|PAYOS_[A-Z_]+|VNPAY_[A-Z_]+/u.test(out), false,
+      'tên biến nội thất không được xuất hiện trong UI');
     assert.equal(/data-account-upgrade/u.test(out), false, 'không được mời mua khi máy chủ chưa bán được');
   }
 

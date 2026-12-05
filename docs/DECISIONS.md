@@ -6834,3 +6834,18 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    `width:100%`; và cổng phải đo **khung so với cột**, không chỉ đo cột.
 5. **Gate dọn dẹp phải trả lại trạng thái người dùng** — cổng ẩn cột để đo thì cuối lượt phải `shown` lại,
    nếu không máy giáo viên mở app ra sẽ thấy một trang Giáo án thiếu nửa phải mà không hiểu vì sao.
+
+### #415 — Chi tiết vận hành không đứng trước mặt giáo viên; nút ý nghĩa phải CÓ ĐỊNH NGHĨA CSS
+
+1. **Renderer không in tên biến môi trường.** "(thiếu: EDUGAME_BILLING_PROVIDER)" là chẩn đoán cho log/người
+   vận hành, không phải câu giáo viên cần nghe; "Bản chạy này chưa bật thanh toán" đã là câu trung thực trọn
+   vẹn. Luật đo được bằng test: NẠP `missing` giả vào rồi khẳng định mẫu `EDUGAME_|PAYOS_|VNPAY_` không xuất
+   hiện trong HTML — test cũ đòi IN tên biến, tức từng coi cái rò là đặc tính.
+2. **Điều khiển mang ý nghĩa duy nhất cho người dùng phải có định nghĩa CSS thật.** "Đăng xuất" là đường ra
+   của một phiên đang mở; lớp `btn-ghost` chưa từng được định nghĩa nên nó chỉ còn diện mạo xám mặc định của
+   trình duyệt — không phân biệt nổi với nhãn phụ. Cổng đo DIỆN MẠO vẽ ra (font-weight, bề rộng viền, chiều
+   cao, tương phản cả hai theme), không đo class.
+3. **Hai bẫy Chromium khi đo màu/viền bằng `getComputedStyle`:** (a) màn hình 150% làm tròn viền "1px" xuống
+   0.667 CSS px — ngưỡng "có viền" phải là >0.5, đặt ≥1 sẽ FAIL một bản đúng; (b) trả về ĐỐI TƯỢNG SỐNG —
+   chốt `style.color` thành chuỗi ngay lúc đo, để dành đọc sau khi đổi theme thì cả hai lượt ra cùng một số
+   trông rất hợp lý và hoàn toàn sai. Đổi theme còn phải chờ transition (0,12 s) kết thúc.

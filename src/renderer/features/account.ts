@@ -187,7 +187,10 @@ function accountPanelHtml() {
       + '<div class="account-actions">'
       + '<button class="btn-ghost" data-account-cloud-test type="button">'
       + '<span class="account-btn-inner">' + uiIcon('sparkles', '', 15) + ' Kiểm tra Cloud AI</span></button>'
-      + '<button class="btn-ghost" data-account-signout type="button">Đăng xuất</button></div>'
+      // #415: Đăng xuất là đường RA duy nhất của một phiên đang mở — nó phải trông như một
+      // nút thật (`btn-ghost` không có định nghĩa nào trong CSS, chỉ còn lớp nền xám mặc
+      // định của trình duyệt — giống hệt các nút phụ bên cạnh).
+      + '<button class="btn account-signout-btn" data-account-signout type="button">Đăng xuất</button></div>'
       + accountCloudResultHtml()
       + accountUsageHistoryHtml()
       + '<p class="account-hint">Dữ liệu học tập nằm trên máy này, không tự tải lên đám mây. '
@@ -325,14 +328,13 @@ function accountProHtml() {
       + '</p><div class="account-actions"><button class="btn-ghost" data-account-billing-load type="button">Thử lại</button></div></div>';
   }
   if (stateName === 'unconfigured') {
-    // Nói thẳng là CHƯA BÁN ĐƯỢC, và nói thiếu gì. Một nút "Nâng cấp" bấm vào rồi báo lỗi
-    // là cách nhanh nhất để giáo viên nghĩ ứng dụng hỏng.
-    const missing = (billing.missing || []).join(', ');
+    // Nói thẳng là CHƯA BÁN ĐƯỢC — nhưng KHÔNG đọc tên biến môi trường cho giáo viên nghe
+    // (#415: "thiếu: EDUGAME_BILLING_PROVIDER" là chi tiết vận hành lọt vào mặt người dùng;
+    // ai cần chẩn đoán thì mở log, không cần nhìn bảng giá). Một nút "Nâng cấp" bấm vào rồi
+    // báo lỗi vẫn là cách nhanh nhất để giáo viên nghĩ ứng dụng hỏng — nên vẫn không có nút.
     return '<div class="account-card account-pro" data-account-pro="unconfigured">'
       + '<div class="account-card-top">' + label + '<span class="account-badge">Chưa mở</span></div>'
-      + '<p class="account-plan-line">Bản chạy này chưa bật thanh toán'
-      + (missing ? ' (thiếu: ' + escapeHtml(missing) + ')' : '')
-      + '. Bạn vẫn dùng gói miễn phí bình thường.</p></div>';
+      + '<p class="account-plan-line">Bản chạy này chưa bật thanh toán. Bạn vẫn dùng gói miễn phí bình thường.</p></div>';
   }
 
   const price = accountMoney(billing.priceVnd);
