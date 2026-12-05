@@ -15,11 +15,18 @@
  * lesson list must keep enough room beside it for "bigger" not to mean "the other
  * column lost".
  *
- * #184 moves things around inside that frame, so it is measured, not asserted:
- * the head line the user asked to delete is gone (node AND words), the row that
- * decides what a turn reads sits inside the composer, the picker that opens there
- * shrinks the transcript instead of the frame, and the compacted list card expands
- * into — and back out of — a "Xem chi tiết" block that never leaves its column.
+ * #184 moves things around inside that frame, so it is measured, not asserted: the head line
+ * the user asked to delete is gone (node AND words), the row that decides what a turn reads
+ * sits inside the composer, the picker that opens there shrinks the transcript instead of the
+ * frame, and the compacted list card expands into — and back out of — a "Xem chi tiết" block
+ * that never leaves its column.
+ *
+ * #373 + #375 later re-defined two of those shapes, and the checks below follow the CURRENT
+ * design, deliberately: at ≥1181px the page itself never scrolls (the chat column is `static`
+ * by design and the list column is the only scroller), and the picker is a floating popover
+ * anchored to the "+" button, so opening it must move NOTHING. "a lesson can be dropped again"
+ * is the standing regression net for #414 (the in-place chip-row rewrite of #377 shipped the
+ * ✕ buttons without their click listeners).
  *
  * The endpoint is `http://127.0.0.1:<port>/v1`, which the Rust backend accepts for
  * HTTP only because it is loopback (settings.rs allows http for localhost/127.0.0.1/
@@ -92,6 +99,11 @@ const TYPED_BEFORE_CONTROLS = 'Quang hop la gi';
 const TYPED_MORE = ' them';
 const TOO_SHORT_QUESTION = 'hi';
 const AGAIN_QUESTION = 'Hỏi lại sau khi kiểm tra ô nhập.';
+// #413: "tạo bộ câu hỏi" mà KHÔNG nêu số ⇒ phải HỎI LẠI, không lặng lẽ gửi 5; số nêu
+// trong câu ⇒ thắng mọi ô; và ô gõ phải TRỐNG NGAY lúc gửi, không chờ trả lời xong.
+const COUNT_ASK_QUESTION = 'Hãy soạn bộ câu hỏi về bài quang hợp để kiểm tra bài cũ.';
+const COUNT_FOLLOW_QUESTION = 'Soạn thêm một bộ câu hỏi để học sinh ôn tiếp phần hô hấp.';
+const COUNT_STATED_QUESTION = 'Tạo 3 câu hỏi trắc nghiệm về quang hợp và hô hấp.';
 
 const QUESTION_TEMPLATES = [
   {
@@ -128,6 +140,9 @@ const QUESTION_TEMPLATES = [
 // ---------------------------------------------------------------------------
 
 const mockRequests = [];
+// #413: vòng đo "đang gửi" cần lượt question_set CHẬM hơn round-trip loopback (~50 ms),
+// nếu không cờ `sending` đã trả về false trước khi phép đọc chạy tới — đo hụt, không phải lỗi app.
+let slowQuestionSets = false;
 
 function mockContentFor(body) {
   const messages = Array.isArray(body.messages) ? body.messages : [];
@@ -182,18 +197,20 @@ function startMockServer() {
         send(400, { error: { message: 'bad json' } });
         return;
       }
-      send(200, {
+      const content = mockContentFor(body);
+      const record = mockRequests[mockRequests.length - 1];
+      if (record) record.authorization = /^Bearer .+/.test(String(req.headers.authorization || '')) ? 'sent' : 'missing';
+      const respond = () => send(200, {
         id: 'chatcmpl-mock-' + mockRequests.length,
         object: 'chat.completion',
         created: Math.floor(Date.now() / 1000),
         model: body.model || MODEL,
-        choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: mockContentFor(body) } }],
+        choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }],
         usage: { prompt_tokens: 400, completion_tokens: 60, total_tokens: 460 }
       });
-      // The Authorization header is read here rather than in `mockContentFor` so a
-      // missing key is recorded without ever storing the key itself.
-      const record = mockRequests[mockRequests.length - 1];
-      if (record) record.authorization = /^Bearer .+/.test(String(req.headers.authorization || '')) ? 'sent' : 'missing';
+      // #413 — chỉ lượt question_set trong cửa sổ đo là chờ; mọi phần khác giữ nhịp cũ.
+      if (record && record.kind === 'question_set' && slowQuestionSets) setTimeout(respond, 1200);
+      else respond();
     });
   });
   return new Promise(resolve => {
@@ -286,7 +303,8 @@ const SEED_AND_LAYOUT = `(async () => {
   const composerBox = document.querySelector('.lesson-chat-composer');
   const attach = document.querySelector('[data-lesson-chat-sources]');
   const head = document.querySelector('.lesson-chat-head');
-  const pageText = (document.getElementById('pageContent') || {}).textContent || '';
+  const pageEl = document.getElementById('pageContent');
+  const pageText = (pageEl || {}).textContent || '';
   const chatRect = chatCol ? chatCol.getBoundingClientRect() : null;
   const listRect = listCol ? listCol.getBoundingClientRect() : null;
   const frameRect = frame ? frame.getBoundingClientRect() : null;
@@ -328,10 +346,15 @@ const SEED_AND_LAYOUT = `(async () => {
     inputHeight: inputRect ? Math.round(inputRect.height) : -1,
     scrollHeight: scrollRect ? Math.round(scrollRect.height) : -1,
     sticky: chatCol ? getComputedStyle(chatCol).position : '',
+    // #373: the page itself must never scroll at ≥1181px; the list column is the only scroller.
+    pageScrollable: Boolean(pageEl && pageEl.scrollHeight > pageEl.clientHeight + 1),
+    listOverflow: listCol ? getComputedStyle(listCol).overflowY : '',
     scrollOverflow: scroll ? getComputedStyle(scroll).overflowY : '',
     composerFont: composer ? Number(getComputedStyle(composer).fontSize.replace('px', '')) : -1,
     providerOptions: select ? [...select.options].map(option => option.value) : [],
-    hasImport: Boolean(document.querySelector('[data-action="lesson-chat-import"]')),
+    // #375: "Tải giáo án mới" nằm TRONG bảng chọn; khi bảng đóng, lối vào tải tệp là
+    // nút "+" trong khung gõ (aria-label "Chọn hoặc tải giáo án").
+    hasImport: Boolean(document.querySelector('[data-action="lesson-chat-picker"]')),
     chips: document.querySelectorAll('.lesson-chat-chip').length,
     beta: /BETA/.test(pageText),
     oldPanel: Boolean(document.getElementById('qaDocSelect')),
@@ -617,10 +640,11 @@ const UNGROUNDED_TURN = `(async () => {
   const chips = document.querySelectorAll('.lesson-chat-chip').length;
   // With the subtitle gone, the ungrounded warning sits on the button that would fix it:
   // hover text a teacher reaches while pointing at "Chọn giáo án".
-  const attach = document.querySelector('[data-lesson-chat-sources]');
+  // #375: không chip thì hàng nguồn VẮNG MẶT (bỏ hẳn node) — cảnh báo "lượt này không bám
+  // giáo án" nằm trên CHÍNH nút "+" của khung gõ, nên phép đo "gần chỗ gõ" phải neo vào nút đó.
   const pickerButton = document.querySelector('[data-action="lesson-chat-picker"]');
   const attachTitle = pickerButton ? String(pickerButton.getAttribute('title') || '') : '';
-  const attachInComposer = Boolean(attach && (attach.closest('.lesson-chat-composer') !== null));
+  const attachInComposer = Boolean(pickerButton && pickerButton.closest('.lesson-chat-composer') !== null);
   const hint = (document.querySelector('[data-lesson-chat-hint]') || {}).textContent || '';
   const emptyState = Boolean(document.querySelector('[data-lesson-chat-empty]'));
   const input = document.getElementById('lessonChatInput');
@@ -995,6 +1019,121 @@ const REAL_INPUT_SEND = `(async () => {
   };
 })()`;
 
+// #413 —Enter + số câu. Toàn bộ đo bằng thao tác THẬT trên composer (Enter thật, nút
+// Huỷ/OK thật), không gọi lessonChatSend trực tiếp: hai lỗi giáo viên báo đều nằm ở
+// đúng con đường đó — Enter không sạch ô, và "tạo câu hỏi" lặng lẽ lấy 5 không hỏi.
+const COUNT_FLOW = `(async () => {
+  navigate('lesson-plans');
+  await new Promise(r => setTimeout(r, 600));
+  document.querySelector('[data-action="lesson-chat-new"]').click();
+  await new Promise(r => setTimeout(r, 300));
+  const auto = document.querySelector('[data-action="lesson-chat-mode"][data-id="auto"]');
+  if (auto) auto.click();
+  await new Promise(r => setTimeout(r, 250));
+  lessonChatUi.countTouched = false;
+  const pressEnter = () => {
+    const box = document.getElementById('lessonChatInput');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+  };
+  // 1. Enter với câu không nêu số ⇒ hộp hỏi, CHƯA gửi gì, câu vẫn nguyên trong ô.
+  const input = document.getElementById('lessonChatInput');
+  input.focus();
+  input.value = __ASK_Q__;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 150));
+  pressEnter();
+  await new Promise(r => setTimeout(r, 500));
+  const dialog = document.querySelector('[data-ask-text]');
+  const asked = {
+    opened: Boolean(dialog),
+    title: dialog ? String((dialog.querySelector('.modal-head h2') || {}).textContent || '') : '',
+    prefill: dialog ? String((dialog.querySelector('.ask-text-input') || {}).value || '') : '',
+    sending: lessonChatUi.sending === true,
+    draftKept: String(lessonChatUi.draft || ''),
+    valueKept: String((document.getElementById('lessonChatInput') || {}).value || '')
+  };
+  // 2. Huỷ ⇒ đóng hộp, không gửi, câu còn nguyên để viết lại.
+  const cancel = document.querySelector('[data-ask-text] [data-ask-cancel]');
+  if (cancel) cancel.click();
+  await new Promise(r => setTimeout(r, 300));
+  const cancelled = {
+    dialogGone: !document.querySelector('[data-ask-text]'),
+    sending: lessonChatUi.sending === true,
+    draftKept: String(lessonChatUi.draft || '')
+  };
+  // 3. Gửi lại, trả lời "2" ⇒ số vào prompt, và ô TRỐNG NGAY lúc gửi (không chờ xong).
+  document.querySelector('[data-lesson-chat-send]').click();
+  await new Promise(r => setTimeout(r, 500));
+  const dlg2 = document.querySelector('[data-ask-text]');
+  const againOpened = Boolean(dlg2);
+  if (dlg2) {
+    dlg2.querySelector('.ask-text-input').value = '2';
+    dlg2.querySelector('[data-ask-ok]').click();
+  }
+  await new Promise(r => setTimeout(r, 150));
+  const during = {
+    sending: lessonChatUi.sending === true,
+    draftCleared: String(lessonChatUi.draft || ''),
+    valueCleared: String((document.getElementById('lessonChatInput') || {}).value || ''),
+    pendingBubbles: document.querySelectorAll('.lesson-chat-row.is-user').length
+  };
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline && !document.querySelector('[data-lesson-chat-set]')) {
+    if (document.querySelector('[data-lesson-chat-error="1"]')) break;
+    await new Promise(r => setTimeout(r, 200));
+  }
+  await new Promise(r => setTimeout(r, 400));
+  const answered = {
+    opened: againOpened,
+    error: String((document.querySelector('[data-lesson-chat-error="1"]') || {}).textContent || ''),
+    items: document.querySelectorAll('.lesson-chat-set-item').length,
+    chatId: lessonChatUi.chatId,
+    countTouched: lessonChatUi.countTouched === true,
+    questionCount: Number(lessonChatUi.questionCount),
+    mode: lessonChatUi.mode
+  };
+  // 4. Cùng cuộc, câu bộ khác KHÔNG nêu số ⇒ không hỏi lại, gửi đúng số đã chọn.
+  const input3 = document.getElementById('lessonChatInput');
+  input3.value = __FOLLOW_Q__;
+  input3.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 150));
+  document.querySelector('[data-lesson-chat-send]').click();
+  await new Promise(r => setTimeout(r, 400));
+  const remembered = {
+    dialog: Boolean(document.querySelector('[data-ask-text]')),
+    sending: lessonChatUi.sending === true
+  };
+  const deadline2 = Date.now() + 60000;
+  while (Date.now() < deadline2 && lessonChatUi.sending) await new Promise(r => setTimeout(r, 200));
+  await new Promise(r => setTimeout(r, 500));
+  remembered.setBlocks = document.querySelectorAll('[data-lesson-chat-set]').length;
+  // 5. Cuộc MỚI, số nêu thẳng trong câu ⇒ không hộp hỏi; số ấy thắng; ô trống ngay.
+  document.querySelector('[data-action="lesson-chat-new"]').click();
+  await new Promise(r => setTimeout(r, 300));
+  const auto4 = document.querySelector('[data-action="lesson-chat-mode"][data-id="auto"]');
+  if (auto4) auto4.click();
+  await new Promise(r => setTimeout(r, 250));
+  const input4 = document.getElementById('lessonChatInput');
+  input4.focus();
+  input4.value = __STATED_Q__;
+  input4.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 150));
+  pressEnter();
+  await new Promise(r => setTimeout(r, 250));
+  const stated = {
+    dialog: Boolean(document.querySelector('[data-ask-text]')),
+    sending: lessonChatUi.sending === true,
+    draftCleared: String(lessonChatUi.draft || ''),
+    valueCleared: String((document.getElementById('lessonChatInput') || {}).value || '')
+  };
+  const deadline3 = Date.now() + 60000;
+  while (Date.now() < deadline3 && lessonChatUi.sending) await new Promise(r => setTimeout(r, 200));
+  await new Promise(r => setTimeout(r, 500));
+  stated.items = document.querySelectorAll('.lesson-chat-set-item').length;
+  stated.chatId = lessonChatUi.chatId;
+  return { asked, cancelled, during, answered, remembered, stated };
+})()`;
+
 function fill(script, values) {
   return script.replace(/__([A-Z_]+)__/g, (match, name) => {
     if (!Object.prototype.hasOwnProperty.call(values, name)) {
@@ -1050,7 +1189,13 @@ function fill(script, values) {
     // #184: the clamp grew again — 400px (#182) → 520–640 (#183) → 600–900 here, i.e.
     // 63% of the content column. The band is where that clamp really lands at 1280×800
     // (measured 601px), not where the CSS says it should be.
-    check('the chat column is a wide, sticky column', layout.sticky === 'sticky' && layout.chatWidth >= 595 && layout.chatWidth <= 640, `${layout.sticky} ${layout.chatWidth}px`);
+    // #373 thay định nghĩa "fixed": ở ≥1181px trang Giáo án KHÔNG cuộn (`#pageContent`
+    // height:100vh, overflow:hidden), cột chat là `static` và không khối nào của khung đổi
+    // hình chữ nhật khi cuộn — cái cuộn duy nhất là danh sách giáo án bên phải.
+    check('the chat column is wide and nothing scrolls it away (#373)',
+      layout.sticky === 'static' && layout.pageScrollable === false && layout.listOverflow === 'auto'
+        && layout.chatWidth >= 595 && layout.chatWidth <= 640,
+      `${layout.sticky} ${layout.chatWidth}px · trang cuộn=${layout.pageScrollable} · list overflow=${layout.listOverflow}`);
     // The list column pays for the wider chat (335px against 400px in #183) and that is
     // the deliberate half of the trade: the card was compacted in the same change, so it
     // still fits — the two checks below are what make the price acceptable rather than
@@ -1064,7 +1209,7 @@ function fill(script, values) {
     check('the transcript scrolls inside the frame', layout.scrollOverflow === 'auto', layout.scrollOverflow);
     check('the BETA panel is gone, not renamed', layout.beta === false && layout.oldPanel === false);
     check('the chat offers both providers to choose from', layout.providerOptions.includes('local') && layout.providerOptions.includes('custom'), layout.providerOptions.join(','));
-    check('the chat offers uploading a new lesson', layout.hasImport === true);
+    check('the chat offers uploading a new lesson', layout.hasImport === true, 'không có nút "+" chọn/tải giáo án trong khung gõ');
     check('the first lesson attaches automatically', layout.chips >= 1, String(layout.chips));
     // Four vế of #184, each proved by a measurement rather than by the string being
     // absent from a file: the deleted line, the row that moved, the frame that grew.
@@ -1081,20 +1226,24 @@ function fill(script, values) {
     // What used to prove "two lessons at once" was the head line naming the count — the
     // line #184 deleted. The chips themselves are the proof now, in the row they moved to.
     check('two lessons can be attached at once', combine.bothChips === 2 && combine.chipsInComposer === 2, `${combine.bothChips} chips · ${combine.chipsInComposer} in the composer`);
-    check('a lesson can be dropped again', combine.afterRemove.length === 1);
+    // #414: đây chính là phép đo bắt lỗi "chip ✕ chết" — sau "Chọn tất cả", #377 thay hàng
+    // chip tại chỗ không qua render(), nên nút ✕ mới phải giữ được listener.
+    check('a lesson can be dropped again', combine.afterRemove.length === 1,
+      `còn ${combine.afterRemove.length}/${combine.bothChips} giáo án sau khi bấm ✕`);
     check('a checkbox re-attaches the lesson', combine.docIds.length === 2 && combine.chips === 2 && combine.popoverGone === true, JSON.stringify(combine).slice(0, 120));
-    // Moving the picker into the footer put a variable-height list inside a frame with
-    // `overflow:hidden`. It is a flow block, so the transcript is what has to give.
+    // #375 đổi thiết kế: bảng chọn là popover NỔI neo vào nút "+" (`position:absolute`,
+    // max-height min(300px,46vh)) — nó KHÔNG còn nằm trong dòng chảy. Vậy thứ phải chứng minh
+    // là ngược với #184: mở bảng chọn ra, không một khối nào của khung nhúc nhích.
     check('the picker opens inside the composer and stays inside the frame',
       combine.popOpen.inComposer === true && combine.popOpen.insideFrame === true,
       `${combine.popOpen.inComposer}/${combine.popOpen.insideFrame} · pop ${combine.popOpen.width}x${combine.popOpen.height} of frame`);
-    check('an open picker shrinks the transcript, never the frame',
+    check('an open picker floats over the transcript and moves nothing (#375)',
       combine.popOpen.frameHeight === layout.frameHeight && combine.popOpen.frameBottom <= layout.h + 2
-        && combine.popOpen.scrollHeight < layout.scrollHeight
-        && combine.popOpen.composerHeight > layout.composerHeight,
+        && combine.popOpen.scrollHeight === layout.scrollHeight
+        && combine.popOpen.composerHeight === layout.composerHeight,
       `frame ${combine.popOpen.frameHeight} (was ${layout.frameHeight}) · scroll ${combine.popOpen.scrollHeight} (was ${layout.scrollHeight}) · composer ${combine.popOpen.composerHeight} (was ${layout.composerHeight})`);
     check('a long picker list scrolls instead of pushing the composer out',
-      combine.popOpen.maxHeight === '230px', combine.popOpen.maxHeight);
+      combine.popOpen.maxHeight === '300px', combine.popOpen.maxHeight);
 
     // 4. An answer built from BOTH lessons (real HTTP round trip).
     const answer = await cdp.evaluate(sendTurn('answer', QUESTION_TEXT, '.lesson-chat-evidence'));
@@ -1194,8 +1343,11 @@ function fill(script, values) {
     const freeCall = mockRequests.filter(request => request.kind === 'answer').pop() || {};
     chatIds.push(free.chatId);
     check('dropping every lesson leaves no chip', free.chips === 0 && free.emptyState === true, `${free.chips} chips · empty=${free.emptyState}`);
-    check('the attach row says the turn is not grounded',
-      /Chưa gắn giáo án nào/.test(free.attachTitle) && /kiến thức chung/.test(free.attachTitle) && free.attachInComposer === true,
+    // #375: nút "+" chỉ mang nửa "chưa gắn giáo án" — nửa "kiến thức chung" giờ do chính
+    // câu trả lời nói (bong bóng "Gợi ý chung…", đo ở check dưới). Cảnh báo phải nằm trên
+    // nút trong khung gõ, không phải một hàng riêng ngoài composer nữa.
+    check('the attach button says the turn is not grounded',
+      /Chưa gắn giáo án nào/.test(free.attachTitle) && free.attachInComposer === true,
       `${free.attachTitle.slice(0, 70) || 'no title'} · in composer=${free.attachInComposer}`);
     check('the composer invites a question with no lesson', /không cần chọn hay tải giáo án/.test(free.hint), free.hint.slice(0, 70));
     check('a question with no lesson can be sent', free.sendDisabled === false && free.error === '', free.error.slice(0, 80) || 'enabled');
@@ -1414,6 +1566,52 @@ function fill(script, values) {
     // this check's to delete; a refused turn stores one too when a chat already existed.
     const realChatId = await cdp.evaluate('String(lessonChatUi.chatId || "")');
     if (realChatId && !chatIds.includes(realChatId)) chatIds.push(realChatId);
+
+    // 11d. #413 — Enter với câu "tạo bộ câu hỏi" không nêu số ⇒ hỏi lại; Huỷ không gửi;
+    // trả lời xong gửi đúng số; ô gõ trống NGAY lúc gửi; số nói trong câu thắng hộp.
+    const requestsBeforeCount = mockRequests.length;
+    slowQuestionSets = true;
+    const countFlow = await cdp.evaluate(fill(COUNT_FLOW, {
+      ASK_Q: JSON.stringify(COUNT_ASK_QUESTION),
+      FOLLOW_Q: JSON.stringify(COUNT_FOLLOW_QUESTION),
+      STATED_Q: JSON.stringify(COUNT_STATED_QUESTION)
+    }));
+    slowQuestionSets = false;
+    const countCalls = mockRequests.slice(requestsBeforeCount).filter(request => request.kind === 'question_set');
+    const countNumbers = countCalls.map(request => request.requestedCount).join(',');
+    check('#413 Enter với câu không nêu số ⇒ hộp "Bao nhiêu câu hỏi?" mở, chưa gửi gì',
+      countFlow.asked.opened === true && /Bao nhiêu câu hỏi/.test(countFlow.asked.title)
+      && countFlow.asked.sending === false && countFlow.asked.prefill === '5',
+      `opened=${countFlow.asked.opened} title="${countFlow.asked.title}" prefill=${countFlow.asked.prefill} sending=${countFlow.asked.sending}`);
+    check('#413 hộp hỏi hiện RA mà câu vẫn còn nguyên trong ô',
+      countFlow.asked.draftKept === COUNT_ASK_QUESTION && countFlow.asked.valueKept === COUNT_ASK_QUESTION,
+      `draft=${countFlow.asked.draftKept.length}/${COUNT_ASK_QUESTION.length} value=${countFlow.asked.valueKept.length}`);
+    check('#413 Huỷ ⇒ đóng hộp, không gửi, câu vẫn nguyên để viết lại',
+      countFlow.cancelled.dialogGone === true && countFlow.cancelled.sending === false
+      && countFlow.cancelled.draftKept === COUNT_ASK_QUESTION,
+      `gone=${countFlow.cancelled.dialogGone} sending=${countFlow.cancelled.sending} draft=${countFlow.cancelled.draftKept.length}`);
+    check('#413 trả lời 2 ⇒ ô gõ TRỐNG NGAY khi gửi, câu đã gửi hiện bong bóng chờ',
+      countFlow.during.sending === true && countFlow.during.draftCleared === ''
+      && countFlow.during.valueCleared === '' && countFlow.during.pendingBubbles >= 1,
+      `sending=${countFlow.during.sending} draft="${countFlow.during.draftCleared}" value="${countFlow.during.valueCleared}" pending=${countFlow.during.pendingBubbles}`);
+    check('#413 số đã chọn vào prompt và ra đúng 2 câu',
+      countFlow.answered.error === '' && countFlow.answered.items === 2
+      && countFlow.answered.countTouched === true && countFlow.answered.questionCount === 2,
+      `${countFlow.answered.items} câu · touched=${countFlow.answered.countTouched} box=${countFlow.answered.questionCount} ${countFlow.answered.error.slice(0, 60)}`);
+    check('#413 lượt sau không nêu số ⇒ KHÔNG hỏi lại, gửi tiếp số đã chọn',
+      countFlow.remembered.dialog === false && countFlow.remembered.sending === true
+      && countFlow.remembered.setBlocks === 2,
+      `dialog=${countFlow.remembered.dialog} sets=${countFlow.remembered.setBlocks}`);
+    check('#413 Enter với "Tạo 3 câu hỏi…" ⇒ không hộp hỏi, gửi thẳng, ô trống ngay',
+      countFlow.stated.dialog === false && countFlow.stated.sending === true
+      && countFlow.stated.draftCleared === '' && countFlow.stated.valueCleared === '',
+      `dialog=${countFlow.stated.dialog} sending=${countFlow.stated.sending} draft="${countFlow.stated.draftCleared}"`);
+    check('#413 số nêu trong câu thắng: đúng 3 câu theo lời giáo viên',
+      countFlow.stated.items === 3, `${countFlow.stated.items} câu`);
+    check('#413 tổng cộng đúng 3 lời gọi mô hình cho ba lượt gửi (Huỷ không đốt lượt)',
+      countNumbers === '2,2,3', countNumbers || JSON.stringify(mockRequests.slice(requestsBeforeCount).map(request => request.kind)));
+    if (countFlow.answered.chatId && !chatIds.includes(countFlow.answered.chatId)) chatIds.push(countFlow.answered.chatId);
+    if (countFlow.stated.chatId && !chatIds.includes(countFlow.stated.chatId)) chatIds.push(countFlow.stated.chatId);
 
     // 12. Leave the profile as it was found.
     const cleanup = await cdp.evaluate(fill(CLEANUP, { ...values, DOC_IDS: JSON.stringify(docIds), CHAT_IDS: JSON.stringify(chatIds.filter(Boolean)) }));

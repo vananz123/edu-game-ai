@@ -6,6 +6,46 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #414 — Chip giáo án hết "chết ✕"; cổng chat Giáo án xanh trên binary thật
+
+**Bối cảnh.** Chủ dự án báo trên app đang chạy: gõ prompt bấm Enter **không sạch ô ngay**, và "tạo câu hỏi"
+**mặc định 5 câu, không hỏi lại**. Chạy cổng `check:lesson-chat-ui` trên binary vừa dựng (lần đầu cho #413):
+**cả 9 phép đo #413 PASS ngay trên binary thật** — hộp "Bao nhiêu câu hỏi?" mở, Huỷ giữ nguyên câu, ô gõ
+trống NGAY khi gửi, số nêu trong câu thắng. Nguyên nhân cô gặp: app cô mở là exe dựng TRƯỚC 18:13 (chưa có
+#413). Kết luận: không phải luật sai — bản chạy cũ. Nhưng lượt đo đầu còn lộ 6 FAIL khác, và một trong số đó
+là **bug thật**.
+
+**Đã làm.**
+1. **Bug #414** (`src/renderer/features/lesson-chat.ts` — `lessonChatSyncPicked`): từ #377, đổi lựa chọn
+   giáo án thay hàng chip bằng `outerHTML` **tại chỗ**, không qua `render()` — mà listener `data-action` chỉ
+   được gắn trong `wirePage()` lúc render. Hệ quả đo được: bấm "Chọn tất cả" xong bấm ✕ trên chip **không bỏ
+   được giáo án** (`docIds` giữ nguyên 2). Sửa: sau khi thay/ chèn hàng chip, nối lại listener cho chính
+   các nút vừa dựng (`handleAction(dataset.action, dataset.id, el)`).
+2. **Cổng `ui-lesson-chat-check.js` về đúng thiết kế hiện hành** (5 check cũ định nghĩa theo đời #182–#184,
+   fail vì thiết kế ĐÃ đổi có chủ đích, không phải lỗi):
+   - cột chat: #373 định nghĩa lại "fixed" — ở ≥1181px trang KHÔNG cuộn, cột là `static`, danh sách là ô
+     cuộn duy nhất ⇒ check mới đo `static` + `pageScrollable=false` + `listOverflow=auto`;
+   - lối tải giáo án: #375 dồn "Tải giáo án mới" vào popover ⇒ đo nút "+" trong khung gõ;
+   - bảng chọn: popover NỔI `position:absolute` ⇒ mở ra KHÔNG khối nào được nhúc nhích (đảo ngược kỳ vọng
+     "thu transcript" của #184), `max-height` mới là `min(300px,46vh)` = 300px ở 800px;
+   - lượt không gắn giáo án: cảnh báo nằm trên nút "+" (trong composer), nửa "kiến thức chung" do bong bóng
+     trả lời nói;
+   - check "a lesson can be dropped again" thành lưới hồi quy cho đúng bug #414 và có số đo (`còn 2/2 …`).
+3. Ghi chú bẫy dựng: **`node scripts/build-tauri-release.js` (cargo thô) cho ra exe phục vụ `devUrl`
+   localhost:5173**, không phải asset nhúng — cổng phải dựng bằng `cargo tauri build` (exe 19:03 phục vụ
+   `tauri.localhost`, toàn bộ đo chạy trên bản đó).
+
+**Kiểm.** `npm run check` sạch (87 tệp UI) · `check:renderer-globals` 0 undefined · `npm test` **130/130** ·
+`npm run build:tauri` + `cargo tauri build` OK (bundle NSIS 0.5.8 — 15,77 MiB) ·
+**`check:lesson-chat-ui` 132/132** trên binary mới với profile cô lập + mock loopback (gồm 9 check #413 và
+check #414 "còn 1/2 giáo án sau khi bấm ✕") · `ui-lesson-docs-toggle-check` **18/18** không hồi quy bố cục.
+
+**Chưa kiểm.** Thao tác tay trên máy cô sau khi cài bản mới (bản cô dùng là exe dựng trước #413 — cần mở
+lại/chạy installer 0.5.8) · các cổng UI khác chưa chạy lại nguyên loạt trên binary 19:03 (chỉ hai cổng liên
+quan vùng sửa).
+
+**Tiếp theo.** Cho cô dùng bản exe/installer 19:03; cân nhắc bump 0.5.9 + phát hành theo ROADMAP.
+
 ### #413 — Khung chat Giáo án hỏi số câu khi chưa được chọn
 
 **Đã làm.**
@@ -68,40 +108,3 @@ hết chỗ, nút "Tài liệu của tôi (31)" ở phần đầu khung chat).
 
 **Chưa kiểm.** Theme tối của CẢ trang khi cột đã ẩn (mới đo riêng nút "hiện") · trạng thái khi kho tệp
 **rỗng** (nút "hiện" không có số đếm) · cửa sổ **< 600px** · và nợ cũ của #410/#411 giữ nguyên.
-
-### #411 — Câu chuyển chặng nói rõ chặng kế là TRÒ GÌ
-
-**Bối cảnh.** Chủ dự án, ngay sau #410: "lúc chuyển chặng phải hiện thông báo kiểu, sang chặng tiếp theo là
-trò gì đó". Bản #399 chỉ ghi `Tiếp theo: Chặng 2 · <tên chặng>` — mà tên chặng thường đặt theo NỘI DUNG
-("Ghép thuật ngữ với câu trong giáo án"), không nói loại trò. Giáo viên đứng trước lớp không biết mình sắp mở
-ghép cặp hay đường đua để kịp dặn học sinh.
-
-**Đã làm** (`src/renderer/features/lesson-games/controller.ts`, chỉ hai chỗ nói câu ấy):
-1. Khung "Chuyển chặng" (`lessonStageCompleteNotice`): nhãn trò lấy từ `LESSON_STAGE_GAME_LABELS` — cùng bảng
-   mà mục lục, thẻ chặng và trình soạn đang dùng, nên ba màn không lệch. Câu mới:
-   `Tiếp theo: Chặng 2 · Ghép cặp kiến thức — Ghép thuật ngữ với câu trong giáo án`.
-2. Dòng báo tự chuyển chặng ("Chạy cả bài"): cùng thứ tự, `Sang Chặng 2/5 · Ghép cặp kiến thức — <tên chặng>`.
-3. Nhãn trò suy từ `gameType` của chính chặng kế (không chép chuỗi), nên đổi tên loại trò một chỗ là cả ba
-   màn đổi theo.
-
-**Kiểm.** `tsc` sạch · unit **128/128** · `check` sạch · `verify:css` **66/66** ·
-`check:renderer-globals` 0 · `check:ui-test-syntax` 0 · `build:tauri` + `cargo tauri build` OK ·
-**`ui-lesson-games-check` 65/65** — phép đo #399 giờ ĐÒI câu "Tiếp theo" chứa đúng nhãn trò của chặng kế
-(lấy từ chính bảng của app, không phải chuỗi viết tay) · **`ui-lesson-autorun-full` 5/5** — dòng toast tự
-chuyển chặng phải khớp một trong năm nhãn trò, đo được
-`"Sang Chặng 2/5 · Ghép cặp kiến thức — Ghép thuật ngữ với câu trong giáo án"`.
-Đo bố cục ở 1366/1024/820/600: câu "Tiếp theo" vẫn **một dòng**, 13px, nằm trong panel (620px, ở 600px là
-576px), không tràn ngang, tiêu đề và hai nút vẫn trong khung.
-Ảnh: `tests/ui/shots/review11-next-stage-411.png`, `review11-next-stage-600-411.png` (câu chuyển chặng đọc
-được trọn, hai nút cùng hàng).
-Cùng lượt xanh trên cùng binary: `ui-confirm-cancel` 13/13 · `ui-page-trail` 45/45 · `ui-wizard-setup` 14/14 ·
-`ui-editor-question-row` 13/13 · `ui-lesson-page` 23/23 · `ui-input-routing` 52/52 · `ui-dark-surface` 33/33 ·
-`ui-typography-readability` PASS · `ui-wizard-cloud` 11/11 · `ui-wizard-structure` 19/19 · `ui-wizard-motion`
-8/8 · `ui-wizard-cancel-genre` 8/8 · `ui-draft-guard` 10/10 · `ui-results-rename` 11/11 · `ui-editor-cloud`
-15/15 · `ui-item-assets-editor` 157/157 · `ui-account` 21/21 · `ui-account-guest` 17/17 ·
-`ui-project-selection` PASS.
-
-**Chưa kiểm.** Nhãn trò trong câu chuyển chặng khi chặng kế là **kho báu/đường đua/điền từ** (mới đo qua
-ghép cặp; ba loại kia đi cùng một bảng nhãn nên rủi ro thấp, nhưng chưa chạy) · câu dài hơn ở cửa sổ
-**< 600px** (mới đo 600) · và toàn bộ nợ cũ của #410 giữ nguyên (đồng ý khi thao tác xoá lỗi giữa đường,
-nhánh `confirm()` của Electron thật, breadcrumb < 600px).

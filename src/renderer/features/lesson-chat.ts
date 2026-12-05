@@ -471,6 +471,14 @@ function lessonChatSyncPicked() {
     const anchor = composer.querySelector('.lesson-chat-modes');
     if (anchor) anchor.insertAdjacentHTML('beforebegin', html);
   }
+  /* #414 — nút ✕ của chip vừa được Dựng LẠI ở trên nằm ngoài mọi lần `render()`, nên nó chưa từng
+     đi qua bước nối listener của `wirePage` (`controller.ts`: `querySelectorAll('[data-action]')`).
+     Đo được: bấm "Chọn tất cả" ⇒ hàng chip bị `outerHTML` thay bằng nút mới **không listener** ⇒ bấm ✕
+     không bỏ được giáo án, `docIds` giữ nguyên. Nối lại đúng các nút vừa chèn. */
+  const fresh = composer.querySelector('[data-lesson-chat-sources]');
+  if (fresh) fresh.querySelectorAll('[data-action]').forEach((btn) => {
+    btn.addEventListener('click', () => handleAction(btn.dataset.action, btn.dataset.id, btn));
+  });
   const hint = composer.querySelector('[data-lesson-chat-hint]');
   if (hint) {
     hint.textContent = lessonChatUi.docIds.length
