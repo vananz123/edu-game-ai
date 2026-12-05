@@ -322,13 +322,23 @@ const COUNT_AFTER_ITEM = /\b(cau hoi|cau)\b[^.\n]{0,15}\b(\d{1,2})\b/;
  * than right, and the composer shows the number it is about to ask for.
  */
 export function requestedQuestionCount(question: string, fallback = CHAT_DEFAULT_QUESTION_COUNT): number {
+  const stated = explicitQuestionCount(question);
+  return clampQuestionCount(stated === null ? fallback : stated);
+}
+
+/**
+ * #413 — số câu hỏi GIÁO VIÊN ĐÃ NÓI RA ("cho 8 câu hỏi"), hoặc `null` khi họ không nói.
+ *
+ * `null` khác với "5": nó là thông tin duy nhất cho biết lượt này phải HỎI LẠI thay vì lặng lẽ lấy mặc định
+ * của khung gõ. Chỉ đọc chữ số — đánh vần "tám" là cái bẫy ngôn ngữ mà luật này cố ý không đoán.
+ */
+export function explicitQuestionCount(question: string): number | null {
   const folded = foldChatText(question);
   const before = COUNT_BEFORE_ITEM.exec(folded);
-  const digits = before ? Number(before[1]) : (() => {
-    const after = COUNT_AFTER_ITEM.exec(folded);
-    return after ? Number(after[2]) : NaN;
-  })();
-  return clampQuestionCount(Number.isFinite(digits) ? digits : fallback);
+  if (before) return clampQuestionCount(Number(before[1]));
+  const after = COUNT_AFTER_ITEM.exec(folded);
+  if (after) return clampQuestionCount(Number(after[2]));
+  return null;
 }
 
 function clampQuestionCount(value: number): number {
@@ -545,7 +555,13 @@ export async function runLessonChatTurn(input: LessonChatTurnInput): Promise<Les
   const documents = Array.isArray(input.documents) ? input.documents : [];
   const providerId = (input.client as { providerId?: string }).providerId || '';
   const intent = classifyLessonChatIntent(input.question, input.mode || 'auto');
-  const count = clampQuestionCount(Number(input.questionCount) || requestedQuestionCount(input.question));
+  /* #413 — câu giáo viên vừa viết thắng con số đang đứng trong khung: "tạo 8 câu hỏi" mà ô đang ghi 5 thì
+     cả lượt trước đây sinh 5 câu và không ai thấy vì sao. Không nói số nào ⇒ dùng số của khung gõ, và nếu
+     khung gõ chưa từng được chọn (0) thì mới rơi về mặc định. */
+  const statedCount = explicitQuestionCount(input.question);
+  const count = statedCount !== null
+    ? statedCount
+    : clampQuestionCount(Number(input.questionCount) || CHAT_DEFAULT_QUESTION_COUNT);
   const history = buildChatHistoryMessages(input.history);
   const answerMaxTokens = intent === 'question_set' ? CHAT_QUESTION_SET_MAX_TOKENS : chatAnswerMaxTokens(input.question);
   // A local turn shares one context between the lesson, the replayed turns, the

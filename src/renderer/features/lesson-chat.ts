@@ -24,6 +24,10 @@ const lessonChatUi = {
   draft: '',
   mode: 'auto',
   questionCount: 5,
+  /* #413 — giáo viên ĐÃ CHỌN số câu hay chưa. `questionCount: 5` một mình không nói được điều đó, và đó
+     chính là lý do một câu "tạo trò chơi" lặng lẽ ra 5 câu: app không phân biệt được "5 vì người ta chọn 5"
+     với "5 vì ô này chưa ai đụng vào". */
+  countTouched: false,
   docIds: [],
   providerId: '',
   sending: false,
@@ -58,6 +62,24 @@ const LESSON_CHAT_STAGE_LABELS = {
 function lessonChatStageLabel(stage) {
   if (stage === 'retrieve' && !lessonChatIsGrounded()) return 'Đang chuẩn bị câu hỏi…';
   return LESSON_CHAT_STAGE_LABELS[String(stage || '')] || 'Đang trả lời…';
+}
+
+/**
+ * #413 — ruột của bong bóng "đang làm việc".
+ *
+ * Lúc AI đang VIẾT, giáo viên không cần đọc một câu chữ nữa: ba dấu chấm nhấp nháy là tín hiệu quen thuộc
+ * của mọi khung chat, và nó nói đúng một việc — "đang có chữ được sinh ra". Chữ "AI đang viết…" cũ giữ
+ * nguyên cho nhãn đọc màn hình (`aria-label`), nên không mất thông tin nào.
+ *
+ * Các giai đoạn khác (đọc giáo án, kiểm định dạng, sửa lại) vẫn có chữ: chúng nói app đang làm GÌ, thứ mà
+ * ba dấu chấm không nói được.
+ */
+function lessonChatWorkingHtml(stage) {
+  const label = lessonChatStageLabel(stage);
+  if (String(stage || '') === 'generate') {
+    return `<span class="lesson-chat-typing" role="status" aria-label="${escapeHtml(label)}"><i></i><i></i><i></i></span>`;
+  }
+  return `<span data-icon="loader" data-icon-size="13" data-icon-class="animate-spin"></span> ${escapeHtml(label)}`;
 }
 
 /**
@@ -380,7 +402,7 @@ function lessonChatPendingHtml() {
     ? `<div class="lesson-chat-row is-user"><div class="lesson-chat-bubble">${escapeHtml(lessonChatUi.pendingQuestion)}</div></div>`
     : '';
   const working = lessonChatUi.sending
-    ? `<div class="lesson-chat-row"><div class="lesson-chat-bubble" data-lesson-chat-working><span data-icon="loader" data-icon-size="13" data-icon-class="animate-spin"></span> ${escapeHtml(lessonChatStageLabel(lessonChatUi.stage))}</div></div>`
+    ? `<div class="lesson-chat-row"><div class="lesson-chat-bubble" data-lesson-chat-working>${lessonChatWorkingHtml(lessonChatUi.stage)}</div></div>`
     : '';
   const error = !lessonChatUi.sending && lessonChatUi.error
     ? `<div class="lesson-chat-row"><div class="lesson-chat-bubble is-error" data-lesson-chat-error="1">${escapeHtml(lessonChatUi.error)}<div class="lesson-chat-note">${lessonChatIsGrounded() ? 'Giáo án vẫn còn nguyên; hãy thử lại hoặc đổi nhà cung cấp.' : 'Hãy thử lại hoặc đổi nhà cung cấp.'}</div></div></div>`
@@ -577,6 +599,7 @@ function wireLessonChat() {
   const count = document.getElementById('lessonChatCount');
   if (count) count.addEventListener('change', event => {
     lessonChatUi.questionCount = clampQuestionCountUi(event.target.value);
+    lessonChatUi.countTouched = true;
     render();
   });
   // O7 pattern (create-wizard.ts): subscribe once, filter by requestId, and write
@@ -587,7 +610,7 @@ function wireLessonChat() {
       if (!progress || progress.requestId !== lessonChatUi.requestId) return;
       lessonChatUi.stage = String(progress.stage || '');
       const host = document.querySelector('[data-lesson-chat-working]');
-      if (host) host.innerHTML = `<span data-icon="loader" data-icon-size="13" data-icon-class="animate-spin"></span> ${escapeHtml(lessonChatStageLabel(lessonChatUi.stage))}`;
+      if (host) host.innerHTML = lessonChatWorkingHtml(lessonChatUi.stage);
       if (typeof paintUiIcons === 'function') paintUiIcons(document);
       if (typeof window.refreshAiStatusBar === 'function') window.refreshAiStatusBar();
     });
@@ -653,6 +676,9 @@ async function lessonChatHandle(action, element) {
     lessonChatUi.chat = null;
     lessonChatUi.draft = '';
     lessonChatUi.error = '';
+    // #413: cuộc mới thì câu hỏi lại "bao nhiêu câu?" cũng phải mới.
+    lessonChatUi.countTouched = false;
+    lessonChatUi.questionCount = 5;
     lessonChatUi.pendingQuestion = '';
     lessonChatUi.showHistory = false;
     lessonChatUi.focusComposer = true;
@@ -798,6 +824,33 @@ async function lessonChatSend() {
     toast('Câu hỏi quá ngắn — hãy viết ít nhất 3 ký tự.');
     return;
   }
+  /* #413 — "tạo trò chơi" mà KHÔNG nói số câu: hỏi lại, đừng lặng lẽ lấy 5.
+     Trước đây khung gõ luôn gửi `questionCount: 5` (giá trị mặc định của ô), nên một câu không có số nào vẫn
+     sinh đúng 5 câu và giáo viên không được hỏi. Luật mới: nếu lượt này sẽ sinh BỘ CÂU HỎI mà câu viết không
+     nêu số, và ô số câu chưa từng được chọn trong cuộc này ⇒ hỏi một lần, rồi nhớ lựa chọn ấy cho các lượt
+     sau. Huỷ hộp thoại = không gửi gì, câu vẫn còn nguyên trong ô. */
+  const asksForSet = typeof lessonChatIntentOf === 'function'
+    && lessonChatIntentOf(question, lessonChatUi.mode) === 'question_set';
+  if (asksForSet && lessonChatUi.countTouched !== true) {
+    const stated = typeof lessonChatStatedCount === 'function' ? lessonChatStatedCount(question) : null;
+    if (stated === null) {
+      const answer = await askText({
+        title: 'Bao nhiêu câu hỏi?',
+        label: 'Số câu hỏi (1–30)',
+        value: String(clampQuestionCountUi(lessonChatUi.questionCount)),
+        hint: 'Câu này chưa nói số câu nên app hỏi trước. Gõ số rồi Enter, hoặc Huỷ để viết lại câu hỏi.'
+      });
+      if (answer === null || answer === undefined) return;
+      const number = Number(String(answer).trim());
+      if (!Number.isFinite(number) || number < 1) {
+        toast('Số câu hỏi phải là một số từ 1 đến 30 — chưa gửi gì.');
+        return;
+      }
+      lessonChatUi.questionCount = clampQuestionCountUi(number);
+    }
+    lessonChatUi.countTouched = true;
+  }
+  const statedCount = typeof lessonChatStatedCount === 'function' ? lessonChatStatedCount(question) : null;
   const requestId = lessonChatRequestId();
   lessonChatUi.sending = true;
   lessonChatUi.requestId = requestId;
@@ -805,6 +858,10 @@ async function lessonChatSend() {
   lessonChatUi.error = '';
   lessonChatUi.pendingQuestion = question;
   lessonChatUi.pinned = true;
+  /* #413 — ô gõ TRỐNG NGAY khi gửi, không đợi lượt trả lời xong. Trước đây câu chỉ được xoá trong `finally`
+     (sau khi IPC trả về, có khi vài phút trên máy chỉ có CPU), nên giáo viên bấm Gửi xong vẫn thấy nguyên câu
+     vừa viết và tưởng nút không ăn. Xoá ở đây cũng là thứ cho họ gõ câu kế tiếp ngay. */
+  lessonChatUi.draft = '';
   render();
   try {
     const turn = await desktop.call('sendLessonChat', {
@@ -814,7 +871,11 @@ async function lessonChatSend() {
       providerId: lessonChatUi.providerId || '',
       requestId,
       mode: lessonChatUi.mode,
-      questionCount: clampQuestionCountUi(lessonChatUi.questionCount)
+      /* #413 — số câu GỬI ĐI: câu nói ra số nào thì số ấy thắng; không nói thì số đã chọn; chưa chọn gì thì 0
+         ("chưa chọn"), để main không tự lấy 5 sau lưng giáo viên. */
+      questionCount: statedCount !== null
+        ? statedCount
+        : (lessonChatUi.countTouched ? clampQuestionCountUi(lessonChatUi.questionCount) : 0)
     });
     lessonChatUi.chat = turn && turn.chat ? turn.chat : lessonChatUi.chat;
     lessonChatUi.chatId = (lessonChatUi.chat || {}).id || lessonChatUi.chatId;
@@ -837,14 +898,8 @@ async function lessonChatSend() {
     // mà không thấy gì xảy ra.
     lessonChatUi.error = message;
   } finally {
-    // #250: the submitted sentence leaves the box whether the turn worked or not.
-    // A refused/question-too-short turn used to keep its text, and so did every
-    // failed turn (no provider ready, offline) — both read as "bấm Gửi mà ô không
-    // tự xoá". Only THAT sentence leaves: a slow turn (#187) lets the teacher write
-    // the next question, and the answer landing must not throw those keystrokes away.
-    lessonChatUi.draft = lessonChatUi.draft === question
-      ? ''
-      : String(lessonChatUi.draft || '').replace(question, '');
+    /* #413 — không đụng vào `draft` ở đây nữa: câu đã được lấy ra khỏi ô ngay lúc gửi, nên bất cứ thứ gì
+       đang nằm trong ô bây giờ là câu giáo viên gõ trong lúc chờ (#187) — xoá nó là xoá công của họ. */
     lessonChatUi.sending = false;
     lessonChatUi.pendingQuestion = '';
     lessonChatUi.stage = '';

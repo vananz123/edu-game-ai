@@ -182,6 +182,20 @@ html[data-lesson-docs="shown"] [data-lesson-docs-show]{display:none}
   border-color: transparent;
 }
 
+/* #413 — "AI đang viết" thành BA DẤU CHẤM nhấp nháy. Chữ cũ ("AI đang viết…") vẫn là `aria-label` của
+   nhóm chấm, nên trình đọc màn hình không mất thông tin; mắt thì nhận tín hiệu quen thuộc của mọi khung
+   chat thay vì một câu phải đọc lại mỗi lượt. Chấm dùng `currentColor` để đúng ở cả hai theme. */
+.lesson-chat-typing{display:inline-flex;align-items:center;gap:4px;height:14px}
+.lesson-chat-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;animation:lessonChatDot 1.05s ease-in-out infinite}
+.lesson-chat-typing i:nth-child(2){animation-delay:.16s}
+.lesson-chat-typing i:nth-child(3){animation-delay:.32s}
+@keyframes lessonChatDot{0%,70%,100%{opacity:.28;transform:translateY(0)}35%{opacity:1;transform:translateY(-2px)}}
+/* Không chuyển động thì vẫn phải thấy là "đang chạy": ba chấm đứng, đậm dần. */
+@media (prefers-reduced-motion: reduce){
+  .lesson-chat-typing i{animation:none;opacity:.5}
+  .lesson-chat-typing i:nth-child(3){opacity:.9}
+}
+
 .lesson-chat-bubble.is-error {
   background: #fdf3f4;
   border-color: #f3d6da;
