@@ -121,6 +121,25 @@ async function saveDraft(c, waitMs = 2200) {
     return true;
   })()`);
   if (leftoverDialog) console.log('  (đã đóng một hộp thoại còn mở từ lần đo trước)');
+  /* #417 — hồ sơ MỚI mở wizard chạy-first phủ lên mọi trang; các cổng chat/other đã có cửa đóng
+     (bệnh sử: nút "không bấm trúng được" trên một nút nằm đúng chỗ). Đóng và xác nhận sạch. */
+  const wizardGuard = await c.evaluate(String.raw`(async () => {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const deadline = Date.now() + 6000;
+    let dismissed = '';
+    while (Date.now() < deadline) {
+      if (document.querySelector('#modalRoot .setup-fullscreen')) {
+        if (typeof closeSetupWizard === 'function') closeSetupWizard('close');
+        dismissed = 'setup'; await sleep(250); continue;
+      }
+      const root = document.getElementById('modalRoot');
+      if (!root || root.children.length === 0) break;
+      await sleep(150);
+    }
+    const root = document.getElementById('modalRoot');
+    return { dismissed, clear: !root || root.children.length === 0 };
+  })()`);
+  check('#417 wizard của hồ sơ mới không đè trang đo', wizardGuard.clear === true, JSON.stringify(wizardGuard));
   await c.settle(900);
 
   await c.evaluate(`window.__lessonText = ${JSON.stringify(LESSON_TEXT)}; 1`);
@@ -365,6 +384,41 @@ async function saveDraft(c, waitMs = 2200) {
       composeVisible.h >= 24 && composeVisible.onTop,
     (composeVisible.text || 'không có nút') + ' · ' + composeVisible.w + '×' + composeVisible.h + ' · bấm trúng=' + composeVisible.onTop);
 
+  /* #417 — hồ sơ MỚI chỉ có đúng MỘt trò mặc định (sample-traffic-001, template scenario), nên hai
+     phép đo #392 chết ngay ở điều kiện "Thư viện cần ít nhất 2 trò chơi" chứ không đo gì cả. Dựng
+     trò TỔ HỢP tự tạo khi thiếu: quiz luôn được seed nếu chưa có; loại khác chỉ seed khi hồ sơ cũng
+     không có luôn. Mã trò trả về được ghi lại để xoá sạch SAU phép đo — các phép sau #397, #404f
+     đã tính theo Thư viện gốc của máy. */
+  const composeSeed = await c.evaluate(String.raw`(async () => {
+    const games = ((await desktop.call('getLibrary')) || {}).games || [];
+    const seeded = [];
+    const mk = (template, extra) => Object.assign({
+      title: 'Trò tạm #392 (' + template + ')', subject: 'Tin học', grade: '7', topic: 'dọn sau phép đo',
+      template, description: 'trò tạm cho phép đo ghép chặng', tags: [], sourceName: '',
+      createdAt: new Date().toISOString()
+    }, extra);
+    if (!games.some((g) => g.template === 'quiz')) {
+      const saved = await desktop.call('saveGame', mk('quiz', {
+        questions: [
+          { id: 'q1', type: 'multiple-choice', prompt: 'Cây xanh lấy gì để quang hợp?', options: [{ id: 'a', text: 'Ánh sáng' }, { id: 'b', text: 'Đá' }], correctOptionId: 'a', explanation: '', points: 100 },
+          { id: 'q2', type: 'multiple-choice', prompt: 'Quang hợp diễn ra ở đâu?', options: [{ id: 'a', text: 'Lục lạp' }, { id: 'b', text: 'Rễ' }], correctOptionId: 'a', explanation: '', points: 100 }
+        ]
+      }));
+      seeded.push(saved.id);
+    }
+    if (!games.some((g) => g.template && g.template !== 'quiz')) {
+      const saved = await desktop.call('saveGame', mk('matching', {
+        matchingGame: { pairs: [{ id: 'p1', left: 'Quang hợp', right: 'Lục lạp' }, { id: 'p2', left: 'Diệp lục', right: 'Ánh sáng' }] }
+      }));
+      seeded.push(saved.id);
+    }
+    if (seeded.length) await refreshDb();
+    const now = ((await desktop.call('getLibrary')) || {}).games || [];
+    return { seeded, total: now.length };
+  })()`);
+  check('#417 hồ sơ mới có đủ 2 trò khác loại để đo ghép chặng (seed tạm)',
+    composeSeed.total >= 2, 'Thư viện có ' + composeSeed.total + ' trò · seed ' + composeSeed.seeded.length + ' trò tạm');
+
   const composePicked = await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const library = await desktop.call('getLibrary');
@@ -449,6 +503,19 @@ async function saveDraft(c, waitMs = 2200) {
   check('bài học ghép được dọn sạch và THƯ VIỆN không bị đụng (chặng chỉ giữ bản sao)',
     composeCleanup.removed === 1 && composeCleanup.libraryBefore === composeCleanup.libraryAfter,
     'đã xoá bài ghép · thư viện trước/sau: ' + composeCleanup.libraryBefore + '/' + composeCleanup.libraryAfter);
+  /* #417 — xoá đúng các trò tạm vừa seed (mã do evaluate trả về, không đoán prefix) để mọi phép đo
+     sau (#397 "Thư viện 1 → 1", #404f) chạy trên Thư viện gốc của máy như trước. */
+  if (composeSeed.seeded.length) {
+    const seedGone = await c.evaluate(String.raw`(async () => {
+      await desktop.call('deleteGames', ${JSON.stringify(composeSeed.seeded)});
+      await refreshDb();
+      const left = (((await desktop.call('getLibrary')) || {}).games || []).map((g) => String(g.id));
+      return { left };
+    })()`);
+    const stillThere = composeSeed.seeded.filter((id) => seedGone.left.includes(String(id)));
+    check('#417 dọn sạch trò tạm seed sau phép đo ghép chặng',
+      stillThere.length === 0, 'còn ' + stillThere.length + '/' + composeSeed.seeded.length + ' trò tạm · Thư viện: ' + seedGone.left.join(','));
+  }
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
   await c.settle(900);
   await c.evaluate(`(() => { const b = document.querySelector('#lessonGameComposeBtn'); if (b && lessonGamesState.composeOpen) b.click(); return 1; })()`);
@@ -1604,17 +1671,31 @@ async function saveDraft(c, waitMs = 2200) {
       firstCardInFirstScreen: Boolean(cardBox) && cardBox.top < window.innerHeight,
       viewportH: window.innerHeight
     };
-    // Mở bảng: dòng giải thích "AI trước, tự dựng sau" phải hiện và nằm trong bảng.
+    // #417: đoạn hướng dẫn "#lessonGameCreateHow" đã bị xoá theo yêu cầu — phép đo ở đây là
+    // sự VẮNG MẶT của nó (và của ba mẫu chữ), không còn là nội dung.
     if (toggle) { toggle.click(); await sleep(600); }
     const how = document.querySelector('#lessonGameCreateHow');
-    const howBox = how ? how.getBoundingClientRect() : null;
     const panelNow = document.querySelector('.lesson-game-create');
-    const panelBox = panelNow ? panelNow.getBoundingClientRect() : null;
+    const collapsedHint = document.querySelector('.lesson-game-create-collapsed .small');
     return Object.assign(listed, {
-      howVisible: Boolean(howBox) && howBox.height >= 28 && howBox.width > 120,
+      howGone: !how,
       howText: how ? how.textContent.replace(/[ \t\r\n]+/g, ' ').trim() : '',
-      howInsidePanel: Boolean(howBox && panelBox) && howBox.top >= panelBox.top - 1 && howBox.bottom <= panelBox.bottom + 1,
-      howOnScreen: Boolean(howBox) && howBox.top >= 0 && howBox.bottom <= window.innerHeight
+      panelOpen: Boolean(panelNow) && !panelNow.hidden,
+      collapsedHintText: collapsedHint ? collapsedHint.textContent.trim() : '',
+      // #417: mô tả phải DÍNH với tiêu đề (cùng mép trái, ngay dưới), không lơ lửng giữa hàng.
+      headGrouped: Boolean(panelNow && panelNow.querySelector(".section-head-label")),
+      capLeftDelta: (() => {
+        const h = panelNow && panelNow.querySelector(".section-head-label h3");
+        const c = panelNow && panelNow.querySelector(".section-head-label span.small");
+        if (!h || !c) return 999;
+        return Math.abs(Math.round(c.getBoundingClientRect().left - h.getBoundingClientRect().left));
+      })(),
+      capTopGap: (() => {
+        const h = panelNow && panelNow.querySelector(".section-head-label h3");
+        const c = panelNow && panelNow.querySelector(".section-head-label span.small");
+        if (!h || !c) return 999;
+        return Math.round(c.getBoundingClientRect().top - h.getBoundingClientRect().bottom);
+      })()
     });
   })()`);
   check('#403a đã có bài học ⇒ bảng tạo THU GỌN thành "＋ Tạo bài học mới", danh sách nằm trong màn hình đầu',
@@ -1624,18 +1705,19 @@ async function saveDraft(c, waitMs = 2200) {
     'nút "' + createCollapsed.toggleText + '" hiện=' + createCollapsed.toggleVisible +
       ' · bảng tạo ẩn=' + createCollapsed.panelHidden +
       ' · thẻ bài học đầu ở y=' + createCollapsed.firstCardTop + '/' + createCollapsed.viewportH);
-  /* #405 — lời hướng dẫn trong bảng tạo phải là MỘT lời khớp các nút đang có: AI trước, tự dựng offline
-     phía sau, ghép từ Thư viện, dán tay, và bản nháp phải Lưu. Không được nhắc nút đã gộp/bỏ — nhắc
-     "Tạo bằng AI" như một đường riêng làm giáo viên tưởng nút AI không có đường offline. */
-  check('#403b lời hướng dẫn trong bảng tạo: AI trước + TỰ DỰNG OFFLINE, và không còn tên nút đã bỏ',
-    createCollapsed.howVisible === true && createCollapsed.howInsidePanel === true &&
-      createCollapsed.howOnScreen === true &&
-      /AI soạn/u.test(createCollapsed.howText) && /tự dựng/u.test(createCollapsed.howText) &&
-      /không cần mạng/u.test(createCollapsed.howText) && /Ghép từ trò/u.test(createCollapsed.howText) &&
-      /bản nháp/u.test(createCollapsed.howText) && /Lưu bài học/u.test(createCollapsed.howText) &&
-      !/Tạo bằng AI/u.test(createCollapsed.howText) && !/Tạo từ giáo án này/u.test(createCollapsed.howText),
-    'trong bảng=' + createCollapsed.howInsidePanel + ' · trong màn hình=' + createCollapsed.howOnScreen +
-      ' · "' + String(createCollapsed.howText).slice(0, 80) + '"');
+  /* #417 — đoạn hướng dẫn dài trong bảng tạo đã bị chủ dự án xoá; phép đo đảo từ #403b: nó
+     không được mọc lại, còn hàng thu gọn vẫn nói đủ ba đường tạo. */
+  check('#417 bảng tạo KHÔNG còn đoạn "Một nút để tạo bài học…"; hàng thu gọn còn đủ ba đường',
+    createCollapsed.howGone === true && createCollapsed.panelOpen === true &&
+      !/Một nút để tạo bài học|không cần mạng|bản nháp/u.test(String(createCollapsed.howText)) &&
+      /giáo án/iu.test(createCollapsed.collapsedHintText) && /dán/iu.test(createCollapsed.collapsedHintText) &&
+      /ghép/iu.test(createCollapsed.collapsedHintText),
+    'đoạn cũ còn=' + !createCollapsed.howGone + ' · bảng mở=' + createCollapsed.panelOpen +
+      ' · hint thu gọn "' + String(createCollapsed.collapsedHintText).slice(0, 60) + '"');
+  check('#417 tiêu đề + mô tả là MỘT khối canh trái (mô tả không lơ lửng giữa hàng)',
+    createCollapsed.headGrouped === true && createCollapsed.capLeftDelta <= 1 &&
+      createCollapsed.capTopGap >= 0 && createCollapsed.capTopGap <= 8,
+    "delta trái=" + createCollapsed.capLeftDelta + "px · khe dọc=" + createCollapsed.capTopGap + "px");
 
   const editProminence = await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

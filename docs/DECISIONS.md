@@ -6849,3 +6849,23 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    0.667 CSS px — ngưỡng "có viền" phải là >0.5, đặt ≥1 sẽ FAIL một bản đúng; (b) trả về ĐỐI TƯỢNG SỐNG —
    chốt `style.color` thành chuỗi ngay lúc đo, để dành đọc sau khi đổi theme thì cả hai lượt ra cùng một số
    trông rất hợp lý và hoàn toàn sai. Đổi theme còn phải chờ transition (0,12 s) kết thúc.
+
+### #417 — Bảng tạo bài học bỏ hẳn đoạn "cách dùng"; tiêu đề + mô tả là MỘT khối
+
+1. **Đoạn hướng dẫn dài rời bảng tạo.** "Một nút để tạo bài học… không cần mạng… 🖇 Ghép từ trò có
+   sẵn… bản nháp" chiếm ba dòng in đậm nửa đầu khung tạo, trong khi CHÍNH các nút đã nói đủ (nhãn +
+   `title` của từng nút, hàng thu gọn "Từ giáo án, bằng chữ dán, hoặc ghép từ trò có sẵn"). Chủ dự
+   án yêu cầu xoá; luật rút ra: bảng tạo KHÔNG nhận lại đoạn "cách dùng" — cổng #403b đảo thành đo
+   VẮNG MẶT (đoạn chữ và các mẫu "Một nút để tạo bài học/không cần mạng/bản nháp" không được mọc
+   lại). Xoá chữ dễ hơn giữ chữ cho đúng nhiều lần sửa sau.
+2. **Tiêu đề và mô tả của nó đứng cùng một khối.** `h3` + `span.small` nằm cùng hàng trong
+   `.section-head` `justify-content:space-between` bị đẩy ra hai đầu: mô tả lơ lửng giữa hàng, xa
+   chính cái tên nó giải thích. Sửa bằng `.section-head-label` (cột flex, gap 2px, trái) bọc cặp
+   này ở cả ba hàng đầu trang (trang, bảng tạo, trình soạn); nút hành động vẫn cuối hàng nhờ
+   space-between của cha. Luật: cặp tiêu đề–mô tả không bao giờ là hai mảnh bị chen giữa bởi
+   space-between.
+3. **Bẫy cổng đo trên hồ sơ SẠCH:** Thư viện chỉ có đúng một trò dựng sẵn (`sample-traffic-001`,
+   template scenario) — hai check #392 (thứ tự bấm, bản sao chặng) chết vì ĐIỀU KIỆN tiền đề
+   "Thư viện cần ít nhất 2 trò chơi", không phải vì luật ghép sai. Luật: cổng được seed trò TỔ HỢP
+   khi thiếu loại, nhưng phải ghi lại đúng mã trò `saveGame` trả về và XOÁ trước phép đo kế tiếp —
+   các check sau (#397 "Thư viện 1 → 1", #404f tự seed 13 trò) tính theo Thư viện gốc của máy.

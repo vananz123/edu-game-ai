@@ -116,7 +116,7 @@ function renderLessonGames() {
       </div>`
     : '';
   const createPanel = `<div class="panel lesson-game-create"${createHidden ? ' hidden' : ''}>
-    <div class="section-head"><h3>Tạo bài học từ giáo án</h3><span class="small">Chia giáo án thành nhiều chặng, mỗi chặng một trò có sẵn</span>${
+    <div class="section-head"><div class="section-head-label"><h3>Tạo bài học từ giáo án</h3><span class="small">Chia giáo án thành nhiều chặng, mỗi chặng một trò có sẵn</span></div>${
       lessons.length
         ? '<button class="btn btn-secondary btn-small" id="lessonGameCreateCollapseBtn" title="Thu gọn bảng tạo để thấy danh sách bài học">Thu gọn</button>'
         : ''}</div>
@@ -130,15 +130,9 @@ function renderLessonGames() {
       <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
     </div>
     ${lessonComposePanelHtml()}
-    <!-- #405: MỘT lời hướng dẫn cho bảng tạo. Bản trước còn một đoạn thứ hai mô tả “Tạo từ giáo án này” và
-         “✨ Tạo bằng AI” như hai đường riêng — hai nút ấy đã gộp từ #401, và giáo viên đọc đoạn đó sẽ tưởng
-         nút AI không có đường offline. -->
-    <p class="field-hint" id="lessonGameCreateHow"><strong>Một nút để tạo bài học.</strong> App thử
-      <strong>AI soạn câu hỏi trước</strong>; chưa đăng nhập, hết lượt hoặc AI lỗi thì app
-      <strong>tự dựng bài học ngay trên máy</strong> từ chính nội dung ấy — <strong>không cần mạng</strong>.
-      “🖇 Ghép từ trò có sẵn” biến 2–12 trò trong Thư viện thành chặng; mục “Hoặc dán thẳng nội dung bài học”
-      dựng offline từ phần bạn dán. Đường nào cũng cho ra <strong>bản nháp</strong>: xem lại rồi bấm
-      “Lưu bài học”.</p>
+    <!-- #417: đoạn "Một nút để tạo bài học…" đã bị chủ dự án xoá — ba dòng chữ in đậm chiếm chỗ
+         trong khi chính các nút (title + nhãn) đã nói đủ. Cổng #403b do đó đo NGƯỢC: đoạn chữ
+         không được mọc lại. -->
     <p class="field-hint" id="lessonGameAiUsage" data-lesson-ai-usage></p>
     <details class="lesson-game-create-paste">
       <summary>Hoặc dán thẳng nội dung bài học</summary>
@@ -162,7 +156,7 @@ function renderLessonGames() {
     listHtml = `<div class="lesson-game-grid">${lessons.map(lessonGameCardHtml).join('')}</div>`;
   }
   return `<section class="panel lesson-games-page">
-    <div class="section-head"><h3>Bài học trò chơi</h3><span class="small">${lessons.length} bài học đã lưu</span></div>
+    <div class="section-head"><div class="section-head-label"><h3>Bài học trò chơi</h3><span class="small">${lessons.length} bài học đã lưu</span></div></div>
     ${createCollapsed}
     ${createPanel}
     ${listHtml}
@@ -686,7 +680,7 @@ function renderLessonGameEditor() {
   }).join('');
   const objectivesText = (draft.objectives || []).join('\n');
   return `<section class="panel lesson-game-page lesson-edit-page" data-lesson-id="${draft.id}">
-    <div class="section-head"><h3>✎ Sửa bài học</h3><span class="small"><span data-lesson-edit-total>${draft.totalMinutes}</span> phút · ${draft.stages.length} chặng</span></div>
+    <div class="section-head"><div class="section-head-label"><h3>✎ Sửa bài học</h3><span class="small"><span data-lesson-edit-total>${draft.totalMinutes}</span> phút · ${draft.stages.length} chặng</span></div></div>
     ${problemHtml}
     <div class="lesson-edit-grid">
       <label class="field lesson-edit-span2"><span>Tên bài học</span><input id="lessonEditTitle" value="${escapeHtml(draft.title)}"></label>

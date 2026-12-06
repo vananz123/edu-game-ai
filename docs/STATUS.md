@@ -6,6 +6,39 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #417 — Trang Bài học trò chơi: xoá đoạn "cách dùng"; tiêu đề + mô tả về một khối
+
+**Bối cảnh.** Chủ dự án yêu cầu trên trang "Bài học trò chơi": (a) xoá nguyên đoạn hướng dẫn dài
+trong bảng tạo — "Một nút để tạo bài học. App thử AI soạn câu hỏi trước; chưa đăng nhập, hết lượt
+hoặc AI lỗi thì app tự dựng bài học ngay trên máy từ chính nội dung ấy — không cần mạng. “🖇 Ghép từ
+trò có sẵn” biến 2–12 trò trong Thư viện thành chặng; mục “Hoặc dán thẳng nội dung bài học” dựng
+offline từ phần bạn dán. Đường nào cũng cho ra bản nháp: xem lại rồi bấm “Lưu bài học”." — và
+(b) "canh lại tiêu đề": `h3` + mô tả `span.small` bị `space-between` của `.section-head` đẩy ra hai
+đầu, mô tả lơ lửng giữa hàng, xa chính cái tên nó giải thích.
+
+**Đã làm.**
+1. `src/renderer/pages/lesson-games.ts` — xoá `#lessonGameCreateHow` (bản gộp một đoạn từ #405);
+   Nhãn + `title` của ba nút và hàng thu gọn "Từ giáo án, bằng chữ dán, hoặc ghép từ trò có sẵn"
+   đã nói đủ.
+2. `src/renderer/styles/components.css` — thêm `.section-head-label` (cột flex, gap 2px, trái);
+   bọc `h3`+mô tả thành MỘT khối ở cả ba hàng đầu: trang, bảng tạo, "✎ Sửa bài học"; nút Thu gọn
+   vẫn nằm cuối hàng nhờ space-between của cha.
+3. `tests/ui/ui-lesson-games-check.js` — #403b ĐẢO chiều: đo đoạn chữ KHÔNG còn + hàng thu gọn đủ
+   ba đường; thêm check khối tiêu đề (mép trái lệch ≤1px, khe dọc 0–8px — đo thật 0px/2px); thêm
+   guard đóng wizard hồ sơ mới (cùng bệnh sử với cổng chat); thêm seed trò tạm khi Thư viện hồ sơ
+   sạch thiếu loại trò (chỉ có `sample-traffic-001`) và xoá đúng mã seed sau phép đo #392.
+
+**Kiểm.** `npm test` **130/130** · `npm run check` sạch (87 tệp UI) · `check:renderer-globals` 0
+undefined · `npm run verify:css` **66/66** · cổng chạy trên binary `cargo tauri build` 08:13 (đã
+gồm #417): lượt đầu **65/67** — hai FAIL còn lại là tiền đề #392 trên hồ sơ sạch (không phải code
+dưới đo); sau khi sửa cổng: **69/69** trên hồ sơ sạch hoàn toàn mới (profile + webview dựng lại),
+gồm 3 check #417 · `ui-typography-readability-check` PASS toàn bộ trên cùng binary.
+
+**Chưa kiểm.** Mắt thường cô trên bản installer — exe 0.5.8 đóng gói 21:37 hôm qua CHƯA có #417
+(binary gate 08:13 chỉ là bản dev dựng đo cổng; cần build + NSIS lại trước khi cô mở).
+
+**Tiếp theo.** Dựng lại installer chứa #415–#417; vẫn cân nhắc bump 0.5.9 theo ROADMAP.
+
 ### #416 — Panel tài khoản: xóa hai đoạn "yên tâm" dư
 
 **Bối cảnh.** Chủ dự án yêu cầu bỏ thẳng hai cụm chữ trong panel sau khi đăng nhập:
@@ -61,43 +94,3 @@ báo cáo, giữ nguyên.
 
 **Tiếp theo.** Bản exe/installer 0.5.8 dựng 21:37 đã có đủ #413/#414/#415 — cho cô dùng bản này; cân nhắc
 bump 0.5.9 theo ROADMAP.
-
-### #414 — Chip giáo án hết "chết ✕"; cổng chat Giáo án xanh trên binary thật
-
-**Bối cảnh.** Chủ dự án báo trên app đang chạy: gõ prompt bấm Enter **không sạch ô ngay**, và "tạo câu hỏi"
-**mặc định 5 câu, không hỏi lại**. Chạy cổng `check:lesson-chat-ui` trên binary vừa dựng (lần đầu cho #413):
-**cả 9 phép đo #413 PASS ngay trên binary thật** — hộp "Bao nhiêu câu hỏi?" mở, Huỷ giữ nguyên câu, ô gõ
-trống NGAY khi gửi, số nêu trong câu thắng. Nguyên nhân cô gặp: app cô mở là exe dựng TRƯỚC 18:13 (chưa có
-#413). Kết luận: không phải luật sai — bản chạy cũ. Nhưng lượt đo đầu còn lộ 6 FAIL khác, và một trong số đó
-là **bug thật**.
-
-**Đã làm.**
-1. **Bug #414** (`src/renderer/features/lesson-chat.ts` — `lessonChatSyncPicked`): từ #377, đổi lựa chọn
-   giáo án thay hàng chip bằng `outerHTML` **tại chỗ**, không qua `render()` — mà listener `data-action` chỉ
-   được gắn trong `wirePage()` lúc render. Hệ quả đo được: bấm "Chọn tất cả" xong bấm ✕ trên chip **không bỏ
-   được giáo án** (`docIds` giữ nguyên 2). Sửa: sau khi thay/ chèn hàng chip, nối lại listener cho chính
-   các nút vừa dựng (`handleAction(dataset.action, dataset.id, el)`).
-2. **Cổng `ui-lesson-chat-check.js` về đúng thiết kế hiện hành** (5 check cũ định nghĩa theo đời #182–#184,
-   fail vì thiết kế ĐÃ đổi có chủ đích, không phải lỗi):
-   - cột chat: #373 định nghĩa lại "fixed" — ở ≥1181px trang KHÔNG cuộn, cột là `static`, danh sách là ô
-     cuộn duy nhất ⇒ check mới đo `static` + `pageScrollable=false` + `listOverflow=auto`;
-   - lối tải giáo án: #375 dồn "Tải giáo án mới" vào popover ⇒ đo nút "+" trong khung gõ;
-   - bảng chọn: popover NỔI `position:absolute` ⇒ mở ra KHÔNG khối nào được nhúc nhích (đảo ngược kỳ vọng
-     "thu transcript" của #184), `max-height` mới là `min(300px,46vh)` = 300px ở 800px;
-   - lượt không gắn giáo án: cảnh báo nằm trên nút "+" (trong composer), nửa "kiến thức chung" do bong bóng
-     trả lời nói;
-   - check "a lesson can be dropped again" thành lưới hồi quy cho đúng bug #414 và có số đo (`còn 2/2 …`).
-3. Ghi chú bẫy dựng: **`node scripts/build-tauri-release.js` (cargo thô) cho ra exe phục vụ `devUrl`
-   localhost:5173**, không phải asset nhúng — cổng phải dựng bằng `cargo tauri build` (exe 19:03 phục vụ
-   `tauri.localhost`, toàn bộ đo chạy trên bản đó).
-
-**Kiểm.** `npm run check` sạch (87 tệp UI) · `check:renderer-globals` 0 undefined · `npm test` **130/130** ·
-`npm run build:tauri` + `cargo tauri build` OK (bundle NSIS 0.5.8 — 15,77 MiB) ·
-**`check:lesson-chat-ui` 132/132** trên binary mới với profile cô lập + mock loopback (gồm 9 check #413 và
-check #414 "còn 1/2 giáo án sau khi bấm ✕") · `ui-lesson-docs-toggle-check` **18/18** không hồi quy bố cục.
-
-**Chưa kiểm.** Thao tác tay trên máy cô sau khi cài bản mới (bản cô dùng là exe dựng trước #413 — cần mở
-lại/chạy installer 0.5.8) · các cổng UI khác chưa chạy lại nguyên loạt trên binary 19:03 (chỉ hai cổng liên
-quan vùng sửa).
-
-**Tiếp theo.** Cho cô dùng bản exe/installer 19:03; cân nhắc bump 0.5.9 + phát hành theo ROADMAP.

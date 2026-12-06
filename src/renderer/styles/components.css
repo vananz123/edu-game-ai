@@ -23,6 +23,10 @@
 .btn-small{padding:6px 10px;font-size:12px}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .section-head h3{font-size:15px;margin:0;letter-spacing:-.2px}
+/* #417 — tiêu đề + mô tả là MỘT khối canh trái, không phải hai mảnh bị space-between đẩy ra
+   hai đầu (mô tả lơ lửng giữa hàng, cách xa chữ nó giải thích). Trang Bài học trò chơi dùng;
+   nút hành động vẫn nằm cuối hàng nhờ space-between của cha. */
+.section-head-label{display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0}
 .text-link{border:0;background:transparent;color:var(--purple);font-size:12px;font-weight:750}
 /* App chrome: one compact header row per page — title (+ optional badge) on the
    left, actions on the right. Replaces the per-page `mb-[25px]` flex row so every
