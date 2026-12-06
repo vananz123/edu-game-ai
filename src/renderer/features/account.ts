@@ -192,9 +192,7 @@ function accountPanelHtml() {
       // định của trình duyệt — giống hệt các nút phụ bên cạnh).
       + '<button class="btn account-signout-btn" data-account-signout type="button">Đăng xuất</button></div>'
       + accountCloudResultHtml()
-      + accountUsageHistoryHtml()
-      + '<p class="account-hint">Dữ liệu học tập nằm trên máy này, không tự tải lên đám mây. '
-      + 'Đăng xuất không xoá trò chơi hay giáo án nào. Kiểm tra Cloud AI dùng 1 lượt thật.</p>';
+      + accountUsageHistoryHtml();
   } else if (stateName === 'guest') {
     body = accountSignInCardHtml();
   } else if (stateName === 'unconfigured') {
@@ -638,7 +636,6 @@ function accountUsageHistoryHtml() {
   if (!history) {
     return '<div class="account-usage" data-account-usage="idle">' + head
       + '<button class="btn-ghost btn-small" data-account-usage-load type="button">Xem lịch sử dùng AI</button>'
-      + '<p class="account-hint">Sổ chỉ ghi số lượt/credits và số câu — không lưu nội dung bài học của bạn.</p>'
       + '</div>';
   }
   if (history.ok !== true) {

@@ -321,6 +321,10 @@ const USAGE_GUEST = String.raw`(async () => {
     signoutProbe.contrast.toFixed(2) + ':1');
   check('#415 the same holds in dark theme', signoutProbe.darkContrast >= 4.5,
     signoutProbe.darkContrast.toFixed(2) + ':1');
+  // #416: cô xoá hai đoạn "yên tâm" khỏi panel; đo nghịch để chúng không tự mọc lại.
+  check('#416 the reassurance hints stay deleted from the member panel',
+    !/Sổ chỉ ghi|Dữ liệu học tập nằm trên máy|1 lượt thật/u.test(String(signoutProbe.panelText)),
+    (String(signoutProbe.panelText).match(/.{0,10}(Sổ chỉ ghi|Dữ liệu học tập).{0,24}/u) || ['(đã xoá)'])[0]);
 
   check('a guest is offered Google sign-in', dom.state === 'guest' ? panel.signIn === true : panel.signIn !== true,
     'state=' + dom.state + ' signIn=' + panel.signIn);

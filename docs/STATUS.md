@@ -6,6 +6,28 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #416 — Panel tài khoản: xóa hai đoạn "yên tâm" dư
+
+**Bối cảnh.** Chủ dự án yêu cầu bỏ thẳng hai cụm chữ trong panel sau khi đăng nhập:
+"Dữ liệu học tập nằm trên máy này, không tự tải lên đám mây. Đăng xuất không xoá trò chơi hay giáo án nào.
+Kiểm tra Cloud AI dùng 1 lượt thật." và "Sổ chỉ ghi số lượt/credits và số câu — không lưu nội dung bài học
+của bạn." Panel đã dài; ba câu phủ định nói hộ điều người dùng không hỏi.
+
+**Đã làm.** `src/renderer/features/account.ts` — xóa cả hai `<p class="account-hint">` khỏi `accountPanelHtml`
+(member) và `accountUsageHistoryHtml` (idle). Không có test/cổng nào buộc vào hai câu này (đã tìm trước khi
+xóa); các hint lỗi/rỗng của sổ lịch sử vẫn giữ vì chúng trả lời một tình huống thật.
+
+**Kiểm.** `npm test` **130/130** · `npm run check` sạch (87 tệp UI) · `build:tauri` + `cargo tauri build` OK
+(NSIS 0.5.8, 15,77 MiB — lượt build đầu fail `Access is denied` vì app đang mở, tắt rồi build lại) ·
+`ui-account-check` **28/28** trên binary mới với check nghịch #416: panel member dựng từ artefact KHÔNG còn
+chứa "Sổ chỉ ghi / Dữ liệu học tập nằm trên máy / 1 lượt thật" (đo `(đã xoá)`), panel đếm 0 khối
+`.account-hint` ở trạng thái idle.
+
+**Chưa kiểm.** Mắt thường trên bản cô dùng (exe/installer 0.5.8 dựng hôm nay đã có #416 — cần mở lại bản
+mới) · bản đăng nhập thật (cổng stub state như #313).
+
+**Tiếp theo.** Như #415: cô mở exe mới dựng; cân nhắc bump 0.5.9 + phát hành theo ROADMAP.
+
 ### #415 — Panel tài khoản: hết rò tên biến môi trường; "Đăng xuất" thành nút thật
 
 **Bối cảnh.** Chủ dự án báo trang profile sau khi đăng nhập in thẳng
@@ -79,24 +101,3 @@ lại/chạy installer 0.5.8) · các cổng UI khác chưa chạy lại nguyên
 quan vùng sửa).
 
 **Tiếp theo.** Cho cô dùng bản exe/installer 19:03; cân nhắc bump 0.5.9 + phát hành theo ROADMAP.
-
-### #413 — Khung chat Giáo án hỏi số câu khi chưa được chọn
-
-**Đã làm.**
-1. `src/renderer/shared/lesson-chat-intent.ts` — bản mirror classic-script của luật nhận diện ý định và số
-   câu; `tests/unit/lesson-chat-intent-mirror.test.ts` đối chiếu trực tiếp với luật main để bắt sai lệch.
-2. `src/renderer/features/lesson-chat.ts` — khi yêu cầu tạo bộ câu hỏi chưa nêu số và giáo viên chưa chỉnh
-   số câu trong cuộc chat, hỏi số câu trước khi gửi. Huỷ không gửi và giữ nguyên câu hỏi; số nói trong câu
-   thắng giá trị ô; ô soạn được làm trống ngay khi gửi nhưng không xoá nội dung mới gõ trong lúc chờ.
-3. Khi AI đang sinh câu trả lời, bong bóng dùng ba chấm động, giữ nhãn truy cập cho screen reader và tôn
-   trọng `prefers-reduced-motion`.
-4. `src/services/lesson/lesson-chat.ts` — số được nói rõ trong câu hỏi thắng số truyền từ giao diện.
-
-**Kiểm.** `npm run check` — TypeScript sạch, cú pháp 87 tệp UI sạch. `npm test` — build thành công,
-**130/130** unit test qua; gồm parity intent/count main ↔ renderer. Lượt `npm test` đầu tiên báo import type
-chưa export; đã sửa nguồn import và chạy lại thành công. `git diff --check` sạch.
-
-**Chưa kiểm.** Cổng CDP `check:lesson-chat-ui` và thao tác trực tiếp trên Tauri chưa chạy; kiểm thử mới bao
-phủ parity luật và toàn bộ unit suite. Tiếp theo: chạy cổng chat trên Tauri/WebView2 với profile dữ liệu cô
-lập, đo hỏi số / huỷ / gửi chậm / gõ câu tiếp theo và trạng thái `prefers-reduced-motion`.
-
