@@ -6869,3 +6869,18 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "Thư viện cần ít nhất 2 trò chơi", không phải vì luật ghép sai. Luật: cổng được seed trò TỔ HỢP
    khi thiếu loại, nhưng phải ghi lại đúng mã trò `saveGame` trả về và XOÁ trước phép đo kế tiếp —
    các check sau (#397 "Thư viện 1 → 1", #404f tự seed 13 trò) tính theo Thư viện gốc của máy.
+
+### #418 — Việc "tạo" rời khỏi trang "xem": một nút, một trang riêng
+
+1. **Bảng biểu đơn của một chế độ sửa là MỘT trang con, không phải khối ẩn/hiện trên trang cha.**
+   #403 giải quyết triệu chứng (bảng tạo che danh sách) bằng thu gọn — đổi lại giá: hai cờ trạng thái
+   (`createOpen`, `createOpenSet`), hai markup (`createCollapsed`, `createPanel`), và nút "Thu gọn"
+   thừa. #418 dời cả ba đường tạo sang route 'lesson-create' (đăng ký renderer + PAGE_TRAIL_PARENTS —
+   cùng khuôn #129/#369 của trình soạn trò chơi): trang danh sách chỉ còn MỘT nút, breadcrumb tự nói
+   "đang ở đâu", sidebar vẫn sáng mục cha. Xoá được cả hai cờ.
+2. **Nút mở trang phải đưa trang về trạng thái sạch**: bấm "＋ Tạo bài học mới" reset `composeOpen`
+   và `composeOrder` trước khi navigate — nếu không lần vào sau rơi lại bảng ghép mở dở của lượt trước,
+   và danh sách chặng tick sẵn là một lời hứa sai về bài học sắp tạo.
+3. **Cổng đo điều hướng phải tự đưa mình tới trang**: `openCreatePanel` chuyển từ "click toggle" sang
+   "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
+   viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).

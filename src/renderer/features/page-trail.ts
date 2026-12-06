@@ -2,10 +2,10 @@
 //
 // #369 — đường dẫn trang cha → trang con ("Thư viện trò chơi › Chỉnh sửa trò chơi").
 //
-// Một bảng duy nhất nói trang nào là CON của trang nào. Hiện chỉ `editor` là trang con thật:
-// nó không có mục riêng trên sidebar và luôn được mở TỪ một trang khác, nên "tôi đang ở đâu"
-// chỉ trả lời được nếu trang cha được mang theo. Sáu trang còn lại là mục cấp 1 của sidebar —
-// chúng không có cha, và vì thế không được bịa ra một đường dẫn.
+// Một bảng duy nhất nói trang nào là CON của trang nào. `editor`, `lesson-game` và (từ #418)
+// `lesson-create` là trang con thật: chúng không có mục riêng trên sidebar và luôn được mở TỪ
+// một trang khác, nên "tôi đang ở đâu" chỉ trả lời được nếu trang cha được mang theo. Các trang
+// còn lại là mục cấp 1 của sidebar — chúng không có cha, và vì thế không được bịa đường dẫn.
 //
 // Bảng để ở đây (không rải trong 8 tệp page) để lần sau thêm một trang con chỉ là thêm một
 // dòng, và để `tests/unit/page-trail.test.ts` đọc được đúng bảng mà app dùng.
@@ -14,6 +14,7 @@ const PAGE_TRAIL_TITLES = {
   'create-wizard': 'Tạo trò chơi từ giáo án',
   create: 'Tạo trò chơi',
   'lesson-games': 'Bài học trò chơi',
+  'lesson-create': 'Tạo bài học',
   'lesson-game': 'Mục lục bài học',
   'lesson-plans': 'Giáo án',
   'my-projects': 'Dự án của tôi',
@@ -24,7 +25,7 @@ const PAGE_TRAIL_TITLES = {
 };
 
 /** Trang con → trang cha mặc định, dùng khi không biết đã mở từ đâu. */
-const PAGE_TRAIL_PARENTS = { editor: 'library', 'lesson-game': 'lesson-games' };
+const PAGE_TRAIL_PARENTS = { editor: 'library', 'lesson-game': 'lesson-games', 'lesson-create': 'lesson-games' };
 
 /** Tên của một trang, cho breadcrumb và cho nhãn nút quay lại. */
 function pageTrailTitle(page, childTitle) {

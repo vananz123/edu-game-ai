@@ -17,7 +17,7 @@ function render() {
   if (typeof renderAccountChip === 'function') renderAccountChip();
   // #129: the game editor is a page of the shell, not a modal over the library.
   const renderers = { library: renderLibrary, 'create-wizard': renderCreateWizard, create: renderCreate, editor: renderEditorPage, // #385: danh sách bài học trò chơi (mục sidebar riêng) + mục lục của một bài học.
-    'lesson-games': renderLessonGamesPage, 'lesson-game': renderLessonGamePage,
+    'lesson-games': renderLessonGamesPage, 'lesson-create': renderLessonCreatePage, 'lesson-game': renderLessonGamePage,
     'lesson-plans': renderLessonPlans, 'my-projects': renderMyProjects, sessions: renderSessions, settings: renderSettings };
   const renderedPage = state.page;
   // The call must finish before the assignment: a renderer may open another page as a

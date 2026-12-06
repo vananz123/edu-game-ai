@@ -32,6 +32,12 @@ const LESSON_TEXT = [
 
 const CREATE = String.raw`(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /* #418 — ô dán giờ nằm trên trang con 'lesson-create'. Cổng nào cũng đi qua CREATE nên cửa
+     mở trang đặt ở đây: đang ở trang khác ⇒ bấm nút "＋ Tạo bài học mới" rồi chờ trang. */
+  if (!document.querySelector('#lessonGamePasteText')) {
+    const open = document.querySelector('#lessonGameCreateOpenBtn');
+    if (open) { open.click(); await sleep(700); }
+  }
   const title = document.querySelector('#lessonGamePasteTitle');
   const text = document.querySelector('#lessonGamePasteText');
   if (!title || !text) return { error: 'không có ô dán nội dung' };
@@ -53,16 +59,17 @@ const CREATE = String.raw`(async () => {
 })()`;
 
 /**
- * #403 — bảng "Tạo bài học" thu gọn thành "＋ Tạo bài học mới" khi đã có bài học. Mọi phép đo cần các nút
- * trong bảng phải mở bảng trước; đây là một cửa duy nhất để làm việc đó.
+ * #403/#418 — mọi phép đo cần nút trong bảng tạo phải QUA TRANG 'lesson-create' trước; đây là cửa
+ * duy nhất. Nút "＋ Tạo bài học mới" nằm trên danh sách; đang ở sẵn trang tạo thì không làm gì.
  */
 async function openCreatePanel(c) {
   await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
-    if (toggle) {
-      toggle.click();
-      await sleep(500);
+    if (state.page === 'lesson-create' && document.querySelector('#lessonGameFromTextBtn')) return 1;
+    const open = document.querySelector('#lessonGameCreateOpenBtn');
+    if (open) {
+      open.click();
+      for (let i = 0; i < 40 && state.page !== 'lesson-create'; i += 1) await sleep(100);
     }
     return 1;
   })()`);
@@ -156,11 +163,29 @@ async function saveDraft(c, waitMs = 2200) {
 
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
   await c.settle(600);
+  // Trang đọc danh sách BẤT ĐỒNG BỘ: chờ loading xong mới đo (giữ luật #397b).
+  await c.evaluate(String.raw`(async () => {
+    for (let i = 0; i < 60 && lessonGamesState.loading; i += 1) await new Promise((r) => setTimeout(r, 150));
+    return 1;
+  })()`);
+  const listPage = await c.evaluate(String.raw`(() => ({
+    page: state.page,
+    heading: (document.querySelector('#pageContent h3') || {}).textContent || '',
+    openBtn: !!document.querySelector('#lessonGameCreateOpenBtn'),
+    inlineForm: !!document.querySelector('#lessonGameFromTextBtn'),
+    cards: document.querySelectorAll('[data-lesson-card]').length,
+    empty: (document.querySelector('#pageContent .lib-empty') || {}).textContent || ''
+  }))()`);
+  // Máy này có thể đã có bài học thật ("di-tim-le-song-viktor-emil-frankl") — cổng không được đòi trạng
+  // thái trống (đó là lỗi "cổng đỏ oan vì dữ liệu thật" đã gặp ở #388). Đo MỘT trong hai trạng thái, và
+  // nói rõ đã đo trạng thái nào.
+  check('#418 trang danh sách mở được: MỘT nút "＋ Tạo bài học mới", không còn form tạo inline',
+    listPage.page === 'lesson-games' && listPage.openBtn === true && listPage.inlineForm === false &&
+      (listPage.cards > 0 ? true : /Chưa có bài học trò chơi/u.test(listPage.empty)),
+    listPage.heading + ' · ' + listPage.cards + ' thẻ · nút tạo=' + listPage.openBtn +
+      ' · form=' + listPage.inlineForm +
+      (listPage.cards > 0 ? ' (máy có bài học thật nên không đo trạng thái trống)' : ' · trống: ' + listPage.empty.slice(0, 40)));
   await openCreatePanel(c);
-  // Trang đọc danh sách BẤT ĐỒNG BỘ: cổng phải chờ trạng thái loading xong, nếu không nó đo trạng thái
-  // "Đang tải danh sách bài học…" và tưởng đó là nội dung.
-  // #397b: chờ ĐÚNG thứ mình sắp đo (nút tạo) chứ không chờ một khoảng thời gian — trang nạp danh sách
-  // bất đồng bộ nên "settle 400ms" có lúc đo trúng khung đang tải và đỏ oan.
   await c.evaluate(String.raw`(async () => {
     for (let i = 0; i < 60; i += 1) {
       if (document.querySelector('#lessonGameFromTextBtn') && !lessonGamesState.loading) break;
@@ -169,21 +194,6 @@ async function saveDraft(c, waitMs = 2200) {
     return 1;
   })()`);
   await c.settle(300);
-  const listPage = await c.evaluate(String.raw`(() => ({
-    page: state.page,
-    heading: (document.querySelector('#pageContent h3') || {}).textContent || '',
-    hasCreate: !!document.querySelector('#lessonGameFromTextBtn'),
-    cards: document.querySelectorAll('[data-lesson-card]').length,
-    empty: (document.querySelector('#pageContent .lib-empty') || {}).textContent || ''
-  }))()`);
-  // Máy này có thể đã có bài học thật ("di-tim-le-song-viktor-emil-frankl") — cổng không được đòi trạng
-  // thái trống (đó là lỗi "cổng đỏ oan vì dữ liệu thật" đã gặp ở #388). Đo MỘT trong hai trạng thái, và
-  // nói rõ đã đo trạng thái nào.
-  check('trang danh sách mở được, có lối tạo bài học và trạng thái trống khi chưa có bài nào',
-    listPage.page === 'lesson-games' && listPage.hasCreate === true &&
-      (listPage.cards > 0 ? true : /Chưa có bài học trò chơi/u.test(listPage.empty)),
-    listPage.heading + ' · ' + listPage.cards + ' thẻ' +
-      (listPage.cards > 0 ? ' (máy có bài học thật nên không đo trạng thái trống)' : ' · trống: ' + listPage.empty.slice(0, 40)));
 
   /* 1a. #385d — nút AI phải THẤY ĐƯỢC ngay ở trạng thái mặc định của trang.
      Lần đầu nút này nằm trong <details> đang đóng ("Hoặc dán thẳng nội dung bài học"), nên mọi phép
@@ -216,8 +226,8 @@ async function saveDraft(c, waitMs = 2200) {
       page: state.page
     };
   })()`);
-  check('nút "✨ Tạo bài học từ giáo án (AI)" thấy được ngay khi mở trang và bấm trúng được',
-    aiVisible.found && aiVisible.page === 'lesson-games' && /AI/u.test(aiVisible.text) &&
+  check('nút "✨ Tạo bài học từ giáo án (AI)" thấy được ngay khi mở trang tạo và bấm trúng được',
+    aiVisible.found && aiVisible.page === 'lesson-create' && /AI/u.test(aiVisible.text) &&
       /giáo án/u.test(aiVisible.text) &&
       aiVisible.w >= 80 && aiVisible.h >= 24 && aiVisible.inView && !aiVisible.hiddenAncestor && aiVisible.onTop,
     (aiVisible.text || 'không có nút') + ' · ' + aiVisible.w + '×' + aiVisible.h + 'px · trong khung=' + aiVisible.inView +
@@ -236,7 +246,7 @@ async function saveDraft(c, waitMs = 2200) {
       document.querySelector('.nav-item[data-page="lesson-games"]').click();
       await sleep(900);
       // #403: bảng tạo thu gọn khi đã có bài học — mở ra trước khi đo nút bên trong.
-      const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+      const toggle = document.querySelector('#lessonGameCreateOpenBtn');
       if (toggle) { toggle.click(); await sleep(500); }
       const hint = document.querySelector('#lessonGameAiUsage');
       const button = document.querySelector('#lessonGameFromPlanBtn');
@@ -290,7 +300,7 @@ async function saveDraft(c, waitMs = 2200) {
     });
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(900);
-    const createToggle = document.querySelector('#lessonGameCreateToggleBtn');
+    const createToggle = document.querySelector('#lessonGameCreateOpenBtn');
     if (createToggle) { createToggle.click(); await sleep(500); }
     document.querySelector('#lessonGamePasteTitle').value = 'Bài học từ AI';
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
@@ -320,7 +330,7 @@ async function saveDraft(c, waitMs = 2200) {
     window.cloudGenerateLesson = async () => ({ ok: false, code: 'quota', message: 'Bạn đã dùng hết lượt tạo game của tháng.' });
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(1000);
-    const createToggle2 = document.querySelector('#lessonGameCreateToggleBtn');
+    const createToggle2 = document.querySelector('#lessonGameCreateOpenBtn');
     if (createToggle2) { createToggle2.click(); await sleep(500); }
     // Nội dung phải dán trước: nếu trống, app từ chối Ở MÁY (chưa gọi gateway) — cổng muốn đo
     // nhánh gateway hỏng, nên phải đi qua bước kiểm nội dung trước.
@@ -363,6 +373,8 @@ async function saveDraft(c, waitMs = 2200) {
     'toast="' + aiBad.toastText.slice(0, 80) + '" · bài học dựng được: ' + aiBadLesson.stages + ' chặng · "' +
       aiBadLesson.titles + '" · có dấu AI=' + aiBadLesson.fromAi);
   await c.evaluate(`window.cloudGenerateLesson = cloudGenerateLesson; 1`);
+  // #418: nút Ghép sống trên trang 'lesson-create' — quay lại trang tạo trước khi đo.
+  await openCreatePanel(c);
 
   /* 1c. #392 — GHÉP TỪ TRÒ CHƠI CÓ SẴN. Đo ba điều: nút phải THẤY được, thứ tự bấm chọn phải
      thành thứ tự chặng, và chặng phải giữ BẢN SAO (mã trò lesson-stage-N) chứ không trỏ vào Thư viện. */
@@ -518,8 +530,9 @@ async function saveDraft(c, waitMs = 2200) {
   }
   await c.evaluate(`document.querySelector('.nav-item[data-page="lesson-games"]').click(); 1`);
   await c.settle(900);
-  await c.evaluate(`(() => { const b = document.querySelector('#lessonGameComposeBtn'); if (b && lessonGamesState.composeOpen) b.click(); return 1; })()`);
-  await c.settle(500);
+  // #418: ở danh sách không còn nút Ghép để bấm — đặt thẳng trạng thái về mặc định.
+  await c.evaluate(`(() => { lessonGamesState.composeOpen = false; lessonGamesState.composeOrder = []; return 1; })()`);
+  await c.settle(300);
 
   // 2. Tạo bài học từ nội dung dán ⇒ mục lục nhiều chặng.
   const created = await c.evaluate(CREATE);
@@ -1005,6 +1018,9 @@ async function saveDraft(c, waitMs = 2200) {
     const testLessonId = lessonGamesState.open.lesson.id;
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(900);
+    // #418: ô dán thuộc trang 'lesson-create' — mở trang trước.
+    const scratchOpen = document.querySelector('#lessonGameCreateOpenBtn');
+    if (scratchOpen) { scratchOpen.click(); await sleep(700); }
     document.querySelector('#lessonGamePasteTitle').value = 'Bài tạm #390';
     document.querySelector('#lessonGamePasteText').value = ${JSON.stringify(SCRATCH_TEXT)};
     document.querySelector('#lessonGameFromTextBtn').click();
@@ -1641,83 +1657,93 @@ async function saveDraft(c, waitMs = 2200) {
       ' · trang=' + deleteWiring.page + ' · thẻ=' + deleteWiring.cards + ' · state=' + deleteWiring.count +
       ' · kho=' + deleteWiring.disk.join(',') + ' · lỗi="' + deleteWiring.error + '"');
 
-  /* 9. #403 — NĂM VIỆC NGƯỜI DÙNG BÁO, đo bằng hình và bằng đĩa:
-     (a) bảng tạo thu gọn khi đã có bài học, danh sách nằm trong khung nhìn;
-     (b) dòng nói rõ "AI trước, tự dựng sau" phải THẤY được khi bảng tạo mở;
+  /* 9. #403/#418 — NĂM VIỆC NGƯỜI DÙNG BÁO, đo bằng hình và bằng đĩa:
+     (a) #418: danh sách CHỈ còn MỘT nút "＋ Tạo bài học mới" — bấm ra trang 'lesson-create',
+         thẻ bài học nằm trong khung nhìn vì không còn khối nào che;
+     (b) "AI trước, tự dựng sau" giờ là nhãn + title của CHÍNH nút trên trang tạo (#417);
      (c) "Sửa bài học" nằm ở ĐẦU trang, trên thẻ chặng đầu tiên;
      (d) bài học có nguồn giáo án hiện "từ giáo án …" + nút "Xem giáo án";
      (e) bản nháp AI có dải "Bản nháp chưa lưu" và nút Lưu ghi đúng vào kho;
      (f) danh sách chịu được tên bài dài + 12 chặng (dữ liệu thật của một bài học lớn). */
-  const createCollapsed = await c.evaluate(String.raw`(async () => {
+  const createSplit = await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    // Về danh sách ở trạng thái MẶC ĐỊNH (không mở bảng tạo).
-    lessonGamesState.createOpen = false;
-    lessonGamesState.createOpenSet = true;
+    // #418 — về danh sách ở trạng thái mặc định: trang này KHÔNG còn bảng tạo (cũng không còn
+    // chế độ thu gọn #403) nên phép đo ở đây là danh sách sạch + một nút bấm trúng được.
     lessonGamesState.loaded = false;
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(1400);
-    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
-    const panel = document.querySelector('.lesson-game-create');
+    const headOf = (rootSel) => {
+      const h = document.querySelector(rootSel + ' .section-head-label h3');
+      const cap = document.querySelector(rootSel + ' .section-head-label span.small');
+      if (!h || !cap) return { grouped: false, leftDelta: 999, topGap: 999 };
+      const hb = h.getBoundingClientRect();
+      const cb = cap.getBoundingClientRect();
+      return {
+        grouped: true,
+        leftDelta: Math.abs(Math.round(cb.left - hb.left)),
+        topGap: Math.round(cb.top - hb.bottom)
+      };
+    };
+    const openBtn = document.querySelector('#lessonGameCreateOpenBtn');
+    const openBox = openBtn ? openBtn.getBoundingClientRect() : null;
+    const hit = openBtn ? document.elementFromPoint(openBox.left + openBox.width / 2, openBox.top + openBox.height / 2) : null;
     const firstCard = document.querySelector('[data-lesson-card]');
-    const panelHidden = !panel || panel.hidden || getComputedStyle(panel).display === 'none';
     const cardBox = firstCard ? firstCard.getBoundingClientRect() : null;
-    const toggleBox = toggle ? toggle.getBoundingClientRect() : null;
     const listed = {
-      toggle: Boolean(toggle),
-      toggleText: toggle ? toggle.textContent.trim() : '',
-      toggleVisible: Boolean(toggleBox) && toggleBox.width > 60 && toggleBox.height >= 24,
-      panelHidden,
+      toggle: Boolean(openBtn),
+      toggleText: openBtn ? openBtn.textContent.trim() : '',
+      toggleVisible: Boolean(openBox) && openBox.width > 60 && openBox.height >= 24,
+      toggleOnTop: Boolean(hit && (hit === openBtn || openBtn.contains(hit))),
+      inlineFormGone: !document.querySelector('.lesson-game-create') && !document.querySelector('#lessonGamePasteText'),
       firstCardTop: cardBox ? Math.round(cardBox.top) : -1,
       firstCardInFirstScreen: Boolean(cardBox) && cardBox.top < window.innerHeight,
-      viewportH: window.innerHeight
+      viewportH: window.innerHeight,
+      listHead: headOf('.lesson-games-page')
     };
-    // #417: đoạn hướng dẫn "#lessonGameCreateHow" đã bị xoá theo yêu cầu — phép đo ở đây là
-    // sự VẮNG MẶT của nó (và của ba mẫu chữ), không còn là nội dung.
-    if (toggle) { toggle.click(); await sleep(600); }
-    const how = document.querySelector('#lessonGameCreateHow');
-    const panelNow = document.querySelector('.lesson-game-create');
-    const collapsedHint = document.querySelector('.lesson-game-create-collapsed .small');
+    if (openBtn) { openBtn.click(); await sleep(700); }
+    const bodyText = document.getElementById('pageContent').textContent.replace(/[ \t\r\n]+/g, ' ');
     return Object.assign(listed, {
-      howGone: !how,
-      howText: how ? how.textContent.replace(/[ \t\r\n]+/g, ' ').trim() : '',
-      panelOpen: Boolean(panelNow) && !panelNow.hidden,
-      collapsedHintText: collapsedHint ? collapsedHint.textContent.trim() : '',
-      // #417: mô tả phải DÍNH với tiêu đề (cùng mép trái, ngay dưới), không lơ lửng giữa hàng.
-      headGrouped: Boolean(panelNow && panelNow.querySelector(".section-head-label")),
-      capLeftDelta: (() => {
-        const h = panelNow && panelNow.querySelector(".section-head-label h3");
-        const c = panelNow && panelNow.querySelector(".section-head-label span.small");
-        if (!h || !c) return 999;
-        return Math.abs(Math.round(c.getBoundingClientRect().left - h.getBoundingClientRect().left));
-      })(),
-      capTopGap: (() => {
-        const h = panelNow && panelNow.querySelector(".section-head-label h3");
-        const c = panelNow && panelNow.querySelector(".section-head-label span.small");
-        if (!h || !c) return 999;
-        return Math.round(c.getBoundingClientRect().top - h.getBoundingClientRect().bottom);
-      })()
+      page: state.page,
+      sidebarOn: (document.querySelector('.nav-item.active') || {}).dataset ? document.querySelector('.nav-item.active').dataset.page : '',
+      hasPlanSelect: Boolean(document.querySelector('#lessonGamePlanSelect')),
+      hasComposeBtn: Boolean(document.querySelector('#lessonGameComposeBtn')),
+      hasPasteField: Boolean(document.querySelector('#lessonGamePasteText')),
+      hasBackBtn: Boolean(document.querySelector('#lessonCreateBackBtn')),
+      // #417 (đo lại): đoạn chữ đã xoá không được mọc lại trên trang tạo.
+      howGone: !document.querySelector('#lessonGameCreateHow') && !/Một nút để tạo bài học|không cần mạng/u.test(bodyText),
+      createHead: headOf('.lesson-create-page')
     });
   })()`);
-  check('#403a đã có bài học ⇒ bảng tạo THU GỌN thành "＋ Tạo bài học mới", danh sách nằm trong màn hình đầu',
-    createCollapsed.toggle === true && /Tạo bài học mới/u.test(createCollapsed.toggleText) &&
-      createCollapsed.toggleVisible === true && createCollapsed.panelHidden === true &&
-      createCollapsed.firstCardInFirstScreen === true,
-    'nút "' + createCollapsed.toggleText + '" hiện=' + createCollapsed.toggleVisible +
-      ' · bảng tạo ẩn=' + createCollapsed.panelHidden +
-      ' · thẻ bài học đầu ở y=' + createCollapsed.firstCardTop + '/' + createCollapsed.viewportH);
-  /* #417 — đoạn hướng dẫn dài trong bảng tạo đã bị chủ dự án xoá; phép đo đảo từ #403b: nó
-     không được mọc lại, còn hàng thu gọn vẫn nói đủ ba đường tạo. */
-  check('#417 bảng tạo KHÔNG còn đoạn "Một nút để tạo bài học…"; hàng thu gọn còn đủ ba đường',
-    createCollapsed.howGone === true && createCollapsed.panelOpen === true &&
-      !/Một nút để tạo bài học|không cần mạng|bản nháp/u.test(String(createCollapsed.howText)) &&
-      /giáo án/iu.test(createCollapsed.collapsedHintText) && /dán/iu.test(createCollapsed.collapsedHintText) &&
-      /ghép/iu.test(createCollapsed.collapsedHintText),
-    'đoạn cũ còn=' + !createCollapsed.howGone + ' · bảng mở=' + createCollapsed.panelOpen +
-      ' · hint thu gọn "' + String(createCollapsed.collapsedHintText).slice(0, 60) + '"');
-  check('#417 tiêu đề + mô tả là MỘT khối canh trái (mô tả không lơ lửng giữa hàng)',
-    createCollapsed.headGrouped === true && createCollapsed.capLeftDelta <= 1 &&
-      createCollapsed.capTopGap >= 0 && createCollapsed.capTopGap <= 8,
-    "delta trái=" + createCollapsed.capLeftDelta + "px · khe dọc=" + createCollapsed.capTopGap + "px");
+  check('#418 danh sách CHỈ còn một nút "＋ Tạo bài học mới" — thấy, bấm trúng, thẻ bài học ở màn hình đầu',
+    createSplit.toggle === true && /Tạo bài học mới/u.test(createSplit.toggleText) &&
+      createSplit.toggleVisible === true && createSplit.toggleOnTop === true &&
+      createSplit.inlineFormGone === true && createSplit.firstCardInFirstScreen === true,
+    'nút "' + createSplit.toggleText + '" hiện=' + createSplit.toggleVisible + ' · bấm trúng=' + createSplit.toggleOnTop +
+      ' · form inline=' + !createSplit.inlineFormGone + ' · thẻ đầu y=' + createSplit.firstCardTop + '/' + createSplit.viewportH);
+  check('#418 bấm nút ⇒ TRANG MỚI lesson-create đủ ba đường tạo + nút về; sidebar vẫn sáng mục cha',
+    createSplit.page === 'lesson-create' && createSplit.hasPlanSelect === true &&
+      createSplit.hasComposeBtn === true && createSplit.hasPasteField === true &&
+      createSplit.hasBackBtn === true && createSplit.sidebarOn === 'lesson-games',
+    'trang=' + createSplit.page + ' · giáo án=' + createSplit.hasPlanSelect + ' · ghép=' + createSplit.hasComposeBtn +
+      ' · dán=' + createSplit.hasPasteField + ' · về=' + createSplit.hasBackBtn + ' · sidebar=' + createSplit.sidebarOn);
+  check('#417 (đo lại trên trang tạo) đoạn "Một nút để tạo bài học…" không mọc lại',
+    createSplit.howGone === true, 'đoạn chữ còn=' + !createSplit.howGone);
+  check('#417 tiêu đề + mô tả là MỘT khối canh trái — cả danh sách lẫn trang tạo',
+    createSplit.listHead.grouped === true && createSplit.listHead.leftDelta <= 1 &&
+      createSplit.listHead.topGap >= 0 && createSplit.listHead.topGap <= 8 &&
+      createSplit.createHead.grouped === true && createSplit.createHead.leftDelta <= 1 &&
+      createSplit.createHead.topGap >= 0 && createSplit.createHead.topGap <= 8,
+    'danh sách: delta=' + createSplit.listHead.leftDelta + 'px · khe=' + createSplit.listHead.topGap +
+      'px · trang tạo: delta=' + createSplit.createHead.leftDelta + 'px · khe=' + createSplit.createHead.topGap + 'px');
+  const backHome = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.querySelector('#lessonCreateBackBtn').click();
+    await sleep(900);
+    for (let i = 0; i < 40 && lessonGamesState.loading; i += 1) await sleep(150);
+    return { page: state.page, cards: document.querySelectorAll('[data-lesson-card]').length };
+  })()`);
+  check('#418 "← Về danh sách" trả về đúng trang danh sách',
+    backHome.page === 'lesson-games', 'trang=' + backHome.page + ' · ' + backHome.cards + ' thẻ');
 
   const editProminence = await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1823,7 +1849,7 @@ async function saveDraft(c, waitMs = 2200) {
     window.lessonGameQuotaSnapshot = async () => ({ ok: true, plan: 'free', status: 'active', unit: 'generations', used: 1, limit: 10, cost: 1 });
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(1200);
-    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    const toggle = document.querySelector('#lessonGameCreateOpenBtn');
     if (toggle) { toggle.click(); await sleep(500); }
     document.querySelector('#lessonGamePasteTitle').value = 'Nháp AI #403';
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
@@ -1864,7 +1890,7 @@ async function saveDraft(c, waitMs = 2200) {
     lessonGamesState.open = null;
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(1300);
-    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    const toggle = document.querySelector('#lessonGameCreateOpenBtn');
     if (toggle) { toggle.click(); await sleep(500); }
     document.querySelector('#lessonGamePasteTitle').value = 'Nháp offline #404';
     document.querySelector('#lessonGamePasteText').value = window.__lessonText;
@@ -1969,7 +1995,7 @@ async function saveDraft(c, waitMs = 2200) {
     await refreshDb();
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(1400);
-    const toggle = document.querySelector('#lessonGameCreateToggleBtn');
+    const toggle = document.querySelector('#lessonGameCreateOpenBtn');
     if (toggle) { toggle.click(); await sleep(400); }
     const openCompose = document.querySelector('#lessonGameComposeBtn');
     if (openCompose) { openCompose.click(); await sleep(900); }

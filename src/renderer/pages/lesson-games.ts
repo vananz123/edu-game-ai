@@ -1,7 +1,8 @@
 // @ts-nocheck -- renderer classic script; dùng các global của sibling (escapeHtml, render, …).
 //
-// #385 — hai trang của "Bài học trò chơi":
+// #385 — các trang của "Bài học trò chơi":
 //   • `lesson-games` — danh sách bài học (mục riêng trên sidebar, KHÔNG gộp vào Thư viện trò chơi);
+//   • `lesson-create` — trang tạo bài học (#418: một nút trên danh sách mở ra đây);
 //   • `lesson-game`  — mục lục của MỘT bài học: thông tin, các chặng, trạng thái, nút chạy.
 //
 // Mục lục là giao diện trung tâm chứ không phải trang trí: mỗi chặng có nút thật, chạy được ngay,
@@ -101,50 +102,8 @@ function lessonGameCardHtml(summary) {
 function renderLessonGames() {
   const lessons = lessonGamesState.lessons;
   const loading = lessonGamesState.loading && !lessons.length;
-  const plans = Array.isArray(state.lessonLibrary) ? state.lessonLibrary : [];
-  const options = plans
-    .map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name || 'Giáo án không tên')}</option>`)
-    .join('');
-  /* #403 — bảng tạo mở ĐẦY ĐỦ chỉ khi chưa có bài học nào; có bài rồi thì thu thành một nút
-     "＋ Tạo bài học mới". Một bảng chiếm gần nửa màn hình 1366×768 đẩy danh sách bài học xuống dưới —
-     trên máy chiếu giáo viên chỉ thấy bảng tạo. */
-  const createHidden = lessons.length > 0 && !lessonGamesState.createOpen;
-  const createCollapsed = lessons.length > 0
-    ? `<div class="lesson-game-create-collapsed">
-        <button class="btn btn-secondary btn-small" id="lessonGameCreateToggleBtn">＋ Tạo bài học mới</button>
-        <span class="small">Từ giáo án, bằng chữ dán, hoặc ghép từ trò có sẵn</span>
-      </div>`
-    : '';
-  const createPanel = `<div class="panel lesson-game-create"${createHidden ? ' hidden' : ''}>
-    <div class="section-head"><div class="section-head-label"><h3>Tạo bài học từ giáo án</h3><span class="small">Chia giáo án thành nhiều chặng, mỗi chặng một trò có sẵn</span></div>${
-      lessons.length
-        ? '<button class="btn btn-secondary btn-small" id="lessonGameCreateCollapseBtn" title="Thu gọn bảng tạo để thấy danh sách bài học">Thu gọn</button>'
-        : ''}</div>
-    <div class="lesson-game-create-row">
-      <label class="field lesson-game-create-select"><span>Giáo án đã lưu</span>
-        <select id="lessonGamePlanSelect">${plans.length ? options : '<option value="">Chưa có giáo án nào</option>'}</select>
-      </label>
-      <!-- #401: KHÔNG khoá khi chưa có giáo án đã lưu — nút này còn nhận nội dung DÁN TAY. Khoá nó là
-           lấy đi đường tạo bài học khi chưa có giáo án nào (và cổng đo được đúng lỗi ấy). -->
-      <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn" title="AI soạn câu hỏi rồi app dựng trò chơi; hết lượt hoặc chưa đăng nhập thì app tự dựng bài học trực tiếp từ giáo án">✨ Tạo bài học từ giáo án (AI)</button>
-      <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
-    </div>
-    ${lessonComposePanelHtml()}
-    <!-- #417: đoạn "Một nút để tạo bài học…" đã bị chủ dự án xoá — ba dòng chữ in đậm chiếm chỗ
-         trong khi chính các nút (title + nhãn) đã nói đủ. Cổng #403b do đó đo NGƯỢC: đoạn chữ
-         không được mọc lại. -->
-    <p class="field-hint" id="lessonGameAiUsage" data-lesson-ai-usage></p>
-    <details class="lesson-game-create-paste">
-      <summary>Hoặc dán thẳng nội dung bài học</summary>
-      <div class="lesson-game-create-row">
-        <label class="field"><span>Tên bài học</span><input id="lessonGamePasteTitle" placeholder="Ví dụ: Quang hợp ở thực vật"></label>
-      </div>
-      <textarea id="lessonGamePasteText" rows="6" placeholder="Dán nội dung bài học (mỗi đoạn một dòng hoặc theo tiêu đề mục)…"></textarea>
-      <button class="btn btn-secondary btn-small" id="lessonGameFromTextBtn">Tạo bài học từ nội dung dán</button>
-    </details>
-    <!-- #405: đoạn hướng dẫn thứ hai đã bị bỏ — nó nhắc hai nút không còn tồn tại và mô tả AI như một đường
-         riêng, trong khi AI là bước ĐẦU của cùng một nút và luôn có đường offline phía sau. -->
-  </div>`;
+  /* #418 — trang này CHỈ còn danh sách: mọi ô tạo bài học sang trang
+     con 'lesson-create'. */
   let listHtml = '';
   if (loading) listHtml = '<div class="lib-empty">Đang tải danh sách bài học…</div>';
   else if (lessonGamesState.error) listHtml = `<div class="lib-empty lib-empty-dashed"><h3>Chưa đọc được bài học</h3><p>${escapeHtml(lessonGamesState.error)}</p></div>`;
@@ -156,10 +115,49 @@ function renderLessonGames() {
     listHtml = `<div class="lesson-game-grid">${lessons.map(lessonGameCardHtml).join('')}</div>`;
   }
   return `<section class="panel lesson-games-page">
-    <div class="section-head"><div class="section-head-label"><h3>Bài học trò chơi</h3><span class="small">${lessons.length} bài học đã lưu</span></div></div>
-    ${createCollapsed}
-    ${createPanel}
+    <div class="section-head"><div class="section-head-label"><h3>Bài học trò chơi</h3><span class="small">${lessons.length} bài học đã lưu</span></div>
+      <button class="btn btn-primary btn-small" id="lessonGameCreateOpenBtn" title="Mở trang tạo bài học: từ giáo án, bằng chữ dán, hoặc ghép trò có sẵn">＋ Tạo bài học mới</button></div>
     ${listHtml}
+  </section>`;
+}
+
+/**
+ * #418 — TRANG TẠO bài học (trang con 'lesson-create' của "Bài học trò chơi").
+ *
+ * #403 từng vá bằng cách thu bảng tạo thành một nút NGAY TRÊN trang danh sách, nhưng bảng vẫn là
+ * một khối sống chung màn hình với danh sách. Yêu cầu #418: MỘT nút duy nhất, bấm ra trang mới —
+ * ba đường tạo (giáo án + AI / dán chữ / ghép từ Thư viện) đều ở đây, danh sách không bị gì che.
+ * Tạo xong thì bản nháp mở luôn (luật #404), còn "Về danh sách" là nút data-page thường.
+ */
+function renderLessonCreatePage() {
+  const plans = Array.isArray(state.lessonLibrary) ? state.lessonLibrary : [];
+  const options = plans
+    .map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name || 'Giáo án không tên')}</option>`)
+    .join('');
+  return `<section class="panel lesson-games-page lesson-create-page">
+    <div class="section-head"><div class="section-head-label"><h3>Tạo bài học từ giáo án</h3><span class="small">Chia giáo án thành nhiều chặng, mỗi chặng một trò có sẵn</span></div>
+      <button class="btn btn-secondary btn-small" id="lessonCreateBackBtn" data-page="lesson-games" title="Về danh sách bài học">← Về danh sách</button></div>
+    <div class="lesson-game-create-row">
+      <label class="field lesson-game-create-select"><span>Giáo án đã lưu</span>
+        <select id="lessonGamePlanSelect">${plans.length ? options : '<option value="">Chưa có giáo án nào</option>'}</select>
+      </label>
+      <!-- #401: KHÔNG khoá khi chưa có giáo án đã lưu — nút này còn nhận nội dung DÁN TAY. Khoá nó là
+           lấy đi đường tạo bài học khi chưa có giáo án nào (và cổng đo được đúng lỗi ấy). -->
+      <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn" title="AI soạn câu hỏi rồi app dựng trò chơi; hết lượt hoặc chưa đăng nhập thì app tự dựng bài học trực tiếp từ giáo án">✨ Tạo bài học từ giáo án (AI)</button>
+      <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
+    </div>
+    ${lessonComposePanelHtml()}
+    <!-- #417: đoạn "Một nút để tạo bài học…" đã bị chủ dự án xoá — nhãn + title các nút đã nói đủ.
+         Cổng #403b do đó đo NGƯỢC: đoạn chữ không được mọc lại ở trang tạo. -->
+    <p class="field-hint" id="lessonGameAiUsage" data-lesson-ai-usage></p>
+    <details class="lesson-game-create-paste">
+      <summary>Hoặc dán thẳng nội dung bài học</summary>
+      <div class="lesson-game-create-row">
+        <label class="field"><span>Tên bài học</span><input id="lessonGamePasteTitle" placeholder="Ví dụ: Quang hợp ở thực vật"></label>
+      </div>
+      <textarea id="lessonGamePasteText" rows="6" placeholder="Dán nội dung bài học (mỗi đoạn một dòng hoặc theo tiêu đề mục)…"></textarea>
+      <button class="btn btn-secondary btn-small" id="lessonGameFromTextBtn">Tạo bài học từ nội dung dán</button>
+    </details>
   </section>`;
 }
 
@@ -294,16 +292,14 @@ function wireLessonGames() {
   $('#pageContent').querySelectorAll('[data-lesson-delete]').forEach((button) => {
     button.addEventListener('click', () => lessonGameDelete(button.dataset.lessonDelete, button.dataset.lessonTitle));
   });
-  /* #403 — bảng tạo bài học thu gọn/mở bằng một nút. Đặt ở trang danh sách (không phải trang mục lục). */
-  const createToggle = $('#lessonGameCreateToggleBtn');
-  if (createToggle) createToggle.addEventListener('click', () => {
-    lessonGamesState.createOpen = true;
-    render();
-  });
-  const createCollapse = $('#lessonGameCreateCollapseBtn');
-  if (createCollapse) createCollapse.addEventListener('click', () => {
-    lessonGamesState.createOpen = false;
-    render();
+  /* #418 — MỘT nút mở trang tạo. Luật cũ "thu gọn/mở bảng" (#403) hết: bảng không còn nằm trên
+     danh sách. Chọn ghép được đặt lại để lần vào trang không rơi về bảng mở dở của lượt trước;
+     "← Về danh sách" là nút [data-page] thường, wirePage đã nối. */
+  const createOpenBtn = $('#lessonGameCreateOpenBtn');
+  if (createOpenBtn) createOpenBtn.addEventListener('click', () => {
+    lessonGamesState.composeOpen = false;
+    lessonGamesState.composeOrder = [];
+    navigate('lesson-create');
   });
   /* #392/#396 — bảng chọn trò chơi dùng listener UỶ NHIỆM trên `#pageContent`: danh sách bài học nạp
      bất đồng bộ và có thể vẽ lại trang trong lúc giáo viên đang tick, làm mọi listener gắn theo nút cũ

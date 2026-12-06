@@ -86,6 +86,19 @@ assert.equal(run("pageTrailTitle('my-projects')"), 'Dự án của tôi');
 assert.equal(run("pageTrailTitle('library')"), 'Thư viện trò chơi');
 assert.equal(run("pageTrailTitle('khong-co')"), '', 'trang lạ không được bịa tên');
 
-console.log('page-trail: 6 nhóm khẳng định đã qua');
+// 7. #418 — 'lesson-create' là trang con CỦA 'lesson-games': có đường dẫn, sidebar sáng mục
+// cha, mắt cuối là nhãn "Tạo bài học" (không được rỗng — rỗng là quên khai báo trong bảng).
+{
+  const crumbs = run("pageTrailCrumbs('lesson-create', '')");
+  assert.equal(crumbs.length, 2, 'lesson-create phải có đường dẫn hai mắt');
+  assert.equal(crumbs[0].page, 'lesson-games');
+  assert.equal(crumbs[1].label, 'Tạo bài học');
+  assert.equal(run("pageTrailRoot('lesson-create', '')"), 'lesson-games');
+  const html = run("pageTrailHtml('lesson-create', '')");
+  assert.match(html, /data-page="lesson-games"/u);
+  assert.match(html, /aria-current="page">Tạo bài học</u);
+}
+
+console.log('page-trail: 7 nhóm khẳng định đã qua');
 
 export {};

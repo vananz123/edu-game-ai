@@ -1640,19 +1640,10 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
    nhanh: số thứ tự, tên chặng + trạng thái + điểm, trò và thời lượng, rồi một nút chạy. Màu trạng
    thái lấy từ bảng màu sẵn có (xanh = xong, tím = đang chơi, hổ phách = gián đoạn), không thêm màu
    mới để theme tối vẫn đúng. */
-.lesson-games-page .lesson-game-create { margin: 0 0 16px; }
 /* #401 — `flex-end` làm hai nút cạnh nhau lệch nhau 2px so với đáy ô chọn (nút thấp hơn ô một chút).
-   `center` cho cả hàng một trục giữa: nút và ô chọn thẳng nhau ở mọi bề rộng. */
-/* #403 — bảng tạo thu gọn: `.panel` đặt `display:block` nên phải có luật riêng cho `[hidden]`,
-   nếu không bảng vẫn hiện dù đã có thuộc tính. */
-.lesson-game-create[hidden] { display: none !important; }
-.lesson-game-create-collapsed {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 0 0 14px;
-}
+   `center` cho cả hàng một trục giữa: nút và ô chọn thẳng nhau ở mọi bề rộng.
+   #418: bảng tạo không còn nằm trên trang danh sách (các luật `[hidden]`/`-collapsed` của #403 bỏ
+   theo); hàng nút này giờ thuộc trang con 'lesson-create'. */
 .lesson-game-create-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .lesson-game-create-select { min-width: 260px; }
 .lesson-game-create-paste { margin-top: 12px; }

@@ -180,7 +180,8 @@ function wirePage() {
   // #182: the chat frame lives inside this page; its fields are bound after insertion.
   if (state.page === 'lesson-plans' && typeof wireLessonChat === 'function') wireLessonChat();
   // #385: nút của danh sách/mục lục bài học trò chơi được nối sau khi markup đã vào trang.
-  if (state.page === 'lesson-games' && typeof wireLessonGames === 'function') wireLessonGames();
+  // #418: các nút tạo giờ sống trên trang con 'lesson-create' — cùng một hàm nối cho cả hai.
+  if ((state.page === 'lesson-games' || state.page === 'lesson-create') && typeof wireLessonGames === 'function') wireLessonGames();
   if (state.page === 'lesson-game' && typeof wireLessonGamePage === 'function') wireLessonGamePage();
   // #385b: trang soạn bài học dùng chung route với mục lục, wiring riêng.
   if (state.page === 'lesson-game' && lessonGamesState && lessonGamesState.editing &&

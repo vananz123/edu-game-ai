@@ -51,14 +51,6 @@ const lessonGamesState = {
   loadedAt: 0,
   /** Câu lỗi của luật kiểm, hiện ngay trên trang soạn. */
   editProblems: [],
-  /**
-   * #403 — bảng "Tạo bài học" chỉ mở khi CHƯA có bài học nào, hoặc khi giáo viên bấm "＋ Tạo bài học
-   * mới". Bảng đầy đủ chiếm gần nửa màn hình 1366×768 và đẩy danh sách xuống dưới — với máy chiếu thì
-   * giáo viên chỉ thấy bảng tạo, không thấy bài học của mình.
-   */
-  createOpen: false,
-  /** Đã đặt `createOpen` theo dữ liệu thật một lần (có bài ⇒ thu gọn, chưa có ⇒ mở). */
-  createOpenSet: false,
   error: ''
 };
 
@@ -77,12 +69,6 @@ async function lessonGamesLoad(force) {
     lessonGamesState.loading = false;
     lessonGamesState.loaded = true;
     lessonGamesState.loadedAt = Date.now();
-    // #403: chưa có bài học nào ⇒ bảng tạo phải MỞ (đó là việc duy nhất làm được); đã có bài ⇒ thu gọn
-    // để danh sách là thứ đầu tiên giáo viên nhìn thấy.
-    if (!lessonGamesState.createOpenSet) {
-      lessonGamesState.createOpen = lessonGamesState.lessons.length === 0;
-      lessonGamesState.createOpenSet = true;
-    }
   }
   return lessonGamesState.lessons;
 }
