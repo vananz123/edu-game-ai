@@ -6,6 +6,33 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### Phát hành v0.5.9 — bản cài Windows 64-bit
+
+**Đã phát hành.** `https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.9` · tag `v0.5.9` → commit
+`2c67ac8` · asset **`EduGame-Studio-0.5.9-x64-setup.exe`** · **16 525 846 B** · trạng thái `uploaded`.
+Ghi chú phát hành: `docs/releases/v0.5.9.md` (gộp #403–#419).
+
+**Đã làm trong lượt phát hành.**
+1. Tăng phiên bản **0.5.8 → 0.5.9** ở sáu chỗ: `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`,
+   `src-tauri/Cargo.toml`, `server/index.ts` (`/health`), `worker/index.ts` (`DEFAULT_VERSION`), kèm
+   `tests/unit/worker-gateway.test.ts` (hai chuỗi 0.5.9).
+2. `npx tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** ·
+   `check:renderer-globals` 0 · `check:ui-test-syntax` 0 · `npm run build` + `npm run build:tauri` +
+   `cargo tauri build` OK (bộ cài 0.5.9, 15,76 MiB trên đĩa).
+3. Deploy gateway: `node --env-file=.env scripts/deploy-worker.js` — upload 200, bundle 817 175 B;
+   `https://ai-gateway.dovanan-bth2017.workers.dev/health` trả **`{"version":"0.5.9"}`**.
+4. Trang phát hành tạo bằng API GitHub, tải asset qua **`uploads.github.com`** (host `api.github.com` trả 404 cho
+   upload): `{"state":"uploaded","size":16525846}`. Tag `v0.5.9` do API tạo trỏ đúng commit phát hành
+   (`2c67ac82d369c36d8ed96587f124cec814a3d58d`).
+5. Cổng chạy lại trên **binary 0.5.9** (hồ sơ cổng sạch `EDUGAME_TAURI_GATE=1`): `ui-lesson-games-check`
+   **71/71** · `ui-lesson-chat-turn-check` **13/13** · `ui-lesson-docs-toggle-check` **18/18**.
+
+**Chưa kiểm.** Cài đặt thật từ bộ cài v0.5.9 trên một máy khác (bản 0.5.8 đã cài thử; bản này mới chỉ chạy từ
+`target/release`) · cài im lặng `/S` vẫn chưa một lần xác nhận (treo ba lần ở 0.5.7, nghi WebView2 bootstrapper)
+· nợ của #413/#419 giữ nguyên (ba dấu chấm ở giai đoạn sửa lỗi, hộp hỏi số câu ở theme tối, khối "Loại nội
+dung" ở ≤600px) · `ui-lesson-chat-attach-check` và `ui-classifier-outline-check` chỉ xanh trên hồ sơ **có cấu
+hình AI** (hồ sơ cổng sạch đỏ vì lớp semantic "unavailable", không phải vì mã).
+
 ### #419 — Khối "Loại nội dung" chỉ hiện khi có nội dung và dạng đã xác định
 
 **Bối cảnh.** Chủ dự án gửi ảnh khối "Loại nội dung" (Tự phát hiện / Giáo án tài liệu / Dàn ý / Danh sách câu
@@ -71,36 +98,3 @@ sạch hoàn toàn (profile + webview tạo lại; gồm wizard guard và seed #
 tuyến wizard → tạo → lưu chưa quay lại cổng `ui-input-routing` (không đụng trang lesson, nhưng chưa chạy).
 
 **Tiếp theo.** Cho cô mở exe/installer mới dựng; vẫn treo: bump 0.5.9 + phát hành theo ROADMAP.
-
-### #417 — Trang Bài học trò chơi: xoá đoạn "cách dùng"; tiêu đề + mô tả về một khối
-
-**Bối cảnh.** Chủ dự án yêu cầu trên trang "Bài học trò chơi": (a) xoá nguyên đoạn hướng dẫn dài
-trong bảng tạo — "Một nút để tạo bài học. App thử AI soạn câu hỏi trước; chưa đăng nhập, hết lượt
-hoặc AI lỗi thì app tự dựng bài học ngay trên máy từ chính nội dung ấy — không cần mạng. “🖇 Ghép từ
-trò có sẵn” biến 2–12 trò trong Thư viện thành chặng; mục “Hoặc dán thẳng nội dung bài học” dựng
-offline từ phần bạn dán. Đường nào cũng cho ra bản nháp: xem lại rồi bấm “Lưu bài học”." — và
-(b) "canh lại tiêu đề": `h3` + mô tả `span.small` bị `space-between` của `.section-head` đẩy ra hai
-đầu, mô tả lơ lửng giữa hàng, xa chính cái tên nó giải thích.
-
-**Đã làm.**
-1. `src/renderer/pages/lesson-games.ts` — xoá `#lessonGameCreateHow` (bản gộp một đoạn từ #405);
-   Nhãn + `title` của ba nút và hàng thu gọn "Từ giáo án, bằng chữ dán, hoặc ghép từ trò có sẵn"
-   đã nói đủ.
-2. `src/renderer/styles/components.css` — thêm `.section-head-label` (cột flex, gap 2px, trái);
-   bọc `h3`+mô tả thành MỘT khối ở cả ba hàng đầu: trang, bảng tạo, "✎ Sửa bài học"; nút Thu gọn
-   vẫn nằm cuối hàng nhờ space-between của cha.
-3. `tests/ui/ui-lesson-games-check.js` — #403b ĐẢO chiều: đo đoạn chữ KHÔNG còn + hàng thu gọn đủ
-   ba đường; thêm check khối tiêu đề (mép trái lệch ≤1px, khe dọc 0–8px — đo thật 0px/2px); thêm
-   guard đóng wizard hồ sơ mới (cùng bệnh sử với cổng chat); thêm seed trò tạm khi Thư viện hồ sơ
-   sạch thiếu loại trò (chỉ có `sample-traffic-001`) và xoá đúng mã seed sau phép đo #392.
-
-**Kiểm.** `npm test` **130/130** · `npm run check` sạch (87 tệp UI) · `check:renderer-globals` 0
-undefined · `npm run verify:css` **66/66** · cổng chạy trên binary `cargo tauri build` 08:13 (đã
-gồm #417): lượt đầu **65/67** — hai FAIL còn lại là tiền đề #392 trên hồ sơ sạch (không phải code
-dưới đo); sau khi sửa cổng: **69/69** trên hồ sơ sạch hoàn toàn mới (profile + webview dựng lại),
-gồm 3 check #417 · `ui-typography-readability-check` PASS toàn bộ trên cùng binary.
-
-**Chưa kiểm.** Mắt thường cô trên bản installer — exe 0.5.8 đóng gói 21:37 hôm qua CHƯA có #417
-(binary gate 08:13 chỉ là bản dev dựng đo cổng; cần build + NSIS lại trước khi cô mở).
-
-**Tiếp theo.** Dựng lại installer chứa #415–#417; vẫn cân nhắc bump 0.5.9 theo ROADMAP.
