@@ -92,15 +92,25 @@ function wizardInputKindSchedule() {
   if (wizardInputKindTimer) clearTimeout(wizardInputKindTimer);
   wizardInputKindTimer = setTimeout(async () => {
     wizardInputKindTimer = 0;
-    if (!wizardState.text || !String(wizardState.text).trim()) return;
-    await wizardClassifyInput();
-    // Patch just the picker block; re-rendering the whole page would drop the caret.
     if (wizardState.step !== 'input') return;
-    const host = document.querySelector('[data-wizard-input-kind-picker]');
-    if (host && typeof wizardInputKindPickerHtml === 'function') {
-      host.outerHTML = wizardInputKindPickerHtml(wizardState);
+    const patch = () => {
+      // #414: khối "Loại nội dung" có thể VẮNG (chưa có nội dung / chưa phân loại được / trang tạo từ giáo
+      // án), nên chỗ vá là host luôn tồn tại — gán `innerHTML` để nó vừa hiện vừa ẩn được. Vá tại chỗ thay
+      // vì `render()`: vẽ lại cả trang sẽ rơi con trỏ khỏi ô văn bản đang gõ.
+      const host = document.querySelector('[data-wizard-input-kind-host]');
+      if (host && typeof wizardInputKindPickerHtml === 'function') {
+        host.innerHTML = wizardInputKindPickerHtml(wizardState);
+      }
+      if (typeof wizardSyncStepInputStats === 'function') wizardSyncStepInputStats();
+    };
+    if (!wizardState.text || !String(wizardState.text).trim()) {
+      // Xoá hết nội dung ⇒ khối phải biến mất ngay, không đợi một lần vẽ lại.
+      wizardState.inputClassification = null;
+      patch();
+      return;
     }
-    if (typeof wizardSyncStepInputStats === 'function') wizardSyncStepInputStats();
+    await wizardClassifyInput();
+    patch();
   }, 450);
 }
 

@@ -17,6 +17,7 @@ import {
   chatPromptOverhead,
   classifyLessonChatIntent,
   elideLesson,
+  explicitQuestionCount,
   foldChatText,
   localChatBudget,
   requestedQuestionCount,
@@ -265,6 +266,12 @@ async function main(): Promise<void> {
   assert.equal(classifyLessonChatIntent('soan bo cau hoi ve quang hop', 'answer'), 'answer');
 
   assert.equal(requestedQuestionCount('cho tôi 8 câu hỏi'), 8);
+  /* #413 — "không nói số" phải phân biệt được với "nói số 5": đó là điều kiện để app hỏi lại thay vì lặng
+     lẽ lấy mặc định của khung gõ. */
+  assert.equal(explicitQuestionCount('cho tôi 8 câu hỏi'), 8);
+  assert.equal(explicitQuestionCount('Hãy soạn bộ câu hỏi về bài này'), null, 'không nói số ⇒ null, không phải 5');
+  assert.equal(explicitQuestionCount('tạo trò chơi về quang hợp'), null);
+  assert.equal(explicitQuestionCount('99 câu hỏi'), 30);
   assert.equal(requestedQuestionCount('Hãy soạn bộ câu hỏi về bài này'), CHAT_DEFAULT_QUESTION_COUNT);
   assert.equal(requestedQuestionCount('99 câu hỏi'), 30, 'the arena contract caps at 30');
   assert.equal(requestedQuestionCount('0 câu hỏi'), 1);
@@ -430,6 +437,21 @@ async function main(): Promise<void> {
   });
   assert.equal(freeSet.intent, 'question_set');
   assert.equal(freeSet.grounded, false);
+  /* #413 — số câu GIÁO VIÊN VIẾT trong câu thắng con số mặc định của khung gõ (5), nếu không thì một câu
+     "tạo 8 câu hỏi" vẫn ra 5 câu và không ai thấy vì sao. */
+  const statedSet = await runLessonChatTurn({
+    client: answeringClient(8),
+    registry,
+    requestId: 'req-set-stated',
+    documents: [],
+    question: 'tạo 8 câu hỏi ôn tập',
+    history: [],
+    mode: 'auto',
+    questionCount: 5
+  });
+  assert.equal(statedSet.intent, 'question_set');
+  assert.equal(statedSet.requestedCount, 8, 'câu nói 8 thì lái lượt bằng 8, không phải 5 của khung gõ');
+  assert.equal(statedSet.questionSet?.questions.length, 8);
   assert.equal(freeSet.questionSet?.questions.length, 2);
   assert.ok(/không có giáo án kèm theo/.test(freeSet.answer), freeSet.answer.slice(0, 120));
   assert.ok(/hãy đối chiếu với bài/.test(freeSet.answer), 'the reply tells the teacher to check it against the lesson');

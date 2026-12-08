@@ -46,11 +46,30 @@ Trồng cây xanh giúp không khí sạch hơn và giảm bụi. Cần tưới 
     return result.result.result.value;
   };
 
+  // 0. Hồ sơ CỔNG SẠCH (EDUGAME_TAURI_GATE=1 + thư mục dữ liệu tạm) mở app bằng màn thiết lập AI: nó phủ
+  //    toàn trang và nuốt cú bấm vào sidebar, nên phép đo sẽ đứng ở "không có #lessonGamePasteTitle".
+  //    Đóng nó trước khi đo — cùng cách các cổng khác đã làm.
+  await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 40; i += 1) {
+      if (document.querySelector('#modalRoot .setup-fullscreen')) break;
+      await sleep(100);
+    }
+    if (typeof closeSetupWizard === 'function') closeSetupWizard('close');
+    await sleep(400);
+    return state.page;
+  })()`);
+
   // 1. Tạo bài học từ chữ dán (bộ thiết kế offline ⇒ 5 chặng nhiều loại trò).
   const created = await evaluate(`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     document.querySelector('.nav-item[data-page="lesson-games"]').click();
     await sleep(900);
+    /* #403: bảng tạo thu gọn khi trang đã có bài học — và nó CHỈ mở lần đầu khi kho còn rỗng, nên một hồ sơ
+       cổng đã chạy việc khác sẽ thấy nó đóng. Cổng phải tự mở nó thay vì tin vào trạng thái của lượt trước. */
+    const openCreate = document.querySelector('#lessonGameCreateOpenBtn');
+    if (openCreate) { openCreate.click(); await sleep(700); }
+    if (!document.querySelector('#lessonGamePasteTitle')) return { error: 'bảng tạo không mở' };
     document.querySelector('#lessonGamePasteTitle').value = 'Bài kiểm #389 chạy cả bài';
     document.querySelector('#lessonGamePasteText').value = ${JSON.stringify(LESSON_TEXT)};
     document.querySelector('#lessonGameFromTextBtn').click();

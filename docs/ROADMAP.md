@@ -1141,6 +1141,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+- [x] **#419 — khối "Loại nội dung" chỉ hiện khi có nội dung + dạng đã xác định**: ba điều kiện
+  (`wizardInputKindPickerVisible`), host `[data-wizard-input-kind-host]` để khối hiện/ẩn tại chỗ mà không rơi con
+  trỏ; cổng `ui-classifier-outline-check` **18/18** (thêm ba phép đo #419), `ui-lesson-autorun-full` tự mở bảng
+  tạo thay vì tin trạng thái lượt trước.
 - [x] **#412 — trang Giáo án ẩn/hiện được khối "Tài liệu của tôi"**: trạng thái ở
   `<html data-lesson-docs>` + `localStorage` (`edugame.lessonDocs`), áp trước lần vẽ đầu; ẩn thì **cả cột**
   rời bố cục và lưới về một track, nút "Tài liệu của tôi (N)" hiện ở phần đầu khung chat. Sửa kèm lỗi ảnh

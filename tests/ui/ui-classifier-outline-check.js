@@ -122,6 +122,41 @@ Giải thích: Hai cộng hai bằng bốn.`;
   check('a short prose fact is never flipped into the question path', shortFact.kind !== 'questions', `${shortFact.detected} → ${shortFact.kind} (${shortFact.semantic})`);
   check('the safety gate explains itself instead of silently ignoring the model', /chưa nhận ra câu hỏi nào|Bộ đọc hiểu chưa sẵn sàng/i.test(shortFact.note || ''), shortFact.note);
 
+  /* #414 — khối "Loại nội dung" chỉ đáng có mặt khi có nội dung VÀ dạng đã xác định; không có mặt ở trang
+     tạo từ giáo án (nội dung đã là một giáo án có sẵn trong kho). Đo cả ba trạng thái trên cùng một phiên. */
+  const pickerVisibility = await cdp.evaluate(`(async () => {
+    if (typeof wizardReset === 'function') wizardReset();
+    navigate('create-wizard');
+    await new Promise(r => setTimeout(r, 500));
+    const picker = () => Boolean(document.querySelector('[data-wizard-input-kind-picker]'));
+    const empty = { shown: picker(), text: String(wizardState.text || '').length };
+    wizardState.text = ${JSON.stringify(LESSON)};
+    wizardState.documentId = null;
+    wizardState.inputKind = 'auto';
+    await wizardClassifyInput();
+    render();
+    await new Promise(r => setTimeout(r, 350));
+    const withText = { shown: picker(), kind: wizardState.inputClassification ? wizardState.inputClassification.kind : null };
+    wizardState.documentId = 'gate-414-doc';
+    render();
+    await new Promise(r => setTimeout(r, 300));
+    const fromLesson = { shown: picker() };
+    wizardState.documentId = null;
+    wizardState.text = '';
+    wizardState.inputClassification = null;
+    wizardState.inputKind = 'auto';
+    render();
+    await new Promise(r => setTimeout(r, 250));
+    return { empty, withText, fromLesson };
+  })()`);
+  check('#414 chưa có nội dung ⇒ KHÔNG hiện khối "Loại nội dung"',
+    pickerVisibility.empty.shown === false, JSON.stringify(pickerVisibility.empty));
+  check('#414 có nội dung và đã xác định dạng ⇒ khối hiện (kèm dạng nhận diện được)',
+    pickerVisibility.withText.shown === true && ['lesson', 'outline', 'questions'].includes(pickerVisibility.withText.kind),
+    JSON.stringify(pickerVisibility.withText));
+  check('#414 trang tạo từ giáo án (đã có documentId) ⇒ khối ẩn',
+    pickerVisibility.fromLesson.shown === false, JSON.stringify(pickerVisibility.fromLesson));
+
   cdp.ws.close();
   const failed = results.filter(ok => !ok).length;
   console.log(`\n${results.length - failed}/${results.length} classifier outline checks passed`);

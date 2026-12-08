@@ -6,6 +6,35 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #419 — Khối "Loại nội dung" chỉ hiện khi có nội dung và dạng đã xác định
+
+**Bối cảnh.** Chủ dự án gửi ảnh khối "Loại nội dung" (Tự phát hiện / Giáo án tài liệu / Dàn ý / Danh sách câu
+hỏi) và yêu cầu: "ẩn phần này ở trang tạo từ giáo án, chỉ hiện khi có nội dung và xác định đúng dạng nội dung".
+Trước đó khối hiện **luôn** — kể cả khi ô văn bản còn trống (bốn lựa chọn cho một ô rỗng là bốn câu đố), và kể
+cả khi app mở từ một giáo án đã có trong kho (nội dung đã là giáo án, hỏi lại là hỏi điều app vừa đọc).
+
+**Đã làm** (`src/renderer/features/wizard/step-input.ts`, `state/config.ts`):
+1. `wizardInputKindPickerVisible(s)` — ba điều kiện: không có `documentId` (không phải trang tạo từ giáo án) ·
+   `text` không rỗng · `inputClassification.kind` ∈ `lesson|outline|questions` (không phải `ambiguous`).
+   `wizardInputKindPickerHtml` trả `''` khi không đủ.
+2. Ô văn bản bọc khối trong `<div data-wizard-input-kind-host>` luôn tồn tại, và mẩu vá tại chỗ gán
+   `innerHTML` — nhờ vậy khối vừa HIỆN được (khi phân loại xong) vừa ẨN được (khi xoá hết nội dung), mà không
+   phải `render()`: vẽ lại cả trang sẽ rơi con trỏ khỏi ô đang gõ.
+3. Xoá hết nội dung ⇒ xoá `inputClassification` và khối biến mất ngay, không đợi một lần vẽ lại.
+
+**Kiểm.** `tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** ·
+`check:renderer-globals` 0 (1384 hàm, 11 135 chỗ gọi) · `check:ui-test-syntax` 0 (88 tệp) ·
+**`ui-classifier-outline-check` 18/18** trên binary — thêm ba phép đo `#419`: chưa có nội dung ⇒ khối **không**
+hiện · có nội dung + đã phân loại (`lesson`) ⇒ khối hiện · có `documentId` (trang tạo từ giáo án) ⇒ khối ẩn ·
+`ui-input-routing-check` 52/52 (đường phân loại và đường "dùng câu hỏi có sẵn" không đổi) ·
+`ui-wizard-setup-check` 14/14 · `ui-draft-guard-check` 10/10.
+
+**Chưa kiểm.** Dạng `ambiguous` trên bản có AI thật (máy đo chưa cấu hình provider nên lớp semantic
+"unavailable"; luật chỉ đọc `kind`, nhưng chưa chạy với một model thật) · bề rộng khối khi ẩn/hiện ở ≤600px ·
+và **một lỗi cổng đã sửa kèm**: `ui-lesson-autorun-full` trước đây tin rằng bảng tạo đang mở, nên trên hồ sơ
+cổng sạch (nơi #418 đã dời bảng tạo sang trang riêng) nó đứng ở "không có #lessonGamePasteTitle" — nay nó tự
+mở bảng tạo trước khi đo.
+
 ### #418 — Trang tạo bài học riêng: danh sách "Bài học trò chơi" chỉ còn MỘT nút
 
 **Bối cảnh.** Chủ dự án: "gôm phần tạo bài học từ giáo án thành 1 nút khi bấm vào sẽ ra 1 trang mới."
@@ -75,25 +104,3 @@ gồm 3 check #417 · `ui-typography-readability-check` PASS toàn bộ trên c�
 (binary gate 08:13 chỉ là bản dev dựng đo cổng; cần build + NSIS lại trước khi cô mở).
 
 **Tiếp theo.** Dựng lại installer chứa #415–#417; vẫn cân nhắc bump 0.5.9 theo ROADMAP.
-
-### #416 — Panel tài khoản: xóa hai đoạn "yên tâm" dư
-
-**Bối cảnh.** Chủ dự án yêu cầu bỏ thẳng hai cụm chữ trong panel sau khi đăng nhập:
-"Dữ liệu học tập nằm trên máy này, không tự tải lên đám mây. Đăng xuất không xoá trò chơi hay giáo án nào.
-Kiểm tra Cloud AI dùng 1 lượt thật." và "Sổ chỉ ghi số lượt/credits và số câu — không lưu nội dung bài học
-của bạn." Panel đã dài; ba câu phủ định nói hộ điều người dùng không hỏi.
-
-**Đã làm.** `src/renderer/features/account.ts` — xóa cả hai `<p class="account-hint">` khỏi `accountPanelHtml`
-(member) và `accountUsageHistoryHtml` (idle). Không có test/cổng nào buộc vào hai câu này (đã tìm trước khi
-xóa); các hint lỗi/rỗng của sổ lịch sử vẫn giữ vì chúng trả lời một tình huống thật.
-
-**Kiểm.** `npm test` **130/130** · `npm run check` sạch (87 tệp UI) · `build:tauri` + `cargo tauri build` OK
-(NSIS 0.5.8, 15,77 MiB — lượt build đầu fail `Access is denied` vì app đang mở, tắt rồi build lại) ·
-`ui-account-check` **28/28** trên binary mới với check nghịch #416: panel member dựng từ artefact KHÔNG còn
-chứa "Sổ chỉ ghi / Dữ liệu học tập nằm trên máy / 1 lượt thật" (đo `(đã xoá)`), panel đếm 0 khối
-`.account-hint` ở trạng thái idle.
-
-**Chưa kiểm.** Mắt thường trên bản cô dùng (exe/installer 0.5.8 dựng hôm nay đã có #416 — cần mở lại bản
-mới) · bản đăng nhập thật (cổng stub state như #313).
-
-**Tiếp theo.** Như #415: cô mở exe mới dựng; cân nhắc bump 0.5.9 + phát hành theo ROADMAP.

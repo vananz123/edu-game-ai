@@ -129,8 +129,11 @@ function renderWizardInput() {
       ${wizardStructurePreviewPanel()}
     </div>
 
-    <!-- Loại đầu vào (update_quy_trinh §2): chọn tay hoặc để hệ thống nhận diện bằng quy tắc. -->
-    ${wizardInputKindPickerHtml(s)}
+    <!-- Loại đầu vào (update_quy_trinh §2): chọn tay hoặc để hệ thống nhận diện bằng quy tắc.
+         #414: khối này CHỈ hiện khi có nội dung và dạng nội dung đã xác định được (xem
+         wizardInputKindPickerVisible). Host luôn có mặt để mẩu vá tại chỗ chèn nó vào khi vừa đủ điều kiện,
+         mà không phải vẽ lại cả trang (vẽ lại sẽ rơi con trỏ khỏi ô văn bản). -->
+    <div data-wizard-input-kind-host>${wizardInputKindPickerHtml(s)}</div>
 
     <!-- Actions Row -->
     <div class="publish-actions justify-between items-center w-full pt-3 border-t border-[#f1f5f9] dark:border-[#2a324b] gap-3 flex-wrap mt-4">
@@ -162,7 +165,28 @@ function wizardInputKindLabel(kind) {
  * being fixed. §4.1: a complete question bank gets an informational notice, not a
  * confirmation dialog.
  */
+/**
+ * #414 — khi nào khối "Loại nội dung" đáng có mặt.
+ *
+ * Ba điều kiện, và mỗi điều kiện là một câu hỏi giáo viên KHÔNG cần trả lời:
+ *   1. **Trang tạo từ giáo án** (`documentId`): nội dung đã là một giáo án có sẵn — hỏi lại "đây là loại nội
+ *      dung gì" là hỏi lại điều app vừa đọc từ kho.
+ *   2. **Chưa có nội dung**: bốn lựa chọn cho một ô trống chỉ là bốn câu đố; khối hiện ra khi giáo viên bắt
+ *      đầu dán hoặc gõ.
+ *   3. **Dạng nội dung chưa xác định** (`ambiguous`, hoặc chưa phân loại xong): lúc đó chưa có "dạng đúng" nào
+ *      để nói, và bốn nút sẽ mời giáo viên tự phân loại thay app.
+ * Có nội dung + phân loại xong ⇒ khối hiện, kèm câu "Tự động nhận diện: …" như trước.
+ */
+function wizardInputKindPickerVisible(s) {
+  if (!s) return false;
+  if (s.documentId) return false;
+  if (!String(s.text || '').trim()) return false;
+  const kind = s.inputClassification ? s.inputClassification.kind : null;
+  return kind === 'lesson' || kind === 'outline' || kind === 'questions';
+}
+
 function wizardInputKindPickerHtml(s) {
+  if (!wizardInputKindPickerVisible(s)) return '';
   const choice = s.inputKind || 'auto';
   const detected = s.inputClassification;
   // Shown kind can be `outline`/`ambiguous`; the *path* stays two-valued.

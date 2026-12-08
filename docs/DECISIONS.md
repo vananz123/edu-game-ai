@@ -6884,3 +6884,17 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
 3. **Cổng đo điều hướng phải tự đưa mình tới trang**: `openCreatePanel` chuyển từ "click toggle" sang
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
+
+### #419 — Khối "Loại nội dung" là câu hỏi chỉ đáng hỏi khi đã có gì để phân loại
+
+1. **Ba điều kiện hiện, và mỗi điều kiện là một câu hỏi giáo viên không cần trả lời.** Không có nội dung ⇒
+   bốn lựa chọn cho một ô rỗng chỉ là bốn câu đố. Dạng chưa xác định (`ambiguous`) ⇒ chưa có "dạng đúng" nào
+   để nói. Trang tạo từ giáo án (`documentId`) ⇒ nội dung đã là một giáo án trong kho; hỏi lại là hỏi điều app
+   vừa đọc. Luật nằm ở một hàm (`wizardInputKindPickerVisible`), không rải trong template.
+2. **Một khối vừa hiện vừa ẩn được thì chỗ vá phải là một HOST luôn tồn tại.** Mẩu vá tại chỗ trước đây thay
+   `outerHTML` của chính khối — nó chỉ sửa được khối đang có, không chèn được khối vừa đủ điều kiện hiện. Nay
+   host `<div data-wizard-input-kind-host>` luôn có mặt trong markup, vá bằng `innerHTML`, nên hiện/ẩn đều được
+   mà không phải `render()` (vẽ lại cả trang sẽ rơi con trỏ khỏi ô đang gõ).
+3. **Cổng phải tự dựng trạng thái nó đo.** `ui-lesson-autorun-full` tin bảng tạo đang mở; #418 dời bảng tạo
+   sang trang riêng nên trên hồ sơ cổng sạch nó đứng ở "không có #lessonGamePasteTitle". Một cổng dựa vào
+   trạng thái do lượt đo TRƯỚC để lại sẽ đỏ/xanh tuỳ lịch sử máy — nay nó bấm mở bảng tạo trước khi đo.
