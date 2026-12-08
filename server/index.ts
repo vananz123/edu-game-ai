@@ -215,7 +215,7 @@ function quotaStore(admin: SupabaseClient): QuotaStore {
   };
 }
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'edugame-ai-gateway', version: '0.5.8' }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'edugame-ai-gateway', version: '0.5.9' }));
 
 /**
  * `GET /v1/usage` (#354) — "tháng này tôi còn bao nhiêu", KHÔNG trừ gì.
