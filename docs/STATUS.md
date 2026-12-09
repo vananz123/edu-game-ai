@@ -6,6 +6,51 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #420 — Trang tạo bài học có đường TẢI TỆP LÊN (nút + kéo-thả)
+
+**Vấn đề.** Muốn dựng bài học từ một tệp mới, giáo viên phải đi đường vòng: sang trang Giáo án → nhập tệp →
+đợi lưu → quay lại trang tạo → chọn đúng giáo án trong ô "Giáo án đã lưu" → mới bấm tạo. Tệp vừa nhập còn
+chưa chắc có trong ô ấy, vì danh sách đọc lúc trang mở.
+
+**Đã làm.**
+1. `src/renderer/pages/lesson-games.ts` — `renderLessonCreatePage` thêm hàng `.lesson-create-upload`: nút
+   **`#lessonGameUploadBtn` "Tải tệp lên"** và ô **`#lessonCreateDropzone` "hoặc kéo thả tệp vào đây"**
+   (`ondragover/ondragleave/ondrop`, hàm toàn cục `handleLessonCreateDrop`). `wireLessonGames()` nối nút bằng
+   `id` (nút này không có `[data-action]`, giống hai nút của thẻ bài học).
+2. `src/renderer/features/lesson-games/controller.ts` — ba hàm mới:
+   `lessonGameImportIntoDraft(source)`, `lessonGameUploadFile()` (hộp chọn tệp qua
+   `desktop.call('importDocument')`, cùng đường nhập của trang Giáo án), `handleLessonCreateDrop(event)`
+   (`importDocumentFromPath` với `file.path`).
+   - Tệp **được LƯU vào kho Giáo án** (`saveLessonDocument`) và `state.lessonLibrary` được đọc lại — không có
+     khái niệm "giáo án chỉ sống trong bài học", và lần sau tệp ấy có mặt trong ô chọn.
+   - Tệp < 40 ký tự bị từ chối kèm lý do; không có `file.path` (trình duyệt không cho đường dẫn) thì nói dùng
+     nút thay vì im lặng.
+   - Nguồn chữ đi **đúng đường của nút "✨ Tạo bài học từ giáo án (AI)"**: điền tên + nội dung vào ô dán rồi bấm
+     chính nút ấy ⇒ mọi nhánh (AI soạn được / hết lượt / chưa đăng nhập / AI lỗi ⇒ tự dựng) giữ nguyên một chỗ,
+     và kết quả vẫn là **BẢN NHÁP** có dải "Bản nháp chưa lưu".
+3. Tiêu đề khối đổi thành **"Tạo bài học từ giáo án hoặc tệp"** và câu phụ "Chia nội dung thành nhiều chặng"
+   — tiêu đề cũ chỉ hứa "từ giáo án" trong khi hàng nút đã mời tải tệp; câu phụ đổi "giáo án" thành "nội dung"
+   cho đúng cả hai đường.
+4. `src/renderer/styles/components.css` — `.lesson-create-upload` (hàng) + `.lesson-create-drop` (viền đứt,
+   `.is-over` khi tệp bay vào), cao **29px bằng nút bên cạnh** và viền đứt `#dfe2ed` như các ô trống khác của
+   app. Đo ở 1280/820/600: nút 29px, ô 29px, **cùng một hàng**, khe 10px, chữ không xuống dòng, không tràn ngang.
+   Ảnh: `tests/ui/shots/review13-lesson-upload-420.png` (đã xem: hai khối đọc như một cụm, không cắt chữ).
+
+**Cổng.** `tests/ui/ui-lesson-games-check.js` **71 → 75/75**: thêm bốn phép đo #420 — trang tạo có nút đúng chữ
+"Tải tệp lên" + ô kéo-thả **trong màn hình**; bấm nút (hộp chọn tệp được thay bằng tệp tổng hợp, ép nhánh
+KHÔNG có AI để không phụ thuộc mạng/tài khoản) ⇒ nhập **đúng một lần**, mở ra bản nháp **5 chặng** từ chính
+tệp ấy; tệp vừa tải **có trong kho Giáo án**; bài mở ra **là bản nháp** (có dải chưa lưu). Cổng tự xoá tệp và
+bản nháp của lượt đo, và trả `lessonGameQuotaSnapshot` về như cũ.
+
+**Đã chạy.** `npx tsc` sạch · `npm run check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0
+(1 387 hàm, 11 167 chỗ gọi) · `check:ui-test-syntax` 0 · `npm run build` + `build:tauri` + `cargo tauri build`
+OK · trên binary mới (hồ sơ cổng sạch): `ui-lesson-games-check` **75/75**.
+
+**Chưa kiểm.** Kéo-thả thật bằng chuột (cổng chỉ đo nhánh nút; `ondrop` dùng chung hàm và chưa có phép đo
+drag thật trong WebView2) · tệp .docx/.pdf/.pptx thật (cổng dùng tệp tổng hợp `.txt`; bộ đọc tệp là của
+trang Giáo án, không đổi) · kích thước chữ 125 % · nhãn nút khi đang nhập một tệp rất lớn (không có trạng thái
+"đang nhập" vì bước nhập tệp chạy trong tiến trình chính — đo được là nút vẫn bấm được trong lúc nhập).
+
 ### Phát hành v0.5.9 — bản cài Windows 64-bit
 
 **Đã phát hành.** `https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.9` · tag `v0.5.9` → commit
@@ -61,40 +106,3 @@ hiện · có nội dung + đã phân loại (`lesson`) ⇒ khối hiện · có
 và **một lỗi cổng đã sửa kèm**: `ui-lesson-autorun-full` trước đây tin rằng bảng tạo đang mở, nên trên hồ sơ
 cổng sạch (nơi #418 đã dời bảng tạo sang trang riêng) nó đứng ở "không có #lessonGamePasteTitle" — nay nó tự
 mở bảng tạo trước khi đo.
-
-### #418 — Trang tạo bài học riêng: danh sách "Bài học trò chơi" chỉ còn MỘT nút
-
-**Bối cảnh.** Chủ dự án: "gôm phần tạo bài học từ giáo án thành 1 nút khi bấm vào sẽ ra 1 trang mới."
-#403 từng thu bảng tạo thành nút NGAY TRÊN trang danh sách — hết chiếm nửa màn hình nhưng bảng vẫn
-sống chung với danh sách: mở ra là danh sách bị đẩy xuống, và hai trạng thái mở/thu thêm một tầng
-trạng thái không cần thiết (`createOpen`/`createOpenSet`).
-
-**Đã làm.**
-1. `src/renderer/pages/lesson-games.ts` — trang con mới 'lesson-create' (`renderLessonCreatePage`):
-   cả ba đường tạo (giáo án + AI / dán chữ / ghép từ Thư viện + bảng chọn chặng) dời xuống đó, kèm
-   nút "← Về danh sách" (`data-page`). Trang danh sách chỉ còn một nút "＋ Tạo bài học mới" trong
-   `section-head` (id `lessonGameCreateOpenBtn`); bấm nút reset lựa chọn ghép rồi `navigate`.
-   Xóa `createHidden`/`createCollapsed`/`createPanel` và wiring thu gọn/mở.
-2. `src/renderer/core/render.ts` + `core/controller.ts` — đăng ký renderer và nối wire cho cả hai
-   trang ('lesson-create' dùng chung `wireLessonGames` — mọi listener vốn đã guard theo phần tử).
-3. `src/renderer/features/page-trail.ts` — 'lesson-create' là trang CON của 'lesson-games': breadcrumb
-   "Bài học trò chơi › Tạo bài học", sidebar vẫn sáng mục cha (`pageTrailRoot`).
-4. `src/renderer/features/lesson-games/controller.ts` — bỏ hẳn hai trường trạng thái `createOpen`
-   và `createOpenSet` (luật #403 chết theo trang mới).
-5. `src/renderer/styles/components.css` — bỏ `.lesson-game-create` margin / `[hidden]` /
-   `.lesson-game-create-collapsed` (không còn ai dùng); hàng nút/paste giữ nguyên.
-6. `tests/ui/ui-lesson-games-check.js` — CREATE + `openCreatePanel` tự điều hướng sang trang tạo;
-   các khối bấm `#lessonGameCreateToggleBtn` đổi sang nút mở trang mới; #403a viết thành 3 check
-   #418 (danh sách một nút, bấm ra `lesson-create` đủ ba đường + nút về, sidebar sáng mục cha) +
-   1 check nút về; #417 (đoạn chữ vắng mặt, head một khối) đo lại TRÊN CẢ HAI trang.
-   `tests/unit/page-trail.test.ts` — thêm nhóm 7: trang con mới có đường dẫn, mắt cuối "Tạo bài học".
-
-**Kiểm.** `npm test` **130/130** (gồm page-trail 7 nhóm) · `npm run check` sạch · `check:renderer-globals`
-0 undefined · `verify:css` **66/66** · `npm run build:tauri` + `cargo tauri build` OK (NSIS 0.5.8,
-15,77 MiB — exe mới hơn mọi sửa đổi) · `ui-lesson-games-check` **71/71** trên binary mới với hồ sơ
-sạch hoàn toàn (profile + webview tạo lại; gồm wizard guard và seed #417 còn hiệu lực).
-
-**Chưa kiểm.** Mắt thường cô — installer vừa dựng (08:xx→bản này) chưa cài lại máy cô; thao tác thật
-tuyến wizard → tạo → lưu chưa quay lại cổng `ui-input-routing` (không đụng trang lesson, nhưng chưa chạy).
-
-**Tiếp theo.** Cho cô mở exe/installer mới dựng; vẫn treo: bump 0.5.9 + phát hành theo ROADMAP.

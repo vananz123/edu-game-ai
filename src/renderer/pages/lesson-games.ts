@@ -135,7 +135,7 @@ function renderLessonCreatePage() {
     .map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name || 'Giáo án không tên')}</option>`)
     .join('');
   return `<section class="panel lesson-games-page lesson-create-page">
-    <div class="section-head"><div class="section-head-label"><h3>Tạo bài học từ giáo án</h3><span class="small">Chia giáo án thành nhiều chặng, mỗi chặng một trò có sẵn</span></div>
+    <div class="section-head"><div class="section-head-label"><h3>Tạo bài học từ giáo án hoặc tệp</h3><span class="small">Chia nội dung thành nhiều chặng, mỗi chặng một trò có sẵn</span></div>
       <button class="btn btn-secondary btn-small" id="lessonCreateBackBtn" data-page="lesson-games" title="Về danh sách bài học">← Về danh sách</button></div>
     <div class="lesson-game-create-row">
       <label class="field lesson-game-create-select"><span>Giáo án đã lưu</span>
@@ -145,6 +145,12 @@ function renderLessonCreatePage() {
            lấy đi đường tạo bài học khi chưa có giáo án nào (và cổng đo được đúng lỗi ấy). -->
       <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn" title="AI soạn câu hỏi rồi app dựng trò chơi; hết lượt hoặc chưa đăng nhập thì app tự dựng bài học trực tiếp từ giáo án">✨ Tạo bài học từ giáo án (AI)</button>
       <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
+    </div>
+    <!-- #420: tải tệp lên ngay tại đây. Trước đây đường duy nhất là sang trang Giáo án nhập tệp rồi quay lại
+         chọn trong ô "Giáo án đã lưu" — và tệp vừa nhập chưa chắc đã có trong ô ấy. -->
+    <div class="lesson-game-create-row lesson-create-upload">
+      <button class="btn btn-secondary btn-small" id="lessonGameUploadBtn" title="Chọn tệp TXT, MD, DOCX, PDF, PPTX từ máy — app lưu vào kho Giáo án rồi dựng bài học từ chính nội dung ấy"><span data-icon="upload" data-icon-size="13"></span> Tải tệp lên</button>
+      <div class="lesson-create-drop" id="lessonCreateDropzone" ondragover="event.preventDefault(); this.classList.add('is-over')" ondragleave="this.classList.remove('is-over')" ondrop="handleLessonCreateDrop(event)"><span data-icon="file-text" data-icon-size="14"></span> hoặc kéo thả tệp vào đây</div>
     </div>
     ${lessonComposePanelHtml()}
     <!-- #417: đoạn "Một nút để tạo bài học…" đã bị chủ dự án xoá — nhãn + title các nút đã nói đủ.
@@ -283,6 +289,10 @@ function renderLessonGamePage() {
 }
 
 function wireLessonGames() {
+  // #420 — nút tải tệp của trang tạo bài học. Nút là `id`, không phải `[data-action]`, nên phải tự nối
+  // (cùng lý do với hai nút của thẻ bài học bên dưới).
+  const uploadBtn = $('#lessonGameUploadBtn');
+  if (uploadBtn) uploadBtn.addEventListener('click', () => lessonGameUploadFile());
   // Nút trên THẺ bài học. `wirePage` chỉ nối `[data-action]`, nên hai nút này phải tự nối — thiếu
   // bước này thì "Mở bài học" là một cái nút không làm gì (cổng #385 bắt được: bấm xong vẫn ở
   // trang danh sách, mục lục 0 hàng).

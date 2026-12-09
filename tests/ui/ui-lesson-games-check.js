@@ -2182,6 +2182,74 @@ async function saveDraft(c, waitMs = 2200) {
     'trước ' + listRefresh.before + ' thẻ · trong lúc danh sách đang hiện ' + listRefresh.whileLoaded +
       ' · sau khi quay lại ' + listRefresh.after + ' · thấy thẻ=' + listRefresh.appeared);
 
+  /* #420 — trang tạo bài học có đường TẢI TỆP LÊN: một nút + một ô kéo-thả, và tệp ấy phải được LƯU vào kho
+     Giáo án (không có giáo án nào "chỉ sống trong bài học"). Đo bằng đường thật của app: thay hộp chọn tệp
+     bằng một tệp tổng hợp, ép nhánh KHÔNG có AI (quota ok=false) để phép đo không phụ thuộc mạng/tài khoản. */
+  const uploadCase = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const originalQuota = window.lessonGameQuotaSnapshot;
+    window.lessonGameQuotaSnapshot = async () => ({ ok: false });
+    const fileText = [
+      'Quang hợp ở thực vật',
+      'Quang hợp là quá trình lá cây dùng ánh sáng mặt trời để tạo chất hữu cơ từ nước và khí các-bô-níc.',
+      'Lá cây có lục lạp chứa chất diệp lục. Chất diệp lục hấp thụ ánh sáng mặt trời.',
+      'Trong quá trình quang hợp, cây thải ra khí ô-xi. Khí ô-xi cần cho sự sống của con người và động vật.',
+      'Rễ cây hút nước và muối khoáng từ đất. Thân cây vận chuyển nước lên lá.'
+    ].join(String.fromCharCode(10));
+    const fileName = 'quang-hop-tai-len-' + Date.now() + '.txt';
+    let importCalls = 0;
+    desktop.stub('importDocument', () => { importCalls += 1; return Promise.resolve({ name: fileName, text: fileText, characters: fileText.length, sizeBytes: fileText.length }); });
+    if (state.page !== 'lesson-create') {
+      const open = document.querySelector('#lessonGameCreateOpenBtn');
+      if (open) { open.click(); await sleep(600); }
+    }
+    const button = document.querySelector('#lessonGameUploadBtn');
+    const zone = document.querySelector('#lessonCreateDropzone');
+    const layout = { page: state.page, hasButton: Boolean(button), hasZone: Boolean(zone),
+      buttonText: button ? String(button.textContent || '').replace(/\s+/gu, ' ').trim() : '',
+      zoneText: zone ? String(zone.textContent || '').replace(/\s+/gu, ' ').trim() : '',
+      zoneInViewport: zone ? (() => { const r = zone.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight; })() : false };
+    if (button) button.click();
+    for (let i = 0; i < 50; i += 1) {
+      await sleep(150);
+      if (state.page === 'lesson-game' && document.querySelectorAll('[data-lesson-stage-row]').length) break;
+    }
+    const lesson = lessonGamesState.open ? lessonGamesState.open.lesson : null;
+    const docs = (await desktop.call('listLessonLibrary').catch(() => [])) || [];
+    const stored = docs.find((d) => d.name === fileName);
+    const result = { layout, importCalls, page: state.page,
+      title: lesson ? String(lesson.title || '') : '',
+      stages: lesson && Array.isArray(lesson.stages) ? lesson.stages.length : 0,
+      stageTitles: lesson && Array.isArray(lesson.stages) ? lesson.stages.map((st) => st.title) : [],
+      storedName: stored ? stored.name : '',
+      characters: stored ? stored.characters : 0,
+      unsaved: Boolean(document.querySelector('[data-lesson-unsaved]')),
+      lessonId: lesson ? lesson.id : null };
+    desktop.stub('importDocument', null);
+    window.lessonGameQuotaSnapshot = originalQuota;
+    if (stored) await desktop.call('deleteLessonDocuments', [stored.id]).catch(() => 0);
+    lessonGamesState.open = null;
+    lessonGamesState.loaded = false;
+    navigate('lesson-games');
+    await sleep(800);
+    return result;
+  })()`);
+  check('#420 trang tạo bài học có nút "Tải tệp lên" và ô kéo-thả tệp',
+    uploadCase.layout.page === 'lesson-create' && uploadCase.layout.hasButton === true &&
+      /Tải tệp lên/u.test(uploadCase.layout.buttonText) && uploadCase.layout.hasZone === true &&
+      /kéo thả/u.test(uploadCase.layout.zoneText) && uploadCase.layout.zoneInViewport === true,
+    JSON.stringify(uploadCase.layout));
+  check('#420 chọn tệp ⇒ app nhập ĐÚNG MỘT lần, dựng bản nháp nhiều chặng từ chính tệp ấy',
+    uploadCase.importCalls === 1 && uploadCase.page === 'lesson-game' && uploadCase.stages >= 2 &&
+      uploadCase.title.length > 0,
+    'nhập ' + uploadCase.importCalls + ' lần · trang=' + uploadCase.page + ' · "' + uploadCase.title +
+      '" · ' + uploadCase.stages + ' chặng · bản nháp chưa lưu=' + uploadCase.unsaved);
+  check('#420 tệp vừa tải được LƯU vào kho Giáo án (không phải giáo án chỉ sống trong bài học)',
+    uploadCase.storedName.length > 0 && uploadCase.characters > 40,
+    '"' + uploadCase.storedName + '" · ' + uploadCase.characters + ' ký tự');
+  check('#420 bài học từ tệp mở ra là BẢN NHÁP (nói rõ chưa lưu, không lặng lẽ ghi vào kho)',
+    uploadCase.unsaved === true, 'banner chưa lưu=' + uploadCase.unsaved);
+
   const lessonId = created.lessonId;
   await c.evaluate(`desktop.call('deleteGameLessons', [${JSON.stringify(lessonId)}]).then(() => { lessonGamesState.lessons = lessonGamesState.lessons.filter((x) => x.id !== ${JSON.stringify(lessonId)}); render(); })`);
   await c.settle(1200);

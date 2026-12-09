@@ -167,6 +167,89 @@ async function lessonGameCreateFromText(title, text) {
 }
 
 /**
+ * #420 — tải tệp lên NGAY TRONG trang tạo bài học.
+ *
+ * Trước đây muốn dựng bài học từ một tệp mới, giáo viên phải đi đường vòng: sang trang Giáo án, nhập tệp,
+ * đợi lưu, quay lại đây, chọn đúng giáo án trong ô chọn rồi mới bấm tạo. Tệp ấy cũng chưa chắc đã nằm trong
+ * ô chọn của trang này (danh sách đọc lúc mở trang). Nay một nút (hoặc kéo-thả) là đủ, và tệp vẫn được LƯU
+ * vào kho Giáo án — không có đường tắt nào tạo ra một giáo án "chỉ sống trong bài học".
+ *
+ * Nguồn chữ đi đúng đường của nút "✨ Tạo bài học từ giáo án (AI)": điền vào ô dán rồi bấm chính nút ấy, nên
+ * mọi nhánh (AI soạn được / hết lượt / chưa đăng nhập / AI lỗi ⇒ tự dựng) giữ nguyên một chỗ.
+ */
+async function lessonGameImportIntoDraft(source) {
+  const name = String((source && source.name) || 'Bài học tải lên');
+  const text = String((source && source.text) || '');
+  if (text.trim().length < 40) {
+    toast('Tệp này quá ngắn để dựng bài học (cần ít nhất 40 ký tự chữ). Hãy chọn tệp khác.');
+    return false;
+  }
+  const ext = (name.split('.').pop() || 'txt').toLowerCase();
+  try {
+    await desktop.call('saveLessonDocument', {
+      name,
+      ext,
+      text,
+      characters: text.length,
+      sizeBytes: Number(source && source.sizeBytes) || text.length
+    });
+    // Danh sách giáo án của trang này phải có tệp vừa nhập: nếu không, giáo viên quay lại trang tạo sẽ không
+    // thấy nó trong ô "Giáo án đã lưu" và tưởng lần nhập vừa rồi đã mất.
+    const library = await desktop.call('listLessonLibrary').catch(() => null);
+    if (Array.isArray(library)) state.lessonLibrary = library;
+  } catch (error) {
+    toast('Không lưu được tệp vào kho giáo án: ' + (error && error.message ? error.message : error));
+    return false;
+  }
+  const titleInput = document.getElementById('lessonGamePasteTitle');
+  const textInput = document.getElementById('lessonGamePasteText');
+  if (titleInput) titleInput.value = lessonTitleFromSourceName(name);
+  if (textInput) textInput.value = text;
+  toast('Đã nhập “' + name + '” (' + Number(text.length).toLocaleString('vi-VN') + ' ký tự) — đang dựng bài học…');
+  const planButton = document.getElementById('lessonGameFromPlanBtn');
+  if (planButton) planButton.click();
+  return true;
+}
+
+/** Nút "Tải tệp lên": hộp chọn tệp của hệ điều hành (cùng đường nhập tệp của trang Giáo án). */
+async function lessonGameUploadFile() {
+  try {
+    const doc = await desktop.call('importDocument');
+    if (!doc) return false; // giáo viên đóng hộp chọn tệp — không phải lỗi
+    return await lessonGameImportIntoDraft({
+      name: doc.name, text: doc.text, characters: doc.characters, sizeBytes: doc.sizeBytes
+    });
+  } catch (error) {
+    toast('Không nhập được tệp: ' + (error && error.message ? error.message : error));
+    return false;
+  }
+}
+
+/** Kéo-thả tệp vào ô của trang tạo bài học. */
+async function handleLessonCreateDrop(event) {
+  try {
+    if (event && event.preventDefault) event.preventDefault();
+    const zone = document.getElementById('lessonCreateDropzone');
+    if (zone) zone.classList.remove('is-over');
+    const file = event && event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    const filePath = file && file.path;
+    if (!filePath) {
+      toast('Không lấy được đường dẫn tệp. Hãy dùng nút “Tải tệp lên”.');
+      return false;
+    }
+    const doc = await desktop.call('importDocumentFromPath', filePath);
+    if (!doc) return false;
+    return await lessonGameImportIntoDraft({
+      name: doc.name, text: doc.text, characters: doc.characters, sizeBytes: doc.sizeBytes
+    });
+  } catch (error) {
+    toast('Không nhập được tệp: ' + (error && error.message ? error.message : error));
+    return false;
+  }
+}
+window.handleLessonCreateDrop = handleLessonCreateDrop;
+
+/**
  * Chia chữ thành "phần": tiêu đề dòng ngắn (không có dấu chấm cuối) mở một phần mới, các dòng còn
  * lại là thân. Không có tiêu đề nào thì cả tài liệu là một phần — bộ thiết kế vẫn bóc được câu.
  */

@@ -1645,6 +1645,17 @@ html[data-theme="dark"] .wizard-status.is-error strong { color: #fbb6be; }
    #418: bảng tạo không còn nằm trên trang danh sách (các luật `[hidden]`/`-collapsed` của #403 bỏ
    theo); hàng nút này giờ thuộc trang con 'lesson-create'. */
 .lesson-game-create-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* #420 — hàng "Tải tệp lên" của trang tạo bài học: một nút + một ô kéo-thả cùng một hàng. Ô kéo-thả giữ
+   đúng ngôn ngữ của ô nhập tệp ở trang Giáo án (viền đứt, đổi màu khi có tệp bay vào) để hai nơi nhập tệp
+   trông như cùng một việc. */
+.lesson-create-upload { margin-top: 10px; }
+.lesson-create-drop {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 13px; border: 1px dashed #dfe2ed; border-radius: 10px;
+  font-size: 12px; color: var(--muted); background: var(--panel); cursor: default;
+  transition: border-color .12s ease, background .12s ease, color .12s ease;
+}
+.lesson-create-drop.is-over { border-color: var(--purple); background: var(--purple2, #f4f3ff); color: var(--text); }
 .lesson-game-create-select { min-width: 260px; }
 .lesson-game-create-paste { margin-top: 12px; }
 .lesson-game-create-paste summary { cursor: pointer; font-weight: 700; font-size: 13px; margin-bottom: 8px; }

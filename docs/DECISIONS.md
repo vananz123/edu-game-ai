@@ -6885,7 +6885,27 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #419 — Khối "Loại nội dung" là câu hỏi chỉ đáng hỏi khi đã có gì để phân loại
+### #420 — nhập tệp phải xảy ra Ở CHỖ ĐANG CẦN, và tệp đã nhập phải nằm trong kho
+
+Giáo viên muốn bài học từ một tệp mới phải đi đường vòng ba trang; tệp vừa nhập còn không chắc có trong ô
+chọn của trang tạo (danh sách đọc lúc trang mở). Bài học là thứ được tạo từ một nguồn nội dung, nên **nguồn
+nội dung phải nhập được ngay trên trang tạo**.
+
+Ba luật rút ra:
+
+1. **Một nguồn nội dung chỉ có MỘT đường xử lý.** Nút tải tệp không tự dựng bài học; nó điền ô dán rồi bấm
+   chính nút tạo. Nhờ vậy bốn nhánh của #401 (AI soạn được / hết lượt / chưa đăng nhập / AI lỗi ⇒ tự dựng)
+   không bị nhân đôi thành bốn nhánh thứ hai có thể lệch nhau, và kết quả vẫn là bản nháp nói rõ chưa lưu.
+2. **Không có tệp nào chỉ sống trong bài học.** Mọi đường nhập đều `saveLessonDocument` trước, rồi đọc lại
+   danh sách — tệp ấy phải xuất hiện ở trang Giáo án và trong ô chọn. Một tệp dùng được một lần rồi biến mất
+   là một giáo án giáo viên không tìm lại được.
+3. **Nguồn quá ngắn thì nói lý do, không dựng bài rỗng.** Ngưỡng 40 ký tự giống đường dán (#401); kéo-thả mà
+   không có `file.path` (giới hạn của trình duyệt/webview) thì chỉ sang nút, không im lặng.
+
+Kèm theo: ô kéo-thả và nút phải **cùng một hàng, cùng chiều cao** (29px) — hai thứ làm cùng một việc mà lệch
+4px thì hàng trông như hai khối rời.
+
+## #419 — Khối "Loại nội dung" là câu hỏi chỉ đáng hỏi khi đã có gì để phân loại
 
 1. **Ba điều kiện hiện, và mỗi điều kiện là một câu hỏi giáo viên không cần trả lời.** Không có nội dung ⇒
    bốn lựa chọn cho một ô rỗng chỉ là bốn câu đố. Dạng chưa xác định (`ambiguous`) ⇒ chưa có "dạng đúng" nào
