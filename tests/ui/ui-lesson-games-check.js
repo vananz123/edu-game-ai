@@ -1684,6 +1684,44 @@ async function saveDraft(c, waitMs = 2200) {
         topGap: Math.round(cb.top - hb.bottom)
       };
     };
+    /* #421 — đầu trang cấp 1 phải đọc được bằng CÙNG một phép đo cho mọi trang: page-head + h1 +
+       pill số đếm + nút chính ở mép phải. Hàm này trả toạ độ để so trang Bài học với trang Thư viện
+       (đo ngay trong cùng một lượt, cùng khung cửa sổ). */
+    const pageHeadOf = (rootSel) => {
+      const root = document.querySelector(rootSel + ' > .page-head');
+      if (!root) return { found: false };
+      const h1 = root.querySelector('.page-head-title h1');
+      const pill = root.querySelector('.page-head-title .lib-count');
+      const actions = root.querySelector('.page-head-actions');
+      const btn = actions ? actions.querySelector('.btn') : null;
+      if (!h1) return { found: false, why: 'không có h1' };
+      const hb = h1.getBoundingClientRect();
+      const pb = pill ? pill.getBoundingClientRect() : null;
+      const ab = actions ? actions.getBoundingClientRect() : null;
+      const bb = btn ? btn.getBoundingClientRect() : null;
+      return {
+        found: true,
+        title: h1.textContent.trim(),
+        font: getComputedStyle(h1).fontSize,
+        h1Left: Math.round(hb.left),
+        h1Top: Math.round(hb.top),
+        h1Height: Math.round(hb.height),
+        pill: pill ? pill.textContent.trim() : '',
+        pillCentered: Boolean(pb) && Math.abs((pb.top + pb.height / 2) - (hb.top + hb.height / 2)) <= 3,
+        pillGap: pb ? Math.round(pb.left - hb.right) : -1,
+        btnRight: bb ? Math.round(bb.right) : -1,
+        actionsRight: ab ? Math.round(ab.right) : -1,
+        btnText: btn ? btn.textContent.trim() : ''
+      };
+    };
+    navigate('library');
+    await sleep(700);
+    const libHead = pageHeadOf('#pageContent');
+    lessonGamesState.loaded = false;
+    document.querySelector('.nav-item[data-page="lesson-games"]').click();
+    await sleep(1200);
+    for (let i = 0; i < 40 && lessonGamesState.loading; i += 1) await sleep(150);
+    const listHeadNow = pageHeadOf('#pageContent');
     const openBtn = document.querySelector('#lessonGameCreateOpenBtn');
     const openBox = openBtn ? openBtn.getBoundingClientRect() : null;
     const hit = openBtn ? document.elementFromPoint(openBox.left + openBox.width / 2, openBox.top + openBox.height / 2) : null;
@@ -1698,7 +1736,9 @@ async function saveDraft(c, waitMs = 2200) {
       firstCardTop: cardBox ? Math.round(cardBox.top) : -1,
       firstCardInFirstScreen: Boolean(cardBox) && cardBox.top < window.innerHeight,
       viewportH: window.innerHeight,
-      listHead: headOf('.lesson-games-page')
+      listHead: headOf('.lesson-games-page'),
+      libHead,
+      listPageHead: listHeadNow
     };
     if (openBtn) { openBtn.click(); await sleep(700); }
     const bodyText = document.getElementById('pageContent').textContent.replace(/[ \t\r\n]+/g, ' ');
@@ -1728,13 +1768,28 @@ async function saveDraft(c, waitMs = 2200) {
       ' · dán=' + createSplit.hasPasteField + ' · về=' + createSplit.hasBackBtn + ' · sidebar=' + createSplit.sidebarOn);
   check('#417 (đo lại trên trang tạo) đoạn "Một nút để tạo bài học…" không mọc lại',
     createSplit.howGone === true, 'đoạn chữ còn=' + !createSplit.howGone);
-  check('#417 tiêu đề + mô tả là MỘT khối canh trái — cả danh sách lẫn trang tạo',
-    createSplit.listHead.grouped === true && createSplit.listHead.leftDelta <= 1 &&
-      createSplit.listHead.topGap >= 0 && createSplit.listHead.topGap <= 8 &&
-      createSplit.createHead.grouped === true && createSplit.createHead.leftDelta <= 1 &&
+  /* #421 — "trang Bài học trò chơi phải có đầu trang giống Thư viện trò chơi". Hai trang cùng là mục
+     cấp 1 của sidebar, nên phép đo là SO SÁNH TRỰC TIẾP hai đầu trang trong cùng một lượt đo: cùng cấu
+     trúc (page-head + h1 + pill + nút ở mép phải), cùng cỡ chữ tiêu đề, cùng mép trái, cùng mép phải
+     của nút. Không đo bằng một con số tuyệt đối — con số ấy sẽ đúng cả khi hai trang lệch nhau. */
+  const lib = createSplit.libHead || { found: false };
+  const lg = createSplit.listPageHead || { found: false };
+  check('#421 đầu trang Bài học trò chơi dùng CÙNG khuôn với Thư viện trò chơi (page-head + h1 + nút mép phải)',
+    lib.found === true && lg.found === true && lg.title === 'Bài học trò chơi' &&
+      lg.font === lib.font && Math.abs(lg.h1Left - lib.h1Left) <= 1 && Math.abs(lg.h1Top - lib.h1Top) <= 2 &&
+      Math.abs(lg.actionsRight - lib.actionsRight) <= 1,
+    'thư viện: h1 ' + lib.font + ' x=' + lib.h1Left + ' y=' + lib.h1Top + ' · bài học: h1 ' + lg.font +
+      ' x=' + lg.h1Left + ' y=' + lg.h1Top + ' · mép phải nút ' + lib.btnRight + '/' + lg.btnRight);
+  check('#421 số đếm là pill cạnh tiêu đề (cùng hàng, cách 6–14px) và nút "＋ Tạo bài học mới" ở mép phải',
+    /\d+ bài học/u.test(String(lg.pill || '')) && lg.pillCentered === true &&
+      lg.pillGap >= 6 && lg.pillGap <= 14 && /Tạo bài học mới/u.test(String(lg.btnText || '')) &&
+      lg.btnRight === lg.actionsRight,
+    'pill="' + lg.pill + '" · giữa=' + lg.pillCentered + ' · khe=' + lg.pillGap + 'px · nút="' +
+      lg.btnText + '" · mép phải=' + lg.btnRight + '/' + lg.actionsRight);
+  check('#417 tiêu đề + mô tả của TRANG TẠO là một khối canh trái',
+    createSplit.createHead.grouped === true && createSplit.createHead.leftDelta <= 1 &&
       createSplit.createHead.topGap >= 0 && createSplit.createHead.topGap <= 8,
-    'danh sách: delta=' + createSplit.listHead.leftDelta + 'px · khe=' + createSplit.listHead.topGap +
-      'px · trang tạo: delta=' + createSplit.createHead.leftDelta + 'px · khe=' + createSplit.createHead.topGap + 'px');
+    'trang tạo: delta=' + createSplit.createHead.leftDelta + 'px · khe=' + createSplit.createHead.topGap + 'px');
   const backHome = await c.evaluate(String.raw`(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     document.querySelector('#lessonCreateBackBtn').click();

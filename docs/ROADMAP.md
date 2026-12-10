@@ -1141,6 +1141,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+- [x] **#421 — đầu trang "Bài học trò chơi" giống "Thư viện trò chơi"**: `page-head` + `<h1>` 20px + pill số đếm
+  + nút ở mép phải (thay `.panel`/`.section-head`/`<h3>`); cổng so TRỰC TIẾP hai đầu trang trong một lượt đo
+  ⇒ `ui-lesson-games-check` **77/77**; kèm sửa mực `.lib-empty p` ở theme tối (**3,08:1 → 6,4:1**) ⇒
+  `ui-dark-surface-check` **27/27**. Sau v0.5.9 — vào bản kế tiếp.
 - [x] **#420 — trang tạo bài học có đường tải tệp lên**: nút `#lessonGameUploadBtn` + ô kéo-thả
   `#lessonCreateDropzone`; tệp được lưu vào kho Giáo án rồi đi đúng đường của nút "Tạo bài học từ giáo án (AI)"
   ⇒ kết quả là bản nháp; cổng `ui-lesson-games-check` **75/75** (thêm bốn phép đo #420); đã phát hành trong

@@ -1296,6 +1296,9 @@ html[data-theme="dark"] .lib-selbar-clear:hover:not(:disabled){background:#2a335
 html[data-theme="dark"] .lib-selbar-count{color:#b3bccf}
 html[data-theme="dark"] .lib-card,
 html[data-theme="dark"] .lib-empty{background:#171c32;border-color:#2a324b}
+/* #421 — câu mô tả của ô trống quên mực tối: #5f6a7d trên nền #171c32 chỉ 3,08:1 (cổng
+   `ui-dark-surface-check` bắt được ở trang "Dự án của tôi"; cùng lớp nên trang Bài học cũng sai). */
+html[data-theme="dark"] .lib-empty p{color:#9aa3bb}
 html[data-theme="dark"] .lib-search{background:#12172b;border-color:#2a324b;color:#8b93a5}
 html[data-theme="dark"] .lib-search input{color:#e6ebf5}
 html[data-theme="dark"] .lib-count{background:#12172b;color:#9aa3bb}

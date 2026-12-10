@@ -114,11 +114,15 @@ function renderLessonGames() {
   } else {
     listHtml = `<div class="lesson-game-grid">${lessons.map(lessonGameCardHtml).join('')}</div>`;
   }
-  return `<section class="panel lesson-games-page">
-    <div class="section-head"><div class="section-head-label"><h3>Bài học trò chơi</h3><span class="small">${lessons.length} bài học đã lưu</span></div>
-      <button class="btn btn-primary btn-small" id="lessonGameCreateOpenBtn" title="Mở trang tạo bài học: từ giáo án, bằng chữ dán, hoặc ghép trò có sẵn">＋ Tạo bài học mới</button></div>
-    ${listHtml}
-  </section>`;
+  /* #421 — đầu trang dùng ĐÚNG khuôn của "Thư viện trò chơi": `page-head` với `<h1>` cỡ trang, số đếm là
+     một pill cạnh tiêu đề, và nút chính nằm ở mép phải. Trước đây trang này là một `.panel` có
+     `.section-head` + `<h3>` cỡ khối — cùng một hàng "tiêu đề + nút" nhưng nhỏ hơn, nằm trong thẻ, và
+     lệch hẳn nhịp với sáu trang còn lại của sidebar. Hai trang cùng cấp 1 phải có cùng một đầu trang. */
+  return `<div class="page-head lesson-games-page">
+    <div class="page-head-title"><h1>Bài học trò chơi</h1><span class="lib-count" data-lesson-count>${lessons.length} bài học đã lưu</span></div>
+    <div class="page-head-actions"><button class="btn btn-primary btn-small" id="lessonGameCreateOpenBtn" title="Mở trang tạo bài học: từ giáo án, bằng chữ dán, hoặc ghép trò có sẵn">＋ Tạo bài học mới</button></div>
+  </div>
+  ${listHtml}`;
 }
 
 /**

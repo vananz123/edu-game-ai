@@ -6885,7 +6885,27 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #420 — nhập tệp phải xảy ra Ở CHỖ ĐANG CẦN, và tệp đã nhập phải nằm trong kho
+### #421 — hai trang cùng cấp phải có cùng một đầu trang, và đầu trang là thứ để SO SÁNH
+
+"Bài học trò chơi" vẫn là một `.panel` với `.section-head` + `<h3>` trong khi sáu trang cấp 1 còn lại mở bằng
+`page-head` + `<h1>`. Không ai đặt ra luật ấy — nó chỉ là trang được viết sau cùng. Hệ quả: hai mục cùng cấp
+trên sidebar có hai cỡ tiêu đề, hai kiểu "nút chính ở đâu", hai nhịp trên cùng.
+
+Ba luật:
+
+1. **Đầu trang của trang cấp 1 là `page-head` + `<h1>` + `page-head-actions`.** Thông tin phụ (số đếm) là một
+   pill nằm cạnh tiêu đề, không phải một `<span class="small">` nằm dưới. Một trang mới không được tự nghĩ ra
+   đầu trang thứ bảy.
+2. **Phép đo phải SO SÁNH hai trang, không đo một con số tuyệt đối.** "h1 = 20px, nút cách mép phải 0px" vẫn
+   đúng khi hai trang lệch nhau 1px ở mọi chỗ. Cổng #421 đo cả hai đầu trang trong cùng một lượt, cùng khung
+   cửa sổ, rồi so cỡ chữ, mép trái, toạ độ dọc và mép phải của nút — hai trang lệch là đỏ.
+3. **`getComputedStyle` một mình không đủ: phải đo cả hộp.** Pill canh giữa tiêu đề được chứng minh bằng hiệu
+   hai tâm (0,000001px), không bằng `align-items:center` trong CSS.
+
+Kèm một lỗi thật do cổng tối bắt: dark theme đổi nền `.lib-empty` nhưng không đổi mực `.lib-empty p`
+(3,08:1). Ô trống có ở nhiều trang, nên một lớp quên mực là **mọi** trang trống đều sai.
+
+## #420 — nhập tệp phải xảy ra Ở CHỖ ĐANG CẦN, và tệp đã nhập phải nằm trong kho
 
 Giáo viên muốn bài học từ một tệp mới phải đi đường vòng ba trang; tệp vừa nhập còn không chắc có trong ô
 chọn của trang tạo (danh sách đọc lúc trang mở). Bài học là thứ được tạo từ một nguồn nội dung, nên **nguồn

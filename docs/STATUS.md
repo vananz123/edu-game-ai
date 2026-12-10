@@ -6,6 +6,43 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #421 — Đầu trang "Bài học trò chơi" dùng đúng khuôn của "Thư viện trò chơi"
+
+**Bối cảnh.** Chủ dự án: "làm breadcrumb trang bài học trò chơi giống như thư viện trò chơi". Đo được nguyên nhân:
+sáu trang cấp 1 của sidebar đều mở bằng `page-head` + `<h1>` (Thư viện 20px, Dự án của tôi, Lịch sử kết quả, Cài
+đặt, Tạo trò chơi, Tạo từ giáo án) — riêng "Bài học trò chơi" vẫn là một `.panel` có `.section-head` + `<h3>`
+cỡ khối. Cùng một hàng "tiêu đề + nút" nhưng nhỏ hơn, nằm trong thẻ, và lệch nhịp với mọi trang còn lại. Đường
+dẫn trang (breadcrumb của #369) vẫn đúng luật: chỉ trang CON mới có, và hai trang cấp 1 này đều không có.
+
+**Đã làm.**
+1. `src/renderer/pages/lesson-games.ts` — `renderLessonGames()` trả `page-head` (`<h1>Bài học trò chơi</h1>` +
+   pill `.lib-count` "N bài học đã lưu" + `page-head-actions` với nút "＋ Tạo bài học mới"), bỏ vỏ `.panel`/
+   `.section-head`. Thẻ bài học vốn tự có viền + nền nên đứng ngoài khối vẫn đúng.
+2. `src/renderer/styles/components.css` — **lỗi thật do cổng bắt được**: `html[data-theme="dark"] .lib-empty`
+   đổi nền nhưng câu mô tả `.lib-empty p` vẫn giữ `#5f6a7d` ⇒ **3,08:1** trên `#171c32` (trang "Dự án của tôi"
+   đỏ ở `ui-dark-surface-check`; trang Bài học dùng đúng lớp ấy nên cũng sai). Thêm
+   `html[data-theme="dark"] .lib-empty p{color:#9aa3bb}` ⇒ **6,4:1**.
+
+**Cổng.** `tests/ui/ui-lesson-games-check.js` **75 → 77/77**: phép đo #417 "tiêu đề + mô tả canh trái — cả danh
+sách lẫn trang tạo" thay bằng **hai phép đo #421 so sánh TRỰC TIẾP hai đầu trang trong cùng một lượt** (không
+dùng số tuyệt đối — số tuyệt đối vẫn đúng khi hai trang lệch nhau): `page-head` tồn tại ở cả hai, cùng tên lớp
+`h1`-cỡ-trang (**20px**), cùng mép trái (**x=256**), cùng toạ độ dọc (**y=22**), cùng mép phải của nút
+(**1342/1342**); pill số đếm đúng chữ "N bài học đã lưu", **canh giữa tiêu đề** (lệch 0,000001px) và cách tiêu
+đề **8px**, nút đúng chữ "＋ Tạo bài học mới" và chạm mép phải của `page-head-actions`. Phép đo #417 của **trang
+tạo** giữ nguyên (đó là khối tiêu đề + mô tả canh trái của `lesson-create`).
+
+**Đã chạy.** `npx tsc` sạch · `npm run check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 ·
+`check:ui-test-syntax` 0 · `npm run build` + `build:tauri` + `cargo tauri build` OK. Trên binary mới (hồ sơ cổng
+sạch): `ui-lesson-games-check` **77/77** · `ui-page-trail-check` **45/45** · `ui-typography-readability-check`
+PASS · `ui-dark-surface-check` **25/27 → 27/27** (sửa mực `.lib-empty p`). Đo bề rộng 1280/820/600: pill vẫn
+cùng hàng tiêu đề, không tràn ngang, nút chạm mép phải ở cả ba bề rộng. Ảnh:
+`tests/ui/shots/review15-lessongames-head-421.png` (sáng), `-dark-421.png` (tối), `review15-library-head-421.png`
+(đối chiếu) — đã xem: tiêu đề + pill + nút đọc thành một hàng, không cắt chữ; theme tối pill `#9aa3bb` trên
+`#12172b`.
+
+**Chưa kiểm.** Trang khi có nhiều bài học và tên bài rất dài (chỉ đo với 0–1 bài trong hồ sơ cổng sạch) · pill
+số đếm khi con số lên 3 chữ số (999 bài — không có dữ liệu thật để đo) · kích thước chữ 125 %.
+
 ### #420 — Trang tạo bài học có đường TẢI TỆP LÊN (nút + kéo-thả)
 
 **Vấn đề.** Muốn dựng bài học từ một tệp mới, giáo viên phải đi đường vòng: sang trang Giáo án → nhập tệp →
@@ -77,32 +114,3 @@ Ghi chú phát hành: `docs/releases/v0.5.9.md` (gộp #403–#419).
 · nợ của #413/#419 giữ nguyên (ba dấu chấm ở giai đoạn sửa lỗi, hộp hỏi số câu ở theme tối, khối "Loại nội
 dung" ở ≤600px) · `ui-lesson-chat-attach-check` và `ui-classifier-outline-check` chỉ xanh trên hồ sơ **có cấu
 hình AI** (hồ sơ cổng sạch đỏ vì lớp semantic "unavailable", không phải vì mã).
-
-### #419 — Khối "Loại nội dung" chỉ hiện khi có nội dung và dạng đã xác định
-
-**Bối cảnh.** Chủ dự án gửi ảnh khối "Loại nội dung" (Tự phát hiện / Giáo án tài liệu / Dàn ý / Danh sách câu
-hỏi) và yêu cầu: "ẩn phần này ở trang tạo từ giáo án, chỉ hiện khi có nội dung và xác định đúng dạng nội dung".
-Trước đó khối hiện **luôn** — kể cả khi ô văn bản còn trống (bốn lựa chọn cho một ô rỗng là bốn câu đố), và kể
-cả khi app mở từ một giáo án đã có trong kho (nội dung đã là giáo án, hỏi lại là hỏi điều app vừa đọc).
-
-**Đã làm** (`src/renderer/features/wizard/step-input.ts`, `state/config.ts`):
-1. `wizardInputKindPickerVisible(s)` — ba điều kiện: không có `documentId` (không phải trang tạo từ giáo án) ·
-   `text` không rỗng · `inputClassification.kind` ∈ `lesson|outline|questions` (không phải `ambiguous`).
-   `wizardInputKindPickerHtml` trả `''` khi không đủ.
-2. Ô văn bản bọc khối trong `<div data-wizard-input-kind-host>` luôn tồn tại, và mẩu vá tại chỗ gán
-   `innerHTML` — nhờ vậy khối vừa HIỆN được (khi phân loại xong) vừa ẨN được (khi xoá hết nội dung), mà không
-   phải `render()`: vẽ lại cả trang sẽ rơi con trỏ khỏi ô đang gõ.
-3. Xoá hết nội dung ⇒ xoá `inputClassification` và khối biến mất ngay, không đợi một lần vẽ lại.
-
-**Kiểm.** `tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** ·
-`check:renderer-globals` 0 (1384 hàm, 11 135 chỗ gọi) · `check:ui-test-syntax` 0 (88 tệp) ·
-**`ui-classifier-outline-check` 18/18** trên binary — thêm ba phép đo `#419`: chưa có nội dung ⇒ khối **không**
-hiện · có nội dung + đã phân loại (`lesson`) ⇒ khối hiện · có `documentId` (trang tạo từ giáo án) ⇒ khối ẩn ·
-`ui-input-routing-check` 52/52 (đường phân loại và đường "dùng câu hỏi có sẵn" không đổi) ·
-`ui-wizard-setup-check` 14/14 · `ui-draft-guard-check` 10/10.
-
-**Chưa kiểm.** Dạng `ambiguous` trên bản có AI thật (máy đo chưa cấu hình provider nên lớp semantic
-"unavailable"; luật chỉ đọc `kind`, nhưng chưa chạy với một model thật) · bề rộng khối khi ẩn/hiện ở ≤600px ·
-và **một lỗi cổng đã sửa kèm**: `ui-lesson-autorun-full` trước đây tin rằng bảng tạo đang mở, nên trên hồ sơ
-cổng sạch (nơi #418 đã dời bảng tạo sang trang riêng) nó đứng ở "không có #lessonGamePasteTitle" — nay nó tự
-mở bảng tạo trước khi đo.
