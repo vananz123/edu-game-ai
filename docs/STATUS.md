@@ -7,6 +7,25 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #437 — "Chạy cả bài" trong player: chặng tự nối, giáo viên không phải bấm gì (cổng 10/10)
+
+**Câu hỏi.** Chế độ "Chạy cả bài" là chế độ giáo viên **ngồi dạy** — không bấm gì giữa các chặng. Nó có còn
+đúng khi chặng chạy trong tiến trình player không?
+
+**Phép đo.** Cổng bấm nút `#lessonGameAutoRunBtn`, chơi hết chặng 1 trong player (chọn đáp án → đi tiếp), rồi
+**không bấm gì nữa** và chờ: chặng 2 phải **tự mở** trong tiến trình player.
+
+**Kết quả `10/10`:** sau khi chặng 1 xong, player tự mở **"Chặng 2 — Tình huống"** (`engine:true`), không có cú
+bấm nào của cổng. Tức `lessonStageFinished` → `lessonGameScheduleNextStage` (nhịp 2,2 s) vẫn hoạt động qua
+đường đối soát #435, không cần kênh mới.
+
+**Đã chạy.** `check:ui-test-syntax` 0 · cổng **10/10** trên binary #435 (cờ bật).
+
+**Chưa làm.** "Tiếp tục" (resume câu đã dừng) trong player · chưa chạy trọn **cả năm chặng** bằng chế độ tự
+chuyển (cổng dừng sau chặng 2 để giữ thời gian chạy) · cờ vẫn mặc định TẮT.
+
+
+
 ### #436 — Mạch dạy khép kín: "Sang Chặng 2" mở đúng chặng kế trong tiến trình player (cổng 9/9)
 
 **Việc làm.** Cổng `ui-lesson-session-player-check` thêm một phép đo cuối: từ khung *"🎉 Hoàn thành Chặng 1"*
@@ -26,8 +45,6 @@ hai cửa sổ**, không cần thao tác nào ngoài những nút sản phẩm �
 
 **Chưa làm.** "Tiếp tục" (resume đúng câu đã dừng) khi chặng chạy trong player — cần kênh tiến trình hai chiều
 · chưa đo đường "Chạy cả bài" tự chuyển chặng khi chặng chạy trong player · cờ vẫn mặc định TẮT.
-
-
 
 ### #435 — Chơi hết một chặng trong player: ghi kết quả + mời "Sang Chặng 2" (và hai lỗi thật của lớp chặn)
 
@@ -57,30 +74,3 @@ phiên (giáo viên đóng giữa ván) ⇒ ghi `interrupted`. Một nguồn s�
 
 **Chưa làm.** Chưa đo "Tiếp tục" (resume câu đã dừng) khi chặng chạy trong player · chưa thử bấm "Sang Chặng 2"
 để đi tiếp cả bài trong một mạch · cờ vẫn mặc định TẮT.
-
-### #434 — Phiên dạy 5 chặng trong player: cổng live `ui-lesson-session-player-check` 7/7
-
-**Câu hỏi của một giáo viên.** Đi hết cả bài — năm chặng, năm loại trò — với player thì sao? Cổng #433b chỉ
-chứng minh MỘT chặng. Cổng mới dựng bài học **5 chặng** (quiz · scenario · matching · treasure-hunt · race) qua
-`saveGameLesson`, mở bài học, rồi bấm nút chạy **từng chặng một**, đo ba thứ mỗi lượt: sân chơi có mở không,
-**tiến trình chặng có được app chính ghi lại** không (`plays ≥ 1`), và tiến trình chơi đã đóng chưa.
-
-| Chặng | Loại | Thời gian mở |
-| --- | --- | --- |
-| stage-01 | quiz | 1 502 ms |
-| stage-02 | scenario | 1 395 ms |
-| stage-03 | matching | 1 354 ms |
-| stage-04 | treasure-hunt | 1 388 ms |
-| stage-05 | race | 1 361 ms |
-
-**Kết quả 7/7.** Cả năm chặng mở đúng trò (engine thật, đúng tiêu đề chặng), `plays` của từng chặng đều ≥ 1,
-không tiến trình mồ côi, cổng dọn sạch bài học.
-
-**Điều đáng ghi:** trong một phiên dạy, chặng mở **~1,4 s** — nhanh hơn nhiều so với **~4,0 s** khi mở từ thẻ
-thư viện (#431), vì WebView2 đã ấm. Thời gian cũng **không chậm dần** qua năm chặng (chênh lệch dưới 150 ms),
-tức tiến trình chơi đóng sạch sau mỗi chặng, không rò tài nguyên.
-
-**Đã chạy.** `check:ui-test-syntax` 0 · cổng mới **7/7** trên binary #433b (cờ bật).
-
-**Chưa làm.** Cổng bấm "chạy chặng" rồi **dừng tiến trình chơi** (`playerStop`) chứ chưa chơi hết câu để đi qua
-hộp "chuyển chặng" của sản phẩm · chưa đo "Tiếp tục" đúng câu đã dừng · cờ vẫn mặc định TẮT.

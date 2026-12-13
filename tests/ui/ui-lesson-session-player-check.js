@@ -374,6 +374,61 @@ async function main() {
       String(nextSeen.title).includes('Chặng 2')),
     JSON.stringify({ button: advanced && advanced.label, seen: nextSeen }));
 
+  /* #437 — "CHẠY CẢ BÀI" trong player: giáo viên bật chế độ này rồi NGỒI DẠY, không bấm gì giữa các chặng.
+     Cổng đòi: chơi xong chặng 1 ⇒ chặng 2 tự mở trong tiến trình player, KHÔNG có cú bấm nào của cổng. */
+  const autoOn = await c.evaluate(`(async () => {
+    const btn = document.getElementById('lessonGameAutoRunBtn');
+    if (!btn) return { ok: false, why: 'không thấy nút "Chạy cả bài"' };
+    btn.click();
+    return { ok: true };
+  })()`);
+  let autoPlayer = null;
+  for (let i = 0; i < 40 && !autoPlayer; i += 1) {
+    await sleep(300);
+    try { autoPlayer = await connectPort(PLAYER_PORT); } catch (error) { autoPlayer = null; }
+  }
+  if (autoPlayer) {
+    // Chơi hết chặng đang mở (cùng cách bấm như người dạy: chọn đáp án, bấm đi tiếp).
+    for (let round = 0; round < 6; round += 1) {
+      const step = await autoPlayer.evaluate(`(async () => {
+        const options = [...document.querySelectorAll('#modalRoot .answer-option')];
+        if (options.length) { options[0].click(); await new Promise((r) => setTimeout(r, 400)); }
+        const next = [...document.querySelectorAll('#modalRoot button')]
+          .find((b) => /Câu tiếp theo|Xem kết quả|Hoàn thành/i.test(b.textContent || ''));
+        if (next) { next.click(); await new Promise((r) => setTimeout(r, 500)); }
+        return { options: options.length, next: Boolean(next) };
+      })()`).catch(() => null);
+      if (!step) break;
+      await sleep(400);
+    }
+    autoPlayer.close();
+  }
+  // Chờ tự chuyển chặng: KHÔNG bấm gì. 2,2 s là nhịp của sản phẩm, +~2 s để cửa sổ chơi mới hiện.
+  let autoNext = null;
+  for (let i = 0; i < 60 && !autoNext; i += 1) {
+    await sleep(500);
+    let probe = null;
+    try { probe = await connectPort(PLAYER_PORT); } catch (error) { probe = null; }
+    if (!probe) continue;
+    let seenAuto = null;
+    for (let k = 0; k < 10 && !(seenAuto && seenAuto.engine === true); k += 1) {
+      try {
+        seenAuto = await probe.evaluate(`(() => {
+          const modal = document.querySelector('#modalRoot .modal');
+          return { engine: Boolean(modal), title: (document.querySelector('#modalRoot .play-head h2') || {}).textContent || '' };
+        })()`);
+      } catch (error) { seenAuto = null; }
+      if (!(seenAuto && seenAuto.engine === true)) await sleep(300);
+    }
+    probe.close();
+    if (seenAuto && seenAuto.engine === true) autoNext = seenAuto;
+  }
+  await c.evaluate(`(async () => { const off = document.getElementById('lessonGameAutoRunOff'); if (off) off.click(); try { await desktop.call('playerStop'); } catch (error) {} return 1; })()`).catch(() => {});
+  for (let i = 0; i < 30 && processCount() !== before; i += 1) await sleep(250);
+  check('#437 "Chạy cả bài": chơi xong chặng 1 ⇒ chặng 2 TỰ mở trong player, không cần bấm gì',
+    Boolean(autoOn && autoOn.ok && autoNext && String(autoNext.title).includes('Chặng 2')),
+    JSON.stringify({ button: autoOn, seen: autoNext }));
+
   check('#434 sau phiên dạy, không còn tiến trình chơi mồ côi', processCount() === before,
     'tiến trình=' + processCount() + ' (mốc ' + before + ')');
 
