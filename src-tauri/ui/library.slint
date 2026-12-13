@@ -56,7 +56,7 @@ export component LibraryWindow inherits Window {
                 }
             }
             Rectangle { horizontal-stretch: 1; background: transparent; }
-            Rectangle {
+            pill-box := Rectangle {
                 // "viên" đếm — cùng vai trò với `.lib-count` trong bản WebView.
                 // Bề rộng CỐ ĐỊNH: đo ở 150 % cho thấy pill tự co theo `preferred-width` sẽ bị đẩy ra ngoài
                 // cửa sổ khi chữ to lên. Một viên đếm không cần rộng theo nội dung.
@@ -100,7 +100,7 @@ export component LibraryWindow inherits Window {
                dòng này thì mọi thẻ dài hơn màn hình đều đẩy cả danh sách sang phải. */
             VerticalLayout {
                 spacing: 10px;
-                for row[i] in root.rows : Rectangle {
+                for row[i] in root.rows : card := Rectangle {
                     // Thẻ rộng bằng BỀ RỘNG CỬA SỔ trừ lề (24px mỗi bên), nên tiêu đề dài bị `elide` chứ không
                     // đẩy cả danh sách ra ngoài — lỗi đo được ở 125 %. Không dùng `content-width`/`parent.width`
                     // cho việc này: cả hai tạo vòng lặp ràng buộc với kích thước do layout sinh ra.
@@ -121,7 +121,7 @@ export component LibraryWindow inherits Window {
                             horizontal-stretch: 1;
                             // Bề rộng TÍNH TỪ CỬA SỔ, không từ nội dung: `elide` chỉ cắt khi có mốc, còn nếu
                             // để Text tự đo thì tiêu đề dài sẽ nới rộng cả trang (đo được ở 150 %).
-                            Text {
+                            title-text := Text {
                                 width: root.width - 220px;
                                 text: row.title;
                                 font-size: 15px;

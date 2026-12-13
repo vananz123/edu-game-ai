@@ -6903,6 +6903,17 @@ Thêm một luật cho cổng: **đừng đo qua danh sách nếu phép đo khô
 danh sách bài học đọc kho một lần (#410); nay nó mở bài bằng `lessonGameOpen` và đo đúng thứ nó cần đo — nút chạy
 chặng.
 
+## #441 — cổng bố cục của Slint đo HÌNH HỌC bằng id, và phải có đối chứng âm
+
+1. **Đo bằng `ElementHandle` (hình học), không bằng ảnh.** Ảnh phụ thuộc DPI/font của máy và đã từng cho một kết
+   luận SAI (#439: PowerShell không DPI-aware). Hình học của phần tử thì tất định: viên đếm/thẻ/tiêu đề phải nằm
+   trong khung, tiêu đề phải có bề rộng tường minh (điều kiện để `elide` cắt) và cao > 0.
+2. **Component để đo phải sinh trong `lib.rs`,** không phải trong binary — nếu không, cổng đo một bản sao.
+3. **`SLINT_EMIT_DEBUG_INFO=1` là điều kiện sống còn:** thiếu nó `ElementHandle` trả rỗng và test đỏ với lý do
+   trông như "sai id" trong khi thật ra là sai cấu hình dựng. Nay `build.rs` tự đặt khi bật feature.
+4. **Mọi cổng mới phải chứng minh nó ĐỎ được.** Đã chạy đối chứng âm: pill 2000px ⇒ cả hai test đỏ kèm câu
+   "viên đếm tràn ra ngoài cửa sổ: x=226 w=2000 (cửa sổ 900)".
+
 ## #439 — S2 dùng binary riêng + feature riêng; và ĐO bằng dụng cụ DPI-aware
 
 1. **Prototype Slint không nằm trong app phát hành.** `[[bin]] slint-preview` với `required-features`, `slint`

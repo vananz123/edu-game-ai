@@ -1150,7 +1150,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#440 — S2b: cổng tự động đầu tiên cho giao diện Rust**: `cargo test --features slint-preview --test
   slint_preview_gate` **2/2** — gieo 5 trò vào SQLite tạm ⇒ `rows=5`; máy chưa có DB vẫn mở cửa sổ với danh
   sách rỗng; chặn `db=`/`window=` dưới 3 000 ms. Đo **dữ liệu + khởi động**, chưa đo bố cục.
-- [ ] **S2c — đo bố cục**: so ảnh chụp (pixel diff) hoặc AccessKit; phải chốt trước S4.
+- [x] **#441 — S2c: cổng đo bố cục Slint**: `cargo test --features slint-preview --test slint_layout_gate`
+  **2/2** — viên đếm/thẻ/tiêu đề nằm trong cửa sổ ở 900×600 và 620×420; **đối chứng âm** (pill 2000px ⇒ đỏ
+  đúng câu) đã chạy. Cần `SLINT_EMIT_DEBUG_INFO=1` (nay `build.rs` tự đặt).
 - [x] **#439 — S2: prototype Slint đọc THẬT thư viện** (`slint-preview`, feature riêng, binary riêng): 25 trò
   từ `edugame.sqlite`, tiếng Việt đúng, 125/150 % đọc được; đọc DB 10–22 ms, tạo cửa sổ 64–96 ms; `cargo test
   --lib slint_model` **7/7**. Ba lỗi thật (ScrollView import, vòng lặp ràng buộc khi ghim bề rộng, preferred

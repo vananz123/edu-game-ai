@@ -29,6 +29,11 @@ pub mod lan;
 pub mod lesson;
 /// S2 — dữ liệu cho prototype giao diện Rust (thuần, không Slint, không Tauri): test bằng `cargo test --lib`.
 pub mod slint_model;
+
+// S2 — component Slint sinh ra Ở ĐÂY (không ở binary) để **cổng đo bố cục** dùng đúng component mà người
+// dùng thấy: đo một bản sao khác là đo thứ khác. Chỉ tồn tại khi bật feature `slint-preview`.
+#[cfg(feature = "slint-preview")]
+slint::include_modules!();
 mod scene;
 pub mod lesson_store;
 pub mod library;

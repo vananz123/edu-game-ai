@@ -7,6 +7,38 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #441 — S2c: cổng đo BỐ CỤC cho giao diện Slint (và đối chứng âm chứng minh nó đỏ được)
+
+**Việc làm.** Cổng thứ ba cho giao diện Rust: `src-tauri/tests/slint_layout_gate.rs` — dựng cây phần tử của
+**chính** component người dùng thấy (sinh trong `lib.rs`, không phải bản sao) bằng backend
+`i-slint-backend-testing`, rồi đọc **vị trí/kích thước** từng phần tử có id trong `ui/library.slint`. Không cần
+màn hình, không cần GPU, không cần ảnh — chạy được trong CI.
+
+Ba khẳng định, đúng ba lỗi đã xảy ra thật ở lượt S2:
+1. viên đếm phải nằm **trọn trong cửa sổ** (lỗi cũ: pill tự co theo `preferred-width` rồi bị đẩy ra ngoài);
+2. mỗi thẻ phải có kích thước thật và **không tràn phải** (lỗi cũ: thẻ rộng theo nội dung);
+3. mỗi dòng tiêu đề phải **có bề rộng tường minh nhỏ hơn cửa sổ** (điều kiện để `elide` cắt được) và **cao > 0**.
+Chạy ở **hai** kích thước: 900×600 và **620×420** (`min-width`/`min-height` của giáo viên dùng máy nhỏ).
+
+**Đối chứng âm (quan trọng hơn màu xanh).** Đặt viên đếm rộng `2000px` ⇒ cổng **đỏ đúng câu**:
+*"viên đếm tràn ra ngoài cửa sổ: x=226 w=2000 (cửa sổ 900)"*, cả hai test đỏ. Hoàn nguyên ⇒ xanh lại. Một cổng
+không chứng minh được nó đỏ thì chưa phải cổng.
+
+**Một cái bẫy phải ghi.** `ElementHandle` cần **thông tin gỡ lỗi** trong mã Slint sinh ra: thiếu
+`SLINT_EMIT_DEBUG_INFO=1` thì nó trả **rỗng** kèm một dòng cảnh báo, và test đỏ với lý do "không thấy phần tử"
+— trông như lỗi id trong khi thật ra là lỗi cấu hình dựng. Nay `build.rs` tự đặt biến ấy khi bật feature, và
+hàm tìm kiếm thử **cả hai dạng tên** (`pill-box` và `LibraryWindow::pill-box`) rồi in toàn bộ id đang có khi
+không thấy.
+
+**Đã chạy.** `cargo test --features slint-preview --test slint_layout_gate` **2/2** ·
+`--test slint_preview_gate` **2/2** · `cargo test --lib slint_model` **7/7** · đối chứng âm đỏ đúng chỗ (rồi
+hoàn nguyên) · `cargo check` mặc định không feature vẫn sạch (thêm script `npm run check:slint-layout`).
+
+**Còn lại.** Chưa có AccessKit/so ảnh (cổng này đo hình học, không đo màu/màu chữ) · prototype vẫn một trang,
+chưa có tương tác · bản phát hành vẫn 100 % WebView.
+
+
+
 ### #440 — S2b: cổng tự động ĐẦU TIÊN cho giao diện Rust (không cần CDP, không cần mắt người)
 
 **Vì sao là mốc chặn.** Kế hoạch chốt: **S3 không được bắt đầu khi S2 chưa có một cổng chạy được**. Slint không có
@@ -27,8 +59,6 @@ CDP như WebView2, nên câu hỏi thật là *"đo giao diện Rust bằng gì?
 
 **Còn lại của S2b (chưa quyết):** so ảnh chụp (pixel diff) cho **bố cục** và AccessKit cho **ngữ nghĩa** — cổng
 hôm nay đo **dữ liệu + khởi động**, không đo "trông có đúng không". Đó là giới hạn đã ghi, không phải đã xong.
-
-
 
 ### #439 — S2 bắt đầu: prototype Slint đọc THẬT thư viện của giáo viên (25 trò) và chịu được 125/150 %
 
@@ -72,38 +102,3 @@ dựng dòng rác, mốc ISO-8601 → "Hôm nay/Hôm qua/N ngày trước", và 
 
 **Chưa làm.** Chưa có **cổng tự động nhìn được giao diện Slint** (đó là quyết định treo S3) · prototype mới có
 trang Thư viện, chưa có nút/tương tác · chưa ghi công Slint vào `docs/THIRD_PARTY_NOTICES.md`.
-
-### #438 — Trả lời "đã chuyển sang Rust thuần tới đâu": UI **0 %**, backend đã ra khỏi WebView
-
-**Số đo lại toàn kho (không phải ước lượng):**
-
-| Khu vực | Tệp | Dòng |
-| --- | --- | --- |
-| Rust (`src-tauri/src`) | 40 | **20 900** |
-| Renderer (WebView2) | 84 | **33 000** |
-| Services (TypeScript, chạy trong V8 `deno_core` ở tiến trình chính) | 45 | **17 134** |
-| `game-engine` | 9 | 1 921 |
-| `shared` | 21 | 7 788 |
-
-**Kết luận trung thực:** `slint` **không có** trong `src-tauri/Cargo.toml` lẫn `Cargo.lock` ⇒ **0 dòng UI bằng
-Rust**. Toàn bộ giao diện vẫn là WebView2 + classic scripts. Cái đã ra khỏi WebView là **backend**: SQLite,
-`.egame`, đọc tài liệu, AI HTTP, LAN, auth, chẩn đoán, tiến trình player — 20,9k dòng Rust sau 112+ kênh, và
-TypeScript còn lại chạy trong V8 nhúng chứ **không** chạy trong webview.
-
-**Đo tiến độ theo nhát cắt của `docs/PLAN_SLINT_PLAYER_SPLIT.md`:**
-
-- **S1 (player tách rời): XONG** — bốn cổng live: session **10/10** · stage **5/5** · flag **4/4** · process **13/13**;
-  mở nguội ~4,0 s (338 ms là nạp trang), ~1,4 s mỗi chặng trong phiên dạy.
-- **S2 (prototype Slint): CHƯA BẮT ĐẦU** — chặn bởi một quyết định chưa làm: **bộ kiểm thử cho Slint**. 90 cổng
-  hiện tại đo qua CDP; Slint không có CDP.
-- **S3 (service ra khỏi Tauri): MỘT PHẦN, khác bản kế hoạch** — service đã ra khỏi WebView (đúng mục tiêu) nhưng
-  vẫn là TypeScript trong `deno_core`, **chưa phải Rust**.
-
-**Dấu hiệu tốt:** trong 45 tệp `services`, chỉ **8** còn chạm DOM (trước là 24/75) — phần lớn đã sẵn sàng để
-chuyển sang Rust khi cần.
-
-**Đã làm.** Cập nhật `docs/PLAN_SLINT_PLAYER_SPLIT.md` §9b: bảng trạng thái S1 (cũ, còn ghi 🟡/❌ cho những việc
-đã xong #424–#437) thay bằng trạng thái thật + tỉ lệ mã + ba việc phải quyết trước S2.
-
-**Chưa làm.** Chưa thêm `slint` vào build · chưa có cổng test nào cho Slint · chưa ghi công Slint vào
-`docs/THIRD_PARTY_NOTICES.md` (chỉ có nghĩa khi Slint thực sự được dùng).

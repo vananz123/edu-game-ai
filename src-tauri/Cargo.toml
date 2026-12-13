@@ -82,6 +82,9 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 # Thư mục tạm tự dọn cho test storage: mỗi test mở một tệp 0.5.1 riêng, không
 # bao giờ chạm thư mục dữ liệu thật.
 tempfile = "3"
+# S2c — nền tảng ĐO bố cục của Slint: dựng cây phần tử mà không cần màn hình thật, đọc được vị trí/kích thước
+# từng phần tử. Chỉ dùng trong test, không vào binary phát hành.
+i-slint-backend-testing = { version = "1.19", features = ["renderer-software"] }
 
 [profile.release]
 # Installer là một trong ba ngưỡng ngừng Electron (#251), nên tối ưu kích thước ngay

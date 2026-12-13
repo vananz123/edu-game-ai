@@ -12,8 +12,10 @@
 //!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
 
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
-
-slint::include_modules!();
+// Component sinh trong lib (một bản duy nhất, để cổng đo bố cục đo đúng thứ người dùng thấy).
+use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow};
+// `show()`/`run()`/`window()` là phương thức của trait này, không phải của struct sinh ra.
+use slint::ComponentHandle;
 
 /// Thư mục dữ liệu: `--data-dir` trước, rồi biến của cổng kiểm tra, rồi `%APPDATA%` của bản Tauri.
 ///
