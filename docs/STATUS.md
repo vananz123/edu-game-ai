@@ -7,6 +7,34 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #443 — S3c: `SessionService` bằng Rust (đọc bảng phiên) + CLI và 7 test riêng
+
+**Việc làm.** Dịch vụ thứ hai của S3 là dịch vụ mà trang Thư viện (S4) cần **ngay**: mỗi thẻ trò phải nói
+"đã chơi mấy lượt, cao nhất bao nhiêu". Nay nó có bản Rust: `src-tauri/src/session_model.rs`.
+
+- Đọc bảng thật `sessions(id, created_at, data_json)` — **chỉ đọc**; ghi phiên vẫn do app chính (một nguồn sự
+  thật, quyết định #423).
+- Làm phẳng mọi trường (`gameId`, `playerName`, `points/max`, `percent`, `correct/total`, `durationSeconds`, ngày
+  thân thiện) để tầng giao diện/báo cáo không phải chạm JSON.
+- **Luật dữ liệu cũ được xử lý tường minh:** thiếu `percent` thì **tính lại** từ points/max (3/4 ⇒ 75 %, không
+  phải 0 %); `percent` rác bị **kẹp** 0–100; điểm dạng chuỗi vẫn đọc được; JSON hỏng **bỏ dòng**, không làm sập
+  danh sách; giới hạn mặc định 1000 dòng (bảng này phình theo số lượt của cả lớp).
+- `stats_for_game` trả `plays` + `best_points/best_max` (đi kèm mẫu số để câu "cao nhất 9/12" luôn đọc được).
+
+**CLI (chứng minh không cần WebView).** `edugame-cli sessions list [--game <id>] [--limit <n>]` và
+`edugame-cli sessions stats <id>`. Đo trên dữ liệu thật của máy: `sessions list --limit 3` in 3 phiên mới nhất
+(`session_mxftpeh7… · lesson-stage-4 · 0/400 · 0 · 4 ngày trước`), `sessions stats <trò>` trả `0 · 0/0` cho trò
+chưa có phiên.
+
+**Đã chạy.** `cargo test --lib` **219/219** (thêm 7 test của `session_model`) ·
+`cargo test --test cli_library_gate` **4/4** (thêm 2: thứ tự mới-nhất-trước + lọc/limit; và thống kê đúng
+số lượt/điểm cao nhất, kể cả trò chưa chơi) · unit TS **132/132**.
+
+**Còn lại của S3:** `LessonService` và `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần;
+sau đó S4 mới là giao diện.
+
+
+
 ### #442 — S3 bắt đầu: dịch vụ thư viện gọi được **không cần WebView** (và có cổng chứng minh)
 
 **Tiêu chí dừng của S3** là "service gọi được mà không cần WebView". Bước nhỏ nhất chứng minh được điều đó mà
@@ -28,8 +56,6 @@ không Slint, không cửa sổ.
 
 **Còn lại của S3 (chưa làm, cỡ tuần):** `LessonService`, `AiService`, `SessionService` bằng Rust — hiện chúng
 vẫn là TypeScript trong `deno_core`; sau đó S4–S6 mới là viết lại UI.
-
-
 
 ### #441 — S2c: cổng đo BỐ CỤC cho giao diện Slint (và đối chứng âm chứng minh nó đỏ được)
 
@@ -60,24 +86,3 @@ hoàn nguyên) · `cargo check` mặc định không feature vẫn sạch (thêm
 
 **Còn lại.** Chưa có AccessKit/so ảnh (cổng này đo hình học, không đo màu/màu chữ) · prototype vẫn một trang,
 chưa có tương tác · bản phát hành vẫn 100 % WebView.
-
-### #440 — S2b: cổng tự động ĐẦU TIÊN cho giao diện Rust (không cần CDP, không cần mắt người)
-
-**Vì sao là mốc chặn.** Kế hoạch chốt: **S3 không được bắt đầu khi S2 chưa có một cổng chạy được**. Slint không có
-CDP như WebView2, nên câu hỏi thật là *"đo giao diện Rust bằng gì?"*. Trả lời một phần ngay hôm nay, bằng thứ đo
-được mà không cần ảnh:
-
-`src-tauri/tests/slint_preview_gate.rs` (integration test, chỉ biên dịch khi bật `slint-preview`) — **2/2**:
-
-1. **Đọc đúng dữ liệu thật:** gieo 5 trò (mỗi loại một trò) vào một `edugame.sqlite` **tạm**, chạy binary
-   prototype với `--data-dir`, đọc stdout, đòi `rows=5`. Đổi nhãn/đơn vị đếm/thứ tự trong `slint_model` ⇒ cổng
-   này đỏ, tức nó là lưới an toàn cho S3 (không phụ thuộc ảnh).
-2. **Máy vừa cài (chưa có DB):** cửa sổ **vẫn phải mở** với danh sách rỗng (`rows=0`), không phải màn hình lỗi.
-3. Cổng còn đọc `db=<ms>` / `window=<ms>` và chặn ngưỡng 3 000 ms — đủ rộng cho máy CI chậm, đủ chặt để bắt hồi
-   quy kiểu "chậm như WebView". Cửa sổ được **kill ngay sau khi đo** ⇒ không để tiến trình treo trong CI.
-
-**Đã chạy.** `cargo test --features slint-preview --test slint_preview_gate` **2/2** (thêm script
-`npm run check:slint-gate`) · `cargo check` mặc định (không feature) vẫn sạch.
-
-**Còn lại của S2b (chưa quyết):** so ảnh chụp (pixel diff) cho **bố cục** và AccessKit cho **ngữ nghĩa** — cổng
-hôm nay đo **dữ liệu + khởi động**, không đo "trông có đúng không". Đó là giới hạn đã ghi, không phải đã xong.

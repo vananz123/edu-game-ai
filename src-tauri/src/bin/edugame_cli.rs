@@ -1,56 +1,164 @@
 //! S3 — BINARY CHỨNG MINH "service gọi được KHÔNG cần WebView".
 //!
 //! Tiêu chí dừng của nhát S3 trong `docs/PLAN_SLINT_PLAYER_SPLIT.md` là: `LibraryService`… gọi được **mà không
-//! cần WebView**. Binary này là bằng chứng nhỏ nhất và kiểm được bằng test: nó dùng đúng module dữ liệu mà
-//! prototype Slint dùng, in ra danh sách thư viện, và không kéo theo Tauri, không kéo theo Slint, không mở cửa
-//! sổ nào.
+//! cần WebView**. Binary này là bằng chứng nhỏ nhất và kiểm được bằng test: nó dùng đúng hai module dữ liệu mà
+//! prototype Slint dùng, in ra thư viện và phiên chơi, và không kéo theo Tauri, không kéo theo Slint, không mở
+//! cửa sổ nào.
 //!
-//! Dùng: `edugame-cli library list [--data-dir <thư mục edugame-data>]`
+//! Lệnh:
+//!   `edugame-cli library list  [--data-dir <dir>]`
+//!   `edugame-cli sessions list [--game <id>] [--limit <n>] [--data-dir <dir>]`
+//!   `edugame-cli sessions stats <id> [--data-dir <dir>]`
 //!
-//! Định dạng ra: một dòng một trò, các cột ngăn bằng TAB (`id`, `title`, `meta`, `updated`) — máy đọc được, và
-//! cũng là thứ cổng `tests/cli_library_gate.rs` kiểm.
+//! Định dạng ra: TAB giữa các cột (máy đọc được). Cùng định dạng ấy là thứ `tests/cli_library_gate.rs` kiểm.
 
+use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game};
 use edugame_studio_tauri_lib::slint_model::read_library;
+use std::process::ExitCode;
 
-fn resolve_data_dir(args: &mut impl Iterator<Item = String>) -> Result<std::path::PathBuf, String> {
-    while let Some(arg) = args.next() {
-        if arg == "--data-dir" {
-            return args.next().map(std::path::PathBuf::from).ok_or_else(|| "--data-dir cần một đường dẫn".to_string());
-        }
-    }
+const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edugame-data>]
+     edugame-cli sessions list [--game <id>] [--limit <n>] [--data-dir <thư mục edugame-data>]
+     edugame-cli sessions stats <id> [--data-dir <thư mục edugame-data>]";
+
+/// Thư mục dữ liệu mặc định của bản Tauri: `%APPDATA%\vn.edugame.studio.tauri\edugame-data`.
+fn default_data_dir() -> Result<std::path::PathBuf, String> {
     let appdata = std::env::var_os("APPDATA").ok_or_else(|| "không thấy %APPDATA%".to_string())?;
     Ok(std::path::PathBuf::from(appdata).join("vn.edugame.studio.tauri").join("edugame-data"))
 }
 
-fn main() -> std::process::ExitCode {
-    let mut args = std::env::args().skip(1);
-    let command = args.next().unwrap_or_default();
-    let subcommand = if command == "library" { args.next().unwrap_or_default() } else { String::new() };
-    if command != "library" || subcommand != "list" {
-        eprintln!("dùng: edugame-cli library list [--data-dir <thư mục edugame-data>]");
-        return std::process::ExitCode::from(2);
-    }
-    let data_dir = match resolve_data_dir(&mut args) {
-        Ok(dir) => dir,
-        Err(error) => {
-            eprintln!("edugame-cli: {error}");
-            return std::process::ExitCode::from(2);
-        }
-    };
-    let now = std::time::SystemTime::now()
+fn now_unix() -> i64 {
+    std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
-    match read_library(&data_dir.join("edugame.sqlite"), now) {
-        Ok(rows) => {
-            for row in rows {
-                println!("{}\t{}\t{}\t{}", row.id, row.title, row.meta, row.updated);
+        .unwrap_or(0)
+}
+
+fn main() -> ExitCode {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if args.is_empty() {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    }
+    let command = args.remove(0);
+    let subcommand = if args.is_empty() { String::new() } else { args.remove(0) };
+
+    // Cờ được tách khỏi tham số vị trí: mỗi lệnh dùng tập cờ khác nhau, và một cờ sai phải là lỗi rõ ràng chứ
+    // không im lặng bị bỏ qua (im lặng ở đây nghĩa là in nhầm dữ liệu của thư mục mặc định).
+    let mut data_dir: Option<std::path::PathBuf> = None;
+    let mut game_filter: Option<String> = None;
+    let mut limit: usize = 1000;
+    let mut positional: Vec<String> = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--data-dir" => match args.get(index + 1) {
+                Some(value) => {
+                    data_dir = Some(std::path::PathBuf::from(value));
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--data-dir cần một đường dẫn");
+                    return ExitCode::from(2);
+                }
+            },
+            "--game" => match args.get(index + 1) {
+                Some(value) => {
+                    game_filter = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--game cần một mã trò");
+                    return ExitCode::from(2);
+                }
+            },
+            "--limit" => {
+                let parsed = args.get(index + 1).and_then(|value| value.parse::<usize>().ok());
+                match parsed {
+                    Some(value) if value > 0 => {
+                        limit = value;
+                        index += 2;
+                    }
+                    _ => {
+                        eprintln!("--limit cần một số dương");
+                        return ExitCode::from(2);
+                    }
+                }
             }
-            std::process::ExitCode::SUCCESS
+            other => {
+                positional.push(other.to_string());
+                index += 1;
+            }
         }
-        Err(error) => {
-            eprintln!("edugame-cli: {error}");
-            std::process::ExitCode::from(1)
+    }
+
+    let data_dir = match data_dir {
+        Some(dir) => dir,
+        None => match default_data_dir() {
+            Ok(dir) => dir,
+            Err(error) => {
+                eprintln!("edugame-cli: {error}");
+                return ExitCode::from(2);
+            }
+        },
+    };
+    let db = data_dir.join("edugame.sqlite");
+    let now = now_unix();
+
+    match (command.as_str(), subcommand.as_str()) {
+        ("library", "list") => match read_library(&db, now) {
+            Ok(rows) => {
+                for row in rows {
+                    println!("{}\t{}\t{}\t{}", row.id, row.title, row.meta, row.updated);
+                }
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("edugame-cli: {error}");
+                ExitCode::from(1)
+            }
+        },
+        ("sessions", "list") => match read_sessions(&db, game_filter.as_deref(), limit, now) {
+            Ok(rows) => {
+                for row in rows {
+                    println!(
+                        "{}\t{}\t{}\t{}\t{}/{}\t{}\t{}",
+                        row.id,
+                        row.game_id,
+                        row.game_title,
+                        row.player_name,
+                        row.points,
+                        row.max,
+                        row.percent,
+                        row.day
+                    );
+                }
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("edugame-cli: {error}");
+                ExitCode::from(1)
+            }
+        },
+        ("sessions", "stats") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("sessions stats cần mã trò");
+                return ExitCode::from(2);
+            };
+            match read_sessions(&db, Some(&game_id), limit, now) {
+                Ok(rows) => {
+                    let stats = stats_for_game(&rows);
+                    println!("{}\t{}\t{}/{}\t{}", game_id, stats.plays, stats.best_points, stats.best_max, stats.last_day);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            ExitCode::from(2)
         }
     }
 }

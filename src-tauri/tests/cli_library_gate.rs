@@ -15,6 +15,22 @@ fn seed(dir: &std::path::Path) {
     connection
         .execute_batch("CREATE TABLE games (id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at TEXT NOT NULL);")
         .expect("tạo bảng games");
+    // Bảng phiên có cùng hình dạng thật của app: toàn bộ phiên nằm trong `data_json`.
+    connection
+        .execute_batch("CREATE TABLE sessions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, data_json TEXT NOT NULL);")
+        .expect("tạo bảng sessions");
+    for (id, created, json) in [
+        ("s1", "2026-12-10T08:00:00.000Z", r#"{"gameId":"g1","gameTitle":"Ôn tập Thủ đô","playerName":"Lan","points":5,"max":10,"percent":50,"createdAt":"2026-12-10T08:00:00.000Z"}"#),
+        ("s2", "2026-12-12T08:00:00.000Z", r#"{"gameId":"g1","gameTitle":"Ôn tập Thủ đô","playerName":"Minh","points":9,"max":12,"percent":75,"createdAt":"2026-12-12T08:00:00.000Z"}"#),
+        ("s3", "2026-12-11T08:00:00.000Z", r#"{"gameId":"g2","gameTitle":"Ghép cặp Mặt trời","playerName":"Hà","points":2,"max":2,"createdAt":"2026-12-11T08:00:00.000Z"}"#),
+    ] {
+        connection
+            .execute(
+                "INSERT INTO sessions (id, created_at, data_json) VALUES (?1, ?2, ?3)",
+                rusqlite::params![id, created, json],
+            )
+            .expect("gieo phiên");
+    }
     let rows = [
         ("g1", r#"{"id":"g1","title":"Ôn tập Thủ đô","template":"quiz","questions":[{},{}]}"#, "2026-12-13T09:00:00.000Z"),
         ("g2", r#"{"id":"g2","title":"Ghép cặp Mặt trời","template":"matching","matchingGame":{"pairs":[{},{}]}}"#, "2026-12-12T09:00:00.000Z"),
@@ -70,5 +86,85 @@ fn cli_báo_lỗi_rõ_ràng_khi_chưa_có_thư_viện() {
     assert_eq!(output.status.code(), Some(1), "máy chưa có dữ liệu phải thoát mã 1, không phải 0");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("chưa có cơ sở dữ liệu"), "thông báo phải đọc được: {stderr}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// S3c — `sessions list` phải đọc đúng bảng phiên và **mới nhất trước**, lọc được theo trò.
+#[test]
+fn cli_liệt_kê_phiên_chơi_mới_nhất_trước() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-sessions-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    let output = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("sessions")
+        .arg("list")
+        .arg("--data-dir")
+        .arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(output.status.success(), "edugame-cli lỗi: {}", String::from_utf8_lossy(&output.stderr));
+    let text = String::from_utf8(output.stdout).expect("stdout UTF-8");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 3, "phải in 3 phiên, nhận được: {text:?}");
+    assert!(lines[0].starts_with("s2	"), "mới nhất phải đứng đầu: {:?}", lines[0]);
+    assert!(lines[2].starts_with("s1	"), "cũ nhất phải đứng cuối: {:?}", lines[2]);
+    // Cột: id, gameId, title, player, points/max, percent, day
+    assert!(lines[0].contains("	9/12	"), "điểm phải theo dạng points/max: {:?}", lines[0]);
+
+    let filtered = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("sessions")
+        .arg("list")
+        .arg("--game")
+        .arg("g1")
+        .arg("--data-dir")
+        .arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    let filtered_text = String::from_utf8(filtered.stdout).expect("stdout UTF-8");
+    assert_eq!(filtered_text.lines().count(), 2, "lọc g1 phải còn 2 phiên: {filtered_text:?}");
+
+    let limited = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("sessions")
+        .arg("list")
+        .arg("--limit")
+        .arg("1")
+        .arg("--data-dir")
+        .arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(String::from_utf8(limited.stdout).expect("stdout").lines().count(), 1);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// S3c — `sessions stats` phải nói đúng số lượt + điểm cao nhất kèm mẫu số (thứ thẻ thư viện sẽ hiện).
+#[test]
+fn cli_thống_kê_một_trò_đúng_số_lượt_và_điểm_cao_nhất() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-stats-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+    let output = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("sessions")
+        .arg("stats")
+        .arg("g1")
+        .arg("--data-dir")
+        .arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(output.status.success(), "edugame-cli lỗi: {}", String::from_utf8_lossy(&output.stderr));
+    let text = String::from_utf8(output.stdout).expect("stdout UTF-8");
+    assert!(text.starts_with("g1	2	9/12	"), "phải là 'g1, 2 lượt, 9/12': {text:?}");
+
+    let empty = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("sessions")
+        .arg("stats")
+        .arg("khong_co")
+        .arg("--data-dir")
+        .arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    let empty_text = String::from_utf8(empty.stdout).expect("stdout");
+    assert!(empty_text.starts_with("khong_co	0	0/0"), "trò chưa chơi phải là 0 lượt, 0/0: {empty_text:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }

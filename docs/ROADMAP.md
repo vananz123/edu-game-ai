@@ -1152,8 +1152,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   sách rỗng; chặn `db=`/`window=` dưới 3 000 ms. Đo **dữ liệu + khởi động**, chưa đo bố cục.
 - [x] **#442 — S3 (bước đầu): dịch vụ thư viện gọi được không cần WebView**: `edugame-cli library list` (không
   Tauri, không Slint) in 25 trò thật; `cargo test --test cli_library_gate` **2/2**; `LibraryRowData` mang `id`.
-- [ ] **S3 (phần còn lại)**: `LessonService` · `AiService` · `SessionService` bằng Rust thay cho TypeScript
-  trong `deno_core` — cỡ tuần, phải giữ 132 suite unit và 90 cổng UI xanh.
+- [x] **#443 — S3c: `SessionService` bằng Rust**: `session_model.rs` đọc bảng `sessions` (chỉ đọc), làm phẳng
+  trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
+  trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
+  `cli_library_gate` **4/4**.
+- [ ] **S3 (còn lại)**: `LessonService` · `AiService` bằng Rust thay TypeScript trong `deno_core`.
 - [x] **#441 — S2c: cổng đo bố cục Slint**: `cargo test --features slint-preview --test slint_layout_gate`
   **2/2** — viên đếm/thẻ/tiêu đề nằm trong cửa sổ ở 900×600 và 620×420; **đối chứng âm** (pill 2000px ⇒ đỏ
   đúng câu) đã chạy. Cần `SLINT_EMIT_DEBUG_INFO=1` (nay `build.rs` tự đặt).
