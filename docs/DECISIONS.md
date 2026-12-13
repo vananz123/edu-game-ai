@@ -6903,6 +6903,22 @@ Thêm một luật cho cổng: **đừng đo qua danh sách nếu phép đo khô
 danh sách bài học đọc kho một lần (#410); nay nó mở bài bằng `lessonGameOpen` và đo đúng thứ nó cần đo — nút chạy
 chặng.
 
+## #439 — S2 dùng binary riêng + feature riêng; và ĐO bằng dụng cụ DPI-aware
+
+1. **Prototype Slint không nằm trong app phát hành.** `[[bin]] slint-preview` với `required-features`, `slint`
+   là dependency optional, `slint-build` chỉ được gọi trong `build.rs` khi có `CARGO_FEATURE_SLINT_PREVIEW`.
+   Bản Tauri xanh y như trước; nếu S2 thất bại thì xoá feature là sạch.
+2. **Dữ liệu cho giao diện Rust là module THUẦN** (`slint_model.rs`: không Slint, không Tauri) để `cargo test`
+   kiểm được logic mà không cần mở cửa sổ. Đây là câu trả lời cho rủi ro lớn nhất của kế hoạch ("mất bộ kiểm
+   thử"): phần lớn luật hiển thị (nhãn loại trò, đơn vị đếm, mốc thời gian, thứ tự) kiểm được mà không cần UI.
+3. **Ảnh chụp phải DPI-aware.** Lần đo đầu kết luận "bố cục tràn cửa sổ", nhưng nguyên nhân là PowerShell
+   không DPI-aware: `GetWindowRect` trả kích thước ảo hoá và ảnh chỉ là một góc cửa sổ. Từ nay mọi phép đo bằng
+   ảnh phải `SetProcessDpiAwareness(2)` trước khi đọc kích thước. Không được ghi một kết luận bố cục dựa trên
+   ảnh chụp chưa xác nhận hệ số DPI của dụng cụ.
+4. **Ba cách ghim chiều rộng trong Slint, hai cách sai**: `content-width: self.width` / `width: parent.width`
+   tạo vòng lặp ràng buộc với kích thước do layout sinh ra. Đúng: bề rộng phần tử = `root.width - lề`, còn
+   `Text` cần bề rộng tường minh để `elide`, và viên đếm dùng bề rộng cố định.
+
 ## #434 — phiên dạy nhiều chặng phải được ĐO như một chuỗi, không phải từng chặng rời
 
 Một cổng đo một chặng sẽ không bao giờ thấy ba kiểu hỏng của phiên dài: tiến trình chặng không được ghi, tiến

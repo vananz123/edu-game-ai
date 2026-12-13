@@ -15,6 +15,20 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+# S2 — biên dịch `ui/library.slint` CHỈ khi bật feature `slint-preview` (xem `build.rs`). `build-dependencies`
+# của Cargo không cho phép `optional`, nên crate này luôn được dựng — nó chỉ là compiler của Slint, không phải
+# runtime; bản phát hành không bật feature thì không có dòng mã giao diện nào được sinh ra.
+slint-build = "1"
+
+# S2 — prototype giao diện Rust: một binary riêng, feature riêng, không đụng đường phát hành.
+[[bin]]
+name = "slint-preview"
+path = "src/bin/slint_preview.rs"
+required-features = ["slint-preview"]
+
+[features]
+default = []
+slint-preview = ["dep:slint"]
 
 [dependencies]
 # `devtools`: cổng nghiệm thu của giai đoạn 1 đo UI trong WebView2 qua CDP, và
@@ -54,6 +68,9 @@ hex = "0.4"
 # lỗi tiếng Việt phải khớp nguyên bản `ai-providers.ts` của Electron. `chrono`
 # đã có trong cây phụ thuộc (qua tauri); khai trực tiếp để không dựa vào gián tiếp.
 chrono = "0.4"
+# S2 — renderer giao diện Rust. `backend-winit` + `renderer-femtovg` là bộ mặc định đủ cho Windows không
+# cần GPU đặc biệt; chưa bật `testing` (xem kế hoạch: chọn cách kiểm thử là quyết định của S2).
+slint = { version = "1", optional = true, default-features = false, features = ["backend-winit", "renderer-femtovg", "compat-1-2"] }
 
 [target.'cfg(windows)'.dependencies]
 # Giai đoạn 5: khoá BYOK được bảo vệ bằng DPAPI của Windows, không dùng

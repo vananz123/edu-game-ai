@@ -1,0 +1,152 @@
+// S2 (kế hoạch docs/PLAN_SLINT_PLAYER_SPLIT.md) — PROTOTYPE Slint của TRANG THƯ VIỆN.
+//
+// Mục đích của bản này KHÔNG phải làm đẹp: nó tồn tại để trả lời bốn câu hỏi đo được trước khi dồn
+// công viết lại 33 000 dòng renderer:
+//   1. tiếng Việt có dấu hiển thị đúng bằng font hệ thống (không tự vẽ font, không nhúng);
+//   2. chữ có bị cắt khi hệ điều hành đặt 125 % / 150 % (DPI) không;
+//   3. đọc dữ liệu THẬT từ `edugame.sqlite` (cùng tệp app đang dùng) rồi hiện được danh sách;
+//   4. một cửa sổ Slint khởi động và vẽ trong bao lâu (đo bằng mốc thời gian in ra stdout).
+//
+// Vì vậy bố cục bám đúng khuôn trang Thư viện hiện có: đầu trang có tiêu đề + số lượng, danh sách thẻ
+// (tên trò, loại + số câu), và trạng thái rỗng. Không có nút bấm: chưa có gì để bấm trong prototype.
+
+// `ScrollView` nằm trong bộ widget chuẩn của Slint (`std-widgets`), không phải phần tử dựng sẵn.
+import { ScrollView } from "std-widgets.slint";
+
+export struct LibraryRow {
+    title: string,
+    meta: string,
+    updated: string,
+}
+
+export component LibraryWindow inherits Window {
+    title: "EduGame Studio — Slint prototype";
+    // 900×600 là kích thước THẬT của một laptop giáo viên 1366×768 đang để 125 %: preferred 1100×720 bị hệ
+    // điều hành cắt lại và Slint vẫn bố cục theo 1100 ⇒ nội dung tràn ra ngoài mép phải (lỗi đo được ở #439).
+    preferred-width: 900px;
+    preferred-height: 600px;
+    min-width: 620px;
+    min-height: 420px;
+    background: #f6f7fb;
+
+    in property <[LibraryRow]> rows;
+    in property <string> heading: "Thư viện trò chơi";
+    in property <string> subtitle: "";
+    in property <string> empty-text: "Chưa có trò chơi nào. Hãy tạo trò đầu tiên từ giáo án.";
+
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+
+        // --- đầu trang -------------------------------------------------------
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: root.heading;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: #1b2033;
+                }
+                Text {
+                    text: root.subtitle;
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            Rectangle {
+                // "viên" đếm — cùng vai trò với `.lib-count` trong bản WebView.
+                // Bề rộng CỐ ĐỊNH: đo ở 150 % cho thấy pill tự co theo `preferred-width` sẽ bị đẩy ra ngoài
+                // cửa sổ khi chữ to lên. Một viên đếm không cần rộng theo nội dung.
+                height: 28px;
+                width: 112px;
+                border-radius: 14px;
+                background: #e8ecfb;
+                count-text := Text {
+                    text: root.rows.length + " trò";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: #3b5bdb;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+
+        // --- danh sách -------------------------------------------------------
+        if root.rows.length == 0 : Rectangle {
+            border-radius: 12px;
+            background: #ffffff;
+            border-width: 1px;
+            border-color: #e5e7eb;
+            VerticalLayout {
+                alignment: center;
+                padding: 32px;
+                Text {
+                    text: root.empty-text;
+                    font-size: 14px;
+                    color: #6b7280;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if root.rows.length > 0 : ScrollView {
+            /* Đo được ở 125 %: thẻ rộng theo NỘI DUNG (tiêu đề dài) nên danh sách tràn ra ngoài cửa sổ và chữ
+               bị cắt ở mép phải. `viewport-width` ghim chiều rộng vùng cuộn vào chiều rộng cửa sổ — không có
+               dòng này thì mọi thẻ dài hơn màn hình đều đẩy cả danh sách sang phải. */
+            VerticalLayout {
+                spacing: 10px;
+                for row[i] in root.rows : Rectangle {
+                    // Thẻ rộng bằng BỀ RỘNG CỬA SỔ trừ lề (24px mỗi bên), nên tiêu đề dài bị `elide` chứ không
+                    // đẩy cả danh sách ra ngoài — lỗi đo được ở 125 %. Không dùng `content-width`/`parent.width`
+                    // cho việc này: cả hai tạo vòng lặp ràng buộc với kích thước do layout sinh ra.
+                    width: root.width - 48px;
+                    height: row-layout.preferred-height + 28px;
+                    clip: true;
+                    border-radius: 12px;
+                    background: #ffffff;
+                    border-width: 1px;
+                    border-color: #e5e7eb;
+                    row-layout := HorizontalLayout {
+                        padding: 14px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            spacing: 4px;
+                            // Cột này co giãn phần còn lại của thẻ (`horizontal-stretch`), nhờ vậy `elide` có
+                            // mốc để cắt: đặt `width: parent.width` ở đây sẽ tạo vòng lặp ràng buộc.
+                            horizontal-stretch: 1;
+                            // Bề rộng TÍNH TỪ CỬA SỔ, không từ nội dung: `elide` chỉ cắt khi có mốc, còn nếu
+                            // để Text tự đo thì tiêu đề dài sẽ nới rộng cả trang (đo được ở 150 %).
+                            Text {
+                                width: root.width - 220px;
+                                text: row.title;
+                                font-size: 15px;
+                                font-weight: 600;
+                                color: #1b2033;
+                                overflow: elide;
+                            }
+                            Text {
+                                width: root.width - 220px;
+                                text: row.meta;
+                                font-size: 12px;
+                                color: #6b7280;
+                                overflow: elide;
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; background: transparent; }
+                        Text {
+                            text: row.updated;
+                            font-size: 12px;
+                            color: #9aa3b2;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,85 @@
+//! S2 — BINARY PROTOTYPE SLINT (kế hoạch `docs/PLAN_SLINT_PLAYER_SPLIT.md`).
+//!
+//! Chạy: `cargo run --features slint-preview --bin slint-preview -- --data-dir <thư mục edugame-data>`
+//!
+//! Vì sao là một binary RIÊNG chứ không phải một cửa sổ trong app: kế hoạch S2 nói prototype phải **không**
+//! đụng vào đường phát hành. Cùng crate, khác target, có feature riêng ⇒ bản Tauri đang chạy không đổi một
+//! dòng nào, và nếu S2 thất bại thì xoá feature là xong.
+//!
+//! Ba thứ in ra stdout để đo (không phải log trang trí):
+//!   `db=<ms>`      mở SQLite + đọc + dựng model
+//!   `window=<ms>`  tạo cửa sổ Slint (chưa vẽ)
+//!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
+
+use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
+
+slint::include_modules!();
+
+/// Thư mục dữ liệu: `--data-dir` trước, rồi biến của cổng kiểm tra, rồi `%APPDATA%` của bản Tauri.
+///
+/// Thứ tự này là chủ ý: cổng kiểm tra đo được trên thư mục tạm (không đụng dữ liệu thật), còn người dùng
+/// mở bằng tay thì thấy đúng thư viện của mình.
+fn resolve_data_dir() -> Result<std::path::PathBuf, String> {
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--data-dir" {
+            if let Some(value) = args.next() {
+                return Ok(std::path::PathBuf::from(value));
+            }
+            return Err("--data-dir cần một đường dẫn".to_string());
+        }
+    }
+    if std::env::var("EDUGAME_TAURI_GATE").ok().as_deref() == Some("1") {
+        if let Some(dir) = std::env::var_os("EDUGAME_TAURI_DATA_DIR") {
+            if !dir.is_empty() {
+                return Ok(std::path::PathBuf::from(dir));
+            }
+        }
+    }
+    let appdata = std::env::var_os("APPDATA").ok_or_else(|| "không thấy %APPDATA%".to_string())?;
+    Ok(std::path::PathBuf::from(appdata).join("vn.edugame.studio.tauri").join("edugame-data"))
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let started = std::time::Instant::now();
+    let data_dir = resolve_data_dir()?;
+    let db_path = data_dir.join("edugame.sqlite");
+    let now = now_unix();
+
+    let rows = match read_library(&db_path, now) {
+        Ok(rows) => rows,
+        Err(error) => {
+            // Không có DB là chuyện bình thường trên máy vừa cài: hiện trạng thái rỗng, in lý do ra stdout
+            // để cổng kiểm tra đọc được, nhưng KHÔNG chặn cửa sổ mở — prototype phải luôn mở được.
+            eprintln!("slint-preview: {error}");
+            Vec::new()
+        }
+    };
+    println!("db={} rows={} dir={}", started.elapsed().as_millis(), rows.len(), data_dir.display());
+
+    let model: Vec<LibraryRow> = rows
+        .iter()
+        .map(|row: &LibraryRowData| LibraryRow {
+            title: row.title.clone().into(),
+            meta: row.meta.clone().into(),
+            updated: row.updated.clone().into(),
+        })
+        .collect();
+
+    let ui = LibraryWindow::new()?;
+    let total = model.len();
+    ui.set_rows(slint::ModelRc::new(slint::VecModel::from(model)));
+    ui.set_subtitle(format!("{total} trò chơi · dữ liệu đọc trực tiếp từ edugame.sqlite").into());
+    println!("window={} title={}", started.elapsed().as_millis(), ui.window().is_visible());
+
+    ui.run()?;
+    Ok(())
+}
+
+/// Mốc "bây giờ" theo giây Unix — để hàm thuần `relative_day` nhận vào và test được.
+fn now_unix() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}

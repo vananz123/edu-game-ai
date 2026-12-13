@@ -70,6 +70,12 @@ fn embed_cloud_config() {
 }
 
 fn main() {
+    /* S2 — chỉ biên dịch giao diện Slint khi feature `slint-preview` được bật. Không bật ⇒ bản phát hành
+       Tauri hoàn toàn không biết tới Slint (không phụ thuộc, không tài nguyên, không thời gian dựng). */
+    if std::env::var("CARGO_FEATURE_SLINT_PREVIEW").is_ok() {
+        slint_build::compile("ui/library.slint").expect("biên dịch ui/library.slint");
+    }
+
     embed_cloud_config();
 
     // `tauri-plugin-dialog` kéo `rfd`, mà `rfd` gọi `TaskDialogIndirect` của

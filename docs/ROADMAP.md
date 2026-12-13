@@ -1147,6 +1147,12 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#433 — chặng bài học qua player (S1.3b, phần 1)**: `player_launch` nhận snapshot `{ gameId, game }`
   qua cùng `validate_snapshot`; chặng gửi snapshot khi cờ bật; `player_bootstrap` có hạn + thử lại (hết cửa sổ
   chơi trắng). Cổng: `ui-player-flag-check` **4/4**, `ui-player-process-check` **13/13**, unit **132/132**.
+- [x] **#439 — S2: prototype Slint đọc THẬT thư viện** (`slint-preview`, feature riêng, binary riêng): 25 trò
+  từ `edugame.sqlite`, tiếng Việt đúng, 125/150 % đọc được; đọc DB 10–22 ms, tạo cửa sổ 64–96 ms; `cargo test
+  --lib slint_model` **7/7**. Ba lỗi thật (ScrollView import, vòng lặp ràng buộc khi ghim bề rộng, preferred
+  1100 quá lớn) + một lỗi ĐO (chụp ảnh không DPI-aware).
+- [ ] **S2b — quyết định bộ kiểm thử cho Slint**: chọn giữa tách logic (đã có 7/7) + so ảnh, và AccessKit;
+  phải có **một** cổng chạy được trước khi S3 bắt đầu.
 - [x] **#438 — trạng thái chuyển Rust**: đo lại toàn kho (Rust 20 900 · renderer 33 000 · services 17 134 dòng);
   `slint` chưa có trong build ⇒ **UI 0 % bằng Rust**, backend đã ra khỏi WebView (deno_core). S1 xong, S2 chưa
   bắt đầu — chặn bởi quyết định "bộ kiểm thử cho Slint".

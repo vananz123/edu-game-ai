@@ -27,6 +27,8 @@ pub mod embedded;
 pub mod illustration;
 pub mod lan;
 pub mod lesson;
+/// S2 — dữ liệu cho prototype giao diện Rust (thuần, không Slint, không Tauri): test bằng `cargo test --lib`.
+pub mod slint_model;
 mod scene;
 pub mod lesson_store;
 pub mod library;

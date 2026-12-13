@@ -7,6 +7,51 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #439 — S2 bắt đầu: prototype Slint đọc THẬT thư viện của giáo viên (25 trò) và chịu được 125/150 %
+
+**Đã dựng (nhát cắt S2 của `docs/PLAN_SLINT_PLAYER_SPLIT.md`).** Một cửa sổ **Slint 1.19** hiển thị trang Thư
+viện, đọc **trực tiếp `edugame.sqlite`** bằng `rusqlite` (chỉ-đọc), trong **binary riêng**
+`slint-preview` sau feature `slint-preview` — bản phát hành Tauri không đổi một dòng nào.
+
+| Tệp | Vai trò |
+| --- | --- |
+| `src-tauri/src/slint_model.rs` | dữ liệu thuần Rust (không Slint, không Tauri): đọc `games`, nhãn loại trò, đơn vị đếm, "Hôm nay / 3 ngày trước" |
+| `src-tauri/ui/library.slint` | giao diện: đầu trang + viên đếm + danh sách thẻ + trạng thái rỗng |
+| `src-tauri/src/bin/slint_preview.rs` | binary prototype; in `db=<ms> rows=<n>` và `window=<ms>` để đo |
+| `src-tauri/Cargo.toml` | feature `slint-preview` (`[[bin]]` `required-features`), `slint-build` gọi trong `build.rs` **chỉ khi** bật feature |
+
+**Đo được trên máy thật (dữ liệu thật, 25 trò):**
+- đọc SQLite + dựng model: **10–22 ms**
+- tạo cửa sổ Slint: **64–96 ms** (bản debug) — so với **338 ms** nạp trang WebView và **~4 000 ms** mở cửa sổ
+  chơi nguội (#431)
+- tiếng Việt: dấu hiển thị đúng bằng font hệ thống, không tofu, không cắt dấu
+- 125 % / 150 %: đọc được, không chồng chữ, tiêu đề dài **elide bằng dấu …** trong thẻ
+
+**Ba lỗi thật, và một lỗi ĐO:**
+1. **Cái cân sai trước cái cân đúng.** Ảnh chụp đầu tiên cho thấy nội dung "tràn ra ngoài cửa sổ" — nhưng đó là
+   **dụng cụ đo**: PowerShell không DPI-aware nên `GetWindowRect` trả kích thước ảo hoá (615×437 cho cửa sổ
+   900×600) và `CopyFromScreen` chỉ chụp phần góc trên-trái. Gọi `SetProcessDpiAwareness(2)` thì cửa sổ đo
+   đúng **922×656** và bố cục vốn đã đúng. *Một kết luận sai suýt được ghi vào hồ sơ.*
+2. **`ScrollView` không phải phần tử dựng sẵn** — phải `import { ScrollView } from "std-widgets.slint";`.
+3. **Ba cách "ghim chiều rộng" đều sai**: `viewport-width` đã bị deprecate; `content-width: self.width` và
+   `width: parent.width` tạo **vòng lặp ràng buộc** (Slint báo rõ đường đi). Cách đúng: bề rộng thẻ tính từ
+   `root.width - 48px`, còn `Text` phải có **bề rộng tường minh** mới `elide` được; viên đếm thì đặt bề rộng
+   **cố định** (tự co theo `preferred-width` thì bị đẩy ra ngoài khi chữ to lên).
+4. Thêm một điều chỉnh bố cục đo được: `preferred-width: 1100px` là quá lớn cho laptop 1366×768 ở 125 %;
+   hạ xuống **900×600** (min 620×420) mới vừa màn hình của giáo viên.
+
+**Kiểm tự động.** `cargo test --lib slint_model` — **7/7**: năm loại trò đếm đúng đơn vị của chính nó (câu / cặp /
+chặng), trò chưa có câu hỏi không hiện "0 câu", tiêu đề trống có câu thay thế, JSON hỏng **bỏ dòng** thay vì
+dựng dòng rác, mốc ISO-8601 → "Hôm nay/Hôm qua/N ngày trước", và thứ tự mới-nhất-trước đọc từ SQLite thật.
+
+**Đã chạy.** `cargo check` (mặc định, **không** feature) sạch · `cargo build --features slint-preview` OK ·
+`cargo test --lib slint_model` 7/7 · unit **132/132** · ảnh chụp 100/125/150 % trong `tests/ui/shots/`.
+
+**Chưa làm.** Chưa có **cổng tự động nhìn được giao diện Slint** (đó là quyết định treo S3) · prototype mới có
+trang Thư viện, chưa có nút/tương tác · chưa ghi công Slint vào `docs/THIRD_PARTY_NOTICES.md`.
+
+
+
 ### #438 — Trả lời "đã chuyển sang Rust thuần tới đâu": UI **0 %**, backend đã ra khỏi WebView
 
 **Số đo lại toàn kho (không phải ước lượng):**
@@ -42,8 +87,6 @@ chuyển sang Rust khi cần.
 **Chưa làm.** Chưa thêm `slint` vào build · chưa có cổng test nào cho Slint · chưa ghi công Slint vào
 `docs/THIRD_PARTY_NOTICES.md` (chỉ có nghĩa khi Slint thực sự được dùng).
 
-
-
 ### #437 — "Chạy cả bài" trong player: chặng tự nối, giáo viên không phải bấm gì (cổng 10/10)
 
 **Câu hỏi.** Chế độ "Chạy cả bài" là chế độ giáo viên **ngồi dạy** — không bấm gì giữa các chặng. Nó có còn
@@ -60,23 +103,3 @@ bấm nào của cổng. Tức `lessonStageFinished` → `lessonGameScheduleNext
 
 **Chưa làm.** "Tiếp tục" (resume câu đã dừng) trong player · chưa chạy trọn **cả năm chặng** bằng chế độ tự
 chuyển (cổng dừng sau chặng 2 để giữ thời gian chạy) · cờ vẫn mặc định TẮT.
-
-### #436 — Mạch dạy khép kín: "Sang Chặng 2" mở đúng chặng kế trong tiến trình player (cổng 9/9)
-
-**Việc làm.** Cổng `ui-lesson-session-player-check` thêm một phép đo cuối: từ khung *"🎉 Hoàn thành Chặng 1"*
-bấm **đúng nút `[data-lesson-complete-next]` của sản phẩm** ("Sang Chặng 2 →") và đòi **chặng 2** mở ra trong
-tiến trình player — engine thật, không khung dự phòng, tiêu đề đúng chặng kế.
-
-**Kết quả `9/9`:**
-- chơi hết chặng 1 trong player ⇒ phiên được app chính ghi (**120/120 điểm**), chặng `completed`;
-- khung chuyển chặng hiện trong cửa sổ chính với đúng câu *"Tiếp theo: Chặng 2 · Thử thách tình huống"*;
-- bấm "Sang Chặng 2 →" ⇒ player mở **"Chặng 2 — Tình huống"** (`engine:true, fallback:false`);
-- không tiến trình mồ côi, cổng dọn sạch bài học.
-
-Nghĩa là đường dạy thật — *vào bài → chạy chặng → xem kết quả → sang chặng kế* — đã đi trọn một vòng **giữa
-hai cửa sổ**, không cần thao tác nào ngoài những nút sản phẩm đang có.
-
-**Đã chạy.** `check:ui-test-syntax` 0 · cổng **9/9** trên binary #435 (cờ bật).
-
-**Chưa làm.** "Tiếp tục" (resume đúng câu đã dừng) khi chặng chạy trong player — cần kênh tiến trình hai chiều
-· chưa đo đường "Chạy cả bài" tự chuyển chặng khi chặng chạy trong player · cờ vẫn mặc định TẮT.
