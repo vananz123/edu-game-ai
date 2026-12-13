@@ -7,6 +7,43 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #438 — Trả lời "đã chuyển sang Rust thuần tới đâu": UI **0 %**, backend đã ra khỏi WebView
+
+**Số đo lại toàn kho (không phải ước lượng):**
+
+| Khu vực | Tệp | Dòng |
+| --- | --- | --- |
+| Rust (`src-tauri/src`) | 40 | **20 900** |
+| Renderer (WebView2) | 84 | **33 000** |
+| Services (TypeScript, chạy trong V8 `deno_core` ở tiến trình chính) | 45 | **17 134** |
+| `game-engine` | 9 | 1 921 |
+| `shared` | 21 | 7 788 |
+
+**Kết luận trung thực:** `slint` **không có** trong `src-tauri/Cargo.toml` lẫn `Cargo.lock` ⇒ **0 dòng UI bằng
+Rust**. Toàn bộ giao diện vẫn là WebView2 + classic scripts. Cái đã ra khỏi WebView là **backend**: SQLite,
+`.egame`, đọc tài liệu, AI HTTP, LAN, auth, chẩn đoán, tiến trình player — 20,9k dòng Rust sau 112+ kênh, và
+TypeScript còn lại chạy trong V8 nhúng chứ **không** chạy trong webview.
+
+**Đo tiến độ theo nhát cắt của `docs/PLAN_SLINT_PLAYER_SPLIT.md`:**
+
+- **S1 (player tách rời): XONG** — bốn cổng live: session **10/10** · stage **5/5** · flag **4/4** · process **13/13**;
+  mở nguội ~4,0 s (338 ms là nạp trang), ~1,4 s mỗi chặng trong phiên dạy.
+- **S2 (prototype Slint): CHƯA BẮT ĐẦU** — chặn bởi một quyết định chưa làm: **bộ kiểm thử cho Slint**. 90 cổng
+  hiện tại đo qua CDP; Slint không có CDP.
+- **S3 (service ra khỏi Tauri): MỘT PHẦN, khác bản kế hoạch** — service đã ra khỏi WebView (đúng mục tiêu) nhưng
+  vẫn là TypeScript trong `deno_core`, **chưa phải Rust**.
+
+**Dấu hiệu tốt:** trong 45 tệp `services`, chỉ **8** còn chạm DOM (trước là 24/75) — phần lớn đã sẵn sàng để
+chuyển sang Rust khi cần.
+
+**Đã làm.** Cập nhật `docs/PLAN_SLINT_PLAYER_SPLIT.md` §9b: bảng trạng thái S1 (cũ, còn ghi 🟡/❌ cho những việc
+đã xong #424–#437) thay bằng trạng thái thật + tỉ lệ mã + ba việc phải quyết trước S2.
+
+**Chưa làm.** Chưa thêm `slint` vào build · chưa có cổng test nào cho Slint · chưa ghi công Slint vào
+`docs/THIRD_PARTY_NOTICES.md` (chỉ có nghĩa khi Slint thực sự được dùng).
+
+
+
 ### #437 — "Chạy cả bài" trong player: chặng tự nối, giáo viên không phải bấm gì (cổng 10/10)
 
 **Câu hỏi.** Chế độ "Chạy cả bài" là chế độ giáo viên **ngồi dạy** — không bấm gì giữa các chặng. Nó có còn
@@ -23,8 +60,6 @@ bấm nào của cổng. Tức `lessonStageFinished` → `lessonGameScheduleNext
 
 **Chưa làm.** "Tiếp tục" (resume câu đã dừng) trong player · chưa chạy trọn **cả năm chặng** bằng chế độ tự
 chuyển (cổng dừng sau chặng 2 để giữ thời gian chạy) · cờ vẫn mặc định TẮT.
-
-
 
 ### #436 — Mạch dạy khép kín: "Sang Chặng 2" mở đúng chặng kế trong tiến trình player (cổng 9/9)
 
@@ -45,32 +80,3 @@ hai cửa sổ**, không cần thao tác nào ngoài những nút sản phẩm �
 
 **Chưa làm.** "Tiếp tục" (resume đúng câu đã dừng) khi chặng chạy trong player — cần kênh tiến trình hai chiều
 · chưa đo đường "Chạy cả bài" tự chuyển chặng khi chặng chạy trong player · cờ vẫn mặc định TẮT.
-
-### #435 — Chơi hết một chặng trong player: ghi kết quả + mời "Sang Chặng 2" (và hai lỗi thật của lớp chặn)
-
-**Việc làm.** Khi chặng chạy trong tiến trình player, không có `wireResultSession` nào chạy trong cửa sổ chính,
-nên chặng không bao giờ được đánh dấu xong và giáo viên không thấy lời mời chuyển chặng. Nay: sau khi mở player,
-app chính **theo dõi `playerStatus`**; khi cửa sổ chơi đóng thì **đối soát** với phiên vừa ghi — có phiên ⇒ ghi
-`completed` + điểm qua đúng `lessonStageFinished` và hiện khung "Hoàn thành Chặng 1 … Sang Chặng 2"; không có
-phiên (giáo viên đóng giữa ván) ⇒ ghi `interrupted`. Một nguồn sự thật duy nhất: bảng phiên.
-
-**Hai lỗi thật, chỉ lộ khi chơi hết một ván trong player:**
-
-1. **Kết quả không bao giờ tới app chính.** Màn kết quả hiện *"Chưa lưu được kết quả. Bấm Thử lưu lại"*, bấm
-   lại vẫn hỏng, tiến trình chơi treo. Nguyên nhân đo được: `window.__TAURI__.core` **ĐÓNG BĂNG**
-   (`Object.isFrozen(core) === true`, `invoke` không cấu hình lại được), nên mọi cách vá `core.invoke` đều
-   ném lỗi trong im lặng — lớp chặn cũ chưa bao giờ được cài. Thêm nữa `desktop-adapter-tauri` **giữ** bản
-   chụp `api.core.invoke` lúc dựng. Vá: lớp chặn **thay cả `__TAURI__.core`** bằng một lớp kế thừa (descriptor
-   của `core` là `configurable+ writable`, đã kiểm live) và **chờ** `__TAURI__` xuất hiện (20 ms × 500);
-   adapter đọc `api.core.invoke` **lúc gọi**.
-2. **Cổng #433b đỏ vì lý do không liên quan.** Nó bấm nút "Mở bài học" trong danh sách, mà danh sách chỉ đọc
-   kho khi CHƯA có dữ liệu (họ lỗi #410) ⇒ lượt chạy sau một cổng khác không thấy bài vừa seed. Vá: cổng mở
-   bài bằng đúng hàm `lessonGameOpen` — phép đo của nó là **nút chạy chặng**, không phải danh sách.
-
-**Kết quả (binary mới, cờ bật):** `ui-lesson-session-player-check` **8/8** — chơi hết chặng 1:
-`{"panel":true,"status":"completed","points":120,"max":120}`, khung ghi *"🎉 Hoàn thành Chặng 1: … 120/120 điểm
-· Tiếp theo: Chặng 2 · Thử thách tình huống"* · `ui-lesson-stage-player-check` **5/5** ·
-`ui-player-flag-check` **4/4** · `ui-player-process-check` **13/13** · unit **132/132**.
-
-**Chưa làm.** Chưa đo "Tiếp tục" (resume câu đã dừng) khi chặng chạy trong player · chưa thử bấm "Sang Chặng 2"
-để đi tiếp cả bài trong một mạch · cờ vẫn mặc định TẮT.

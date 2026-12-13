@@ -163,28 +163,58 @@ lớn** và chỉ nên bắt đầu sau khi S2 trả lời được câu hỏi v
 | Hai tiến trình cùng SQLite | khoá ghi, dữ liệu lệch | Đã chốt trong thiết kế: chỉ app chính ghi |
 | Player crash giữa tiết học | giáo viên mất điểm của cả lớp | Player gửi `progress`; app chính lưu tạm sau mỗi chặng |
 
-## 9b. Trạng thái S1 (đã làm — #423)
+## 9b. Trạng thái thật (cập nhật #437) — S1 xong, S2 **chưa bắt đầu**
 
-Nhát cắt **S1.1** đã xong và được đo bằng cổng `tests/ui/ui-player-process-check.js` **11/11**:
+### S1 — Player tách rời: **XONG** (đo bằng bốn cổng live)
 
 | Việc của S1 | Trạng thái |
 | --- | --- |
-| Mở app chính không có tiến trình chơi | ✅ 1 tiến trình |
-| Bấm chơi mở đúng một tiến trình riêng | ✅ `--player`, đếm bằng `Get-CimInstance` |
+| Mở app chính không có tiến trình chơi | ✅ 1 tiến trình (`ui-player-process-check`) |
+| Bấm chơi mở đúng một tiến trình riêng | ✅ `--player` |
 | Snapshot đi qua IPC, không qua dòng lệnh/tệp/đĩa | ✅ stdin của tiến trình con |
-| Player không có quyền thư viện/SQLite/AI | ✅ chỉ 3 lệnh được đăng ký |
-| Kết quả do app chính ghi, đúng schema phiên | ✅ `library:save-session`, đọc lại bảng phiên |
-| Đóng/kết thúc ⇒ tiến trình chết | ✅ |
-| Kill giữa ván ⇒ app chính sống, không mất dữ liệu | ✅ |
+| Player không có quyền thư viện/SQLite/AI | ✅ chỉ 4 lệnh được đăng ký |
+| Kết quả do app chính ghi, đúng schema phiên | ✅ `library:save-session` → `sessions` |
+| Đóng/kết thúc ⇒ tiến trình chết · kill giữa ván ⇒ app sống | ✅ |
 | Một cửa sổ chơi | ✅ ván thứ hai bị từ chối |
-| **Năm engine chạy trong player** | 🟡 S1.2a xong cho `quiz` (engine thật, #424); 4 loại còn lại chưa đo |
-| **Nút "Chơi" của sản phẩm dùng player** | 🟡 #425: kênh façade đã có; **nút chưa đổi** (S1.3) |
-| **Tỉa tài nguyên + `.exe` riêng** | ❌ S1.3 |
-| **Đo thời gian mở cửa sổ chơi** | ✅ #425: **4 111 ms** (façade → engine hiện câu hỏi đầu) |
+| **Năm engine chạy trong player** | ✅ #427/#428 · `ui-player-flag-check` **4/4** |
+| **Nút "Chơi" của sản phẩm dùng player** | ✅ #428 (cờ `EDUGAME_PLAYER_UI`, mặc định TẮT) |
+| **Chặng của Bài học trò chơi dùng player** | ✅ #433/#433b/#434/#435/#436/#437 — `ui-lesson-session-player-check` **10/10** |
+| Thời gian mở cửa sổ chơi | ✅ **~4,0 s** khi mở nguội từ thẻ thư viện (#431: 338 ms là nạp trang, phần còn lại là WebView2 khởi động) · **~1,4 s** mỗi chặng trong một phiên dạy (#434) |
+| **Tỉa tài nguyên + `.exe` riêng** | ❌ chưa làm — và #431 đã chứng minh tỉa **không** giúp tốc độ; nó chỉ có giá trị ranh giới |
 
-Hai quyết định thực thi khác bản kế hoạch, có ghi trong `DECISIONS #423`: IPC dùng **stdio của tiến trình con**
-thay cho named pipe (chặt hơn, không cần crate WinAPI), và player hiện là **cùng một `.exe` ở chế độ `--player`**
-(chưa tách crate cho tới khi tài nguyên được tỉa).
+### S2 — Prototype Slint: **chưa bắt đầu (0 dòng)**
+
+`slint` không có trong `src-tauri/Cargo.toml` lẫn `Cargo.lock`. Toàn bộ giao diện vẫn là WebView2 + classic scripts.
+Đây là câu trả lời trung thực cho câu "đã chuyển sang Rust thuần tới đâu": **phần UI: 0 %**.
+
+### S3 — Dịch vụ ra khỏi Tauri: **một phần, theo cách khác bản kế hoạch**
+
+Bản kế hoạch hình dung `LibraryService`/`LessonService`/… **viết bằng Rust**. Thực tế hiện nay: các dịch vụ ấy
+chạy trong **một V8 nhúng (`deno_core 0.413`)** ở tiến trình chính, sau một lớp kênh ổn định (`library:*`,
+`lesson:*`, `scene:*`, 112+ kênh). Kết quả:
+
+- ✅ backend **không còn phụ thuộc WebView** (đúng mục tiêu của S3);
+- ❌ nhưng cũng **chưa phải Rust** — vẫn là TypeScript, chỉ đổi chỗ chạy.
+
+### Tỉ lệ mã hiện tại (đo lại 2026-12-13)
+
+| Khu vực | Tệp | Dòng |
+| --- | --- | --- |
+| Rust (`src-tauri/src`) | 40 | **20 900** |
+| Renderer (WebView) | 84 | **33 000** |
+| Services (chạy trong V8 ở tiến trình chính) | 45 | **17 134** |
+| `game-engine` (dùng chung) | 9 | 1 921 |
+| `shared` | 21 | 7 788 |
+
+Trong 45 tệp `services`, chỉ **8** tệp còn chạm DOM (trước đây 24/75) — phần lớn đã sạch để chuyển đi nơi khác.
+Bộ kiểm thử hiện có: **90 cổng UI** (CDP) + **132 suite unit**.
+
+### Ba việc phải quyết trước khi S2 được phép chạy
+
+1. **Bộ kiểm thử cho Slint** (rủi ro lớn nhất): 90 cổng hiện tại đo qua CDP — Slint **không có CDP**. Phải chọn
+   AccessKit / tách logic khỏi UI / so ảnh, và phải có **một** cổng chạy được trước khi S3 bắt đầu.
+2. **Phạm vi S2**: làm thư viện + cài đặt trước, giữ editor trong WebView một cửa sổ riêng (cắt phạm vi).
+3. **Công ghi Slint** vào `docs/THIRD_PARTY_NOTICES.md` (chưa thêm — chỉ có nghĩa khi Slint thực sự được dùng).
 
 ## 10. Việc làm ngay (đề xuất đợt tới)
 
