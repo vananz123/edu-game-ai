@@ -7,6 +7,42 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #455 — S5d: sửa CẶP GHÉP của trò ghép cặp (luật riêng, không dùng lại được của câu hỏi)
+
+**Việc làm.** `pair_edit_model.rs` — trò ghép cặp **không** có `questions`; nội dung của nó là
+`matchingGame.pairs[{id, left, right, …}]`. Vì vậy nó cần bộ luật riêng: đọc, sửa, thêm, xoá cặp.
+
+**Bốn luật (đều có test):**
+1. **Trộn:** chỉ `left`/`right` của cặp được sửa. `id`, **các trường tài nguyên của cặp** (thử bằng `emoji: ☀️`)
+   và mọi cài đặt trò (`mode`, `connectionTemplate`, `pointsPerPair`) **nguyên vẹn** — kiểm bằng cách đọc lại
+   `data_json` từ đĩa.
+2. **Không xoá xuống dưới 2 cặp:** trò ghép cặp cần ≥ 2 cặp mới chơi được; bấm nhầm không làm hỏng trò.
+3. **Kiểm trước khi ghi:** vế rỗng · vế dài quá 120 ký tự · **hai vế giống nhau** (ghép với chính nó thì vô nghĩa) ⇒
+   lỗi, **byte tệp không đổi**.
+4. **Đúng loại trò:** gọi `pairs` trên trò trắc nghiệm ⇒ "Trò chơi này không phải trò ghép cặp", **không** tự tạo
+   `matchingGame` rỗng.
+
+**Thêm cặp:** cặp mới có nội dung giữ chỗ **hợp lệ ngay** (`Vế trái mới` / `Vế phải mới`) và mã không trùng mã cũ
+(`pair1`, `pair2`, …); kiểm bằng tập hợp mã duy nhất.
+
+**CLI:** `pairs list <id>` · `pairs set <id> --index N --left … --right …` · `pairs add <id> [--after N]` ·
+`pairs delete <id> --index N` (cột cuối in `có-tài-nguyên` để thấy cặp nào có hình riêng). Cổng
+`cli_library_gate` **11 → 12/12**: sửa cặp 0 giữ `id` + `emoji` + `connectionTemplate`, cặp khác không đụng; xoá
+một cặp rồi xoá tiếp ⇒ **từ chối**, byte tệp không đổi; hai vế giống nhau ⇒ từ chối; trò trắc nghiệm ⇒ từ chối.
+
+**Đo trên dữ liệu thật:** thư viện thật của máy **không có trò ghép cặp nào** (13 trắc nghiệm + 12 tình huống), nên
+phần này chỉ kiểm bằng dữ liệu dựng trong cổng. Ghi lại để không ai tưởng nó đã chạy trên bài thật của giáo viên.
+
+**Đã chạy.** `cargo test --lib` **263 → 269/269** (6 test `pair_edit_model`) · `cli_library_gate` **12/12** ·
+`slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm.** Chưa có **trang Cặp ghép trong Slint** (model + CLI đã sẵn; cần một trang thứ năm và cổng bố cục) ·
+chưa sửa được câu hỏi của **kho báu** (`treasureHunt.stages[i].question`, khoá giải thích là `explanation`) và
+**đường đua** (`race.questions`, cũng `explanation`) — hai khuôn này khác tên khoá nên cần luật riêng, không gộp
+vào trang Câu hỏi được.
+
+
+
 ### #454 — Phát hành v0.5.10 (và một lỗi chặn phát hành do chính các nhát trước tạo ra)
 
 **Việc làm.** Chốt mốc #420–#453: tăng phiên bản ở **sáu chỗ** (`package.json`, `package-lock.json`,
@@ -31,8 +67,6 @@ mới (chạy 10 giây, không lỗi, rồi tắt).
 **Nói rõ bản phát hành này CÓ gì và KHÔNG có gì.** Có: trình chơi tách tiến trình (bật bằng biến môi trường) và ba
 lỗi thật đã sửa. **Không** có: giao diện Rust/Slint (prototype dựng riêng, feature tắt), sinh câu hỏi bằng AI trong
 ứng dụng, thanh toán.
-
-
 
 ### #453 — S3 phần 2: transport HTTP THẬT, đo được trên máy chủ giả (không tốn một đồng nào)
 
@@ -66,35 +100,3 @@ rỗng — sửa bằng escape tường minh trên một dòng.
 dựng trò từ bài giảng), gọi thật cần **token đăng nhập** của giáo viên mà CLI không có, và **TLS chưa làm**. Vì vậy
 **chưa có lần gọi thật nào** và **chưa đo chi phí thật** của một lần sinh câu hỏi. Nút "Sinh câu hỏi" trong Slint
 chưa có.
-
-### #452 — S3 phần 1: `AiService` bằng Rust, kiểm được **không cần mạng**
-
-**Việc làm.** `ai_service_model.rs` — mảnh cuối của S3, nhưng nhát này **cố ý chưa gọi mạng**. Mọi thứ nguy hiểm
-của AI đều nằm quanh lời gọi mạng (prompt sai, phân tích JSON sai, **rò khoá vào log/lỗi**), và cả ba kiểm được
-offline. Nối HTTP là bước sau, khi ba chỗ ấy đã có test.
-
-**Bốn luật (đều có test):**
-1. **Cấu hình phải thật:** đọc `settings.json` (qua `settings_view_model::read_view`) và **từ chối** khi ngoại
-   tuyến · chưa có khoá · chưa chọn mô hình · tệp cài đặt hỏng · số câu ngoài 1–20 · chủ đề rỗng.
-2. **Khoá không bao giờ đi ra ngoài:** mọi lỗi và mọi dòng in đều qua `redact` — che khoá đã biết **và** che cả
-   mẫu `AIza…` (khoá Google) khi ta không biết khoá cụ thể.
-3. **Phản hồi của mô hình là DỮ LIỆU KHÔNG TIN ĐƯỢC:** đọc JSON (chịu được ```json fence và lời dẫn Việt), rồi
-   **loại** từng câu sai khuôn — nội dung rỗng, dưới 2 phương án, quá 6, đáp án ngoài danh sách, phương án trùng.
-   Không câu nào dùng được ⇒ lỗi nói rõ ("N câu bị loại vì sai khuôn"), **không** im lặng trả danh sách rỗng.
-4. **Nhận cả hai khuôn thật:** `options` dạng chuỗi hoặc `{id,text}`, và `correct_index` hoặc `correctOptionId`
-   (ánh xạ id → chỉ số). Trả nhiều hơn số đặt thì **cắt bớt**.
-
-**Cổng gọi mạng là một trait** (`AiTransport`) nên test dùng bản giả: `generate()` chạy trọn hai bước *chuẩn bị →
-phân tích* mà không mở socket nào. Đây cũng là cách kiểm "lỗi transport chứa khoá thì ra ngoài đã bị che".
-
-**CLI (đo được, không cần mạng):**
-`ai prepare --topic … [--subject --grade --count]` in mô hình + prompt + dòng "chưa gọi mạng";
-`ai parse --file <phản hồi đã lưu>` kiểm một phản hồi thật trên đĩa. Cả hai chạy trên `settings.json` thật của máy:
-`model gemini-3.5-flash-lite · mode online`.
-
-**Đã chạy.** `cargo test --lib` **250 → 258/258** (8 test mới cho `ai_service_model`) · `cli_library_gate`
-**9 → 10/10** (thêm test: prepare đúng mô hình, ngoại tuyến bị từ chối, thiếu khoá bị từ chối, parse phản hồi có
-fence, parse rác báo lỗi) · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm (và phải làm trước khi bật):** chưa có transport HTTP thật (Gemini/gateway) · chưa đếm/hạn mức theo tài
-khoản · chưa có nút "Sinh câu hỏi" trong giao diện Slint · chưa đo chi phí một lần sinh.

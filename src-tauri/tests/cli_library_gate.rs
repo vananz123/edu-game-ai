@@ -604,3 +604,97 @@ fn cli_ai_live_đi_qua_đường_mạng_thật_tới_máy_chủ_giả() {
     assert!(String::from_utf8_lossy(&no_url.stderr).contains("--token-file"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S5d — `pairs` sửa dược CẶP GHÉP thật: giữ `id` + emoji của cặp, không đụng cài đặt trò, không cho xoá dưới
+/// 2 cặp, và từ chối trò không phải ghép cặp.
+#[test]
+fn cli_sửa_cặp_ghép_giữ_tài_nguyên_và_chặn_xoá_quá_ít() {
+    use serde_json::json;
+
+    let dir = std::env::temp_dir().join(format!("eg-cli-pairs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    // Gieo một trò GHÉP CẶP thật (3 cặp, cặp đầu có emoji riêng).
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở sqlite");
+    let game = json!({
+        "id": "m1", "title": "Ghép cặp", "template": "matching", "questions": [],
+        "matchingGame": {
+            "mode": "connection", "connectionTemplate": "orion", "pointsPerPair": 10,
+            "pairs": [
+                { "id": "p1", "left": "Mặt trời", "right": "Ngôi sao", "emoji": "☀️" },
+                { "id": "p2", "left": "Mặt trăng", "right": "Vệ tinh" },
+                { "id": "p3", "left": "Trái đất", "right": "Hành tinh" }
+            ]
+        }
+    });
+    connection
+        .execute(
+            "INSERT INTO games (id, title, subject, grade, topic, template, created_at, updated_at, data_json)
+             VALUES ('m1','Ghép cặp','Tự nhiên','3','','matching','2026-12-01T08:00:00.000Z','2026-12-01T08:00:00.000Z',?1)",
+            rusqlite::params![game.to_string()],
+        )
+        .unwrap();
+    drop(connection);
+
+    let listed = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("pairs").arg("list").arg("m1").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(listed.status.success(), "{}", String::from_utf8_lossy(&listed.stderr));
+    let text = String::from_utf8(listed.stdout).expect("stdout UTF-8");
+    assert!(text.contains("0	Mặt trời	Ngôi sao	có-tài-nguyên"), "{text}");
+    assert!(text.contains("1	Mặt trăng	Vệ tinh	"), "cặp không có tài nguyên thì để trống cột cuối: {text}");
+
+    // Sửa cặp 0: đổi chữ, giữ id + emoji + cài đặt trò.
+    let saved = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("pairs").arg("set").arg("m1").arg("--index").arg("0")
+        .arg("--left").arg("  Mặt trời  ").arg("--right").arg("Sao")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(saved.status.success(), "{}", String::from_utf8_lossy(&saved.stderr));
+    assert!(String::from_utf8(saved.stdout).unwrap().contains("0	Mặt trời	Sao	có-tài-nguyên"));
+
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở lại sqlite");
+    let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='m1'", [], |row| row.get(0)).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(value["matchingGame"]["pairs"][0]["id"], "p1");
+    assert_eq!(value["matchingGame"]["pairs"][0]["emoji"], "☀️", "emoji của cặp phải còn");
+    assert_eq!(value["matchingGame"]["connectionTemplate"], "orion", "cài đặt trò phải nguyên vẹn");
+    assert_eq!(value["matchingGame"]["pairs"][1]["left"], "Mặt trăng", "cặp khác không đổi");
+
+    // Xoá 1 cặp ⇒ còn 2; xoá tiếp ⇒ TỪ CHỐI, tệp không đổi.
+    let deleted = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("pairs").arg("delete").arg("m1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(deleted.status.success(), "{}", String::from_utf8_lossy(&deleted.stderr));
+    let before = std::fs::read(dir.join("edugame.sqlite")).unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("pairs").arg("delete").arg("m1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("ít nhất 2 cặp"));
+    assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before);
+
+    // Hai vế giống nhau ⇒ từ chối (không ghép được gì).
+    let same = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("pairs").arg("set").arg("m1").arg("--index").arg("0")
+        .arg("--left").arg("Mặt trăng").arg("--right").arg("Mặt trăng").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(same.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&same.stderr).contains("giống nhau"));
+
+    // Trò KHÔNG phải ghép cặp ⇒ lỗi rõ ràng thay vì tạo `matchingGame` rỗng.
+    let wrong = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("pairs").arg("set").arg("g1").arg("--index").arg("0")
+        .arg("--left").arg("A").arg("--right").arg("B").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(wrong.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("không phải trò ghép cặp"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

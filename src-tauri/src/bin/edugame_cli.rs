@@ -16,6 +16,7 @@ use edugame_studio_tauri_lib::ai_http_transport::{text_from_response, HttpTransp
 use edugame_studio_tauri_lib::ai_service_model::{parse_questions, prepare, redact, AiJob};
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
+use edugame_studio_tauri_lib::pair_edit_model::{add_pair, delete_pair, read_pairs, save_pair, PairView};
 use edugame_studio_tauri_lib::question_edit_model::{
     add_question, delete_question, move_question, read_questions, save_question,
 };
@@ -36,6 +37,10 @@ const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edu
      edugame-cli games add-question <id> [--after <số>] [--data-dir <dir>]
      edugame-cli games delete-question <id> --index <số> [--data-dir <dir>]
      edugame-cli games move-question <id> --index <số> --delta <1|lên-xuống: -1 hoặc 1> [--data-dir <dir>]
+     edugame-cli pairs list <id> [--data-dir <dir>]
+     edugame-cli pairs set <id> --index <số> --left <vế trái> --right <vế phải> [--data-dir <dir>]
+     edugame-cli pairs add <id> [--after <số>] [--data-dir <dir>]
+     edugame-cli pairs delete <id> --index <số> [--data-dir <dir>]
      edugame-cli ai prepare --topic <chủ đề> [--subject <môn>] [--grade <lớp>] [--count <số>] [--data-dir <dir>]
      edugame-cli ai parse --file <tệp phản hồi JSON> [--count <số>] [--data-dir <dir>]
      edugame-cli ai live --topic <chủ đề> --url <http://…/v1/generate> --token-file <tệp chứa token>
@@ -86,6 +91,8 @@ fn main() -> ExitCode {
     let mut count_arg: Option<String> = None;
     let mut file_arg: Option<String> = None;
     let mut url_arg: Option<String> = None;
+    let mut left_arg: Option<String> = None;
+    let mut right_arg: Option<String> = None;
     let mut token_file_arg: Option<String> = None;
     let mut index = 0;
     while index < args.len() {
@@ -157,6 +164,26 @@ fn main() -> ExitCode {
                 }
                 None => {
                     eprintln!("--correct cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--left" => match args.get(index + 1) {
+                Some(value) => {
+                    left_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--left cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--right" => match args.get(index + 1) {
+                Some(value) => {
+                    right_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--right cần một giá trị");
                     return ExitCode::from(2);
                 }
             },
@@ -473,6 +500,92 @@ fn main() -> ExitCode {
                 }
             }
         }
+        ("pairs", "list") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("pairs list cần mã trò");
+                return ExitCode::from(2);
+            };
+            match read_pairs(&db, &game_id) {
+                Ok(pairs) => {
+                    print_pairs(&pairs);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ("pairs", "set") => {
+            let (Some(game_id), Some(index_text)) = (positional.first().cloned(), index_arg.clone()) else {
+                eprintln!("pairs set cần mã trò và --index");
+                return ExitCode::from(2);
+            };
+            let (Some(left), Some(right)) = (left_arg.clone(), right_arg.clone()) else {
+                eprintln!("pairs set cần --left và --right");
+                return ExitCode::from(2);
+            };
+            let Ok(index) = index_text.trim().parse::<usize>() else {
+                eprintln!("--index phải là số thứ tự cặp (bắt đầu từ 0)");
+                return ExitCode::from(2);
+            };
+            match save_pair(&db, &game_id, index, &left, &right) {
+                Ok(pairs) => {
+                    print_pairs(&pairs);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ("pairs", "add") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("pairs add cần mã trò");
+                return ExitCode::from(2);
+            };
+            let after = match index_arg.clone() {
+                Some(text) => match text.trim().parse::<i64>() {
+                    Ok(value) => value,
+                    Err(_) => {
+                        eprintln!("--after phải là số thứ tự cặp (hoặc -1 để chèn lên đầu)");
+                        return ExitCode::from(2);
+                    }
+                },
+                None => i64::MAX,
+            };
+            match add_pair(&db, &game_id, after) {
+                Ok(pairs) => {
+                    print_pairs(&pairs);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ("pairs", "delete") => {
+            let (Some(game_id), Some(index_text)) = (positional.first().cloned(), index_arg.clone()) else {
+                eprintln!("pairs delete cần mã trò và --index");
+                return ExitCode::from(2);
+            };
+            let Ok(index) = index_text.trim().parse::<usize>() else {
+                eprintln!("--index phải là số thứ tự cặp (bắt đầu từ 0)");
+                return ExitCode::from(2);
+            };
+            match delete_pair(&db, &game_id, index) {
+                Ok(pairs) => {
+                    print_pairs(&pairs);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
         ("games", "move-question") => {
             let Some(game_id) = positional.first().cloned() else {
                 eprintln!("games move-question cần mã trò");
@@ -702,4 +815,11 @@ fn run_ai(
 fn data_dir_flag(args: &[String]) -> Option<std::path::PathBuf> {
     let position = args.iter().position(|arg| arg == "--data-dir")?;
     args.get(position + 1).map(std::path::PathBuf::from)
+}
+
+/// Một dòng một cặp: thứ tự · vế trái · vế phải · có tài nguyên riêng hay không.
+fn print_pairs(pairs: &[PairView]) {
+    for pair in pairs {
+        println!("{}	{}	{}	{}", pair.index, pair.left, pair.right, if pair.has_asset { "có-tài-nguyên" } else { "" });
+    }
 }
