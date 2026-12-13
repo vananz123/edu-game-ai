@@ -7,6 +7,34 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #427/#428 — Ba engine còn lại chạy trong player + cờ `EDUGAME_PLAYER_UI` cho nút "Chơi"
+
+**#427 — 3 engine vào cổng, fixture theo đúng luật.** `ui-player-process-check` **12 → 13/13**: thêm phép đo
+"matching · treasure-hunt · race mở được tiến trình chơi". Fixture học từ chính bộ kiểm định, không đoán:
+`questions: []` ở mọi template (`library-ops.ts:174`); treasure stage cần `id` + `name` +
+`question.prompt` + `options[{id,text}]` + `correctOptionId`; race cần `teams[{id,name}]`, `trackLength` 3–100,
+`maxRounds` 1–50, `cells: []`, và câu hỏi có `id` + `correctOptionId`. Kèm hai sửa cổng để hết **lệ thuộc thứ
+tự**: cổng tự `playerStop` trước mỗi nhóm phép đo (vòng đời tiến trình), và phép đo "một cửa sổ chơi" dựng
+một cặp mở MỚI thay vì tin player của phép đo trước còn sống. Cổng tự xoá cả ba trò fixture.
+
+**#428 — cờ mở đường "Chơi" qua player, mặc định TẮT.** `player::ui_enabled()` đọc `EDUGAME_PLAYER_UI=1` lúc
+khởi động; cờ đi ra renderer qua **`app:info`** (`player_ui`) — thử `shell:info` thì façade từ chối ("không có
+trong hợp đồng desktop"), và đó là lý do cờ nằm ở `appInfo`. `controller.ts` nhánh `action === 'play'`: đọc cờ
+**một lần** ở lần bấm đầu, cờ bật ⇒ `desktop.call('playerLaunch', game.id)`; cờ tắt hoặc lỗi ⇒ đường cũ
+(`playGame`). Mặc định không có biến môi trường thì hành vi y như trước.
+
+**Đo được (CDP trên binary mới).** `desktop.call('appInfo').playerUi === true` khi chạy với
+`EDUGAME_PLAYER_UI=1`; bấm nút **"Chơi ngay"** của thẻ thư viện ⇒ `player_status.running === true` (tiến trình
+chơi mở), `window.egPlayerUi === true`. Không có biến ⇒ cờ `false`, nút giữ đường cũ.
+
+**Đã chạy.** `tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** ·
+`npm run build` + `build:tauri` + `cargo tauri build` OK · `ui-player-process-check` **13/13** trên binary mới
+(chạy **không** bật cờ, để chắc đường mặc định không đổi).
+
+**Chưa kiểm.** Cờ bật trên một phiên dài với nhiều trò khác nhau (mới đo 1 trò quiz + 3 trò fixture trong
+cổng) · trình chiếu/LAN khi đi qua player (nút có, backend chưa nối) · thời gian mở 4 111 ms chưa đo lại sau
+khi thêm cờ · chưa tỉa tài nguyên (player vẫn nạp 48 script).
+
 ### #426 — Công thức fixture cho 3 engine còn lại (đo được, chưa đưa vào cổng)
 
 **Việc làm.** Thử mở `matching` / `treasure-hunt` / `race` trong player bằng fixture tự dựng, để nối phép đo
@@ -63,36 +91,3 @@ cờ bật/tắt để còn đường quay lại) · `matching`/`treasure-hunt`/
 thử tự dựng đều bị `saveGame` từ chối ("Dữ liệu trò chơi không hợp lệ") vì luật kiểm định của mỗi template
 đòi nhiều trường hơn bản tối thiểu — cần fixture sinh từ chính trình soạn thảo, không phải tự đoán hình dạng ·
 chưa tỉa tài nguyên.
-
-### #424 — Player chạy SÂN CHƠI THẬT của sản phẩm (S1.2a: engine quiz trong tiến trình chơi)
-
-**Việc làm.** S1.1 mới chứng minh đường ống; cửa sổ chơi còn là khung đọc snapshot. Nay cửa sổ chơi nạp
-**chính** sân chơi của sản phẩm: `player.html` là một **tập con** của `src/index.html` (48/94 script, cùng thứ
-tự, bỏ mọi `pages/`, `features/wizard/`, `features/editor/`, `account`, `settings`, `bootstrap`, `controller`,
-`render`, `lesson-*`, sidebar) rồi gọi `playGame(game)` — đúng hàm mà nút "Chơi" của ứng dụng gọi. Không có
-engine thứ hai, không có luật tính điểm thứ hai.
-
-1. `src/renderer/player/player-shim.ts` (mới) — nạp TRƯỚC mọi script renderer: chặn `invoke_channel` để
-   `library:save-session` đi thẳng vào `player_finish`, mọi kênh khác trả `null`. Nhờ vậy `results.ts` (đường
-   của sản phẩm) chạy nguyên vẹn, và **schema phiên không có bản sao thứ hai**.
-2. `src/renderer/player/player-app.ts` — viết lại: `player_bootstrap` → `playGame(snapshot.game)`; nếu sân chơi
-   không mở được thì hiện khung dự phòng (đọc snapshot + nút đóng + kết quả tối thiểu), **không bao giờ trắng**.
-3. `src/player.html` — `#modalRoot` + `#toastRoot`, CSS của sản phẩm, và CSS cho khung dự phòng.
-4. `tests/ui/ui-player-process-check.js` — phép đo cũ ("tiêu đề + số câu") đổi thành phép đo **engine thật**:
-   `#modalRoot .modal` tồn tại, **không** có `.player-fallback`, ≥2 nút đáp án, tiêu đề trong `.play-head` khớp
-   trò vừa gửi; kênh kết quả vẫn là `player_finish` (cùng đường với nút kết thúc của engine).
-
-**Cổng `ui-player-process-check` 11/11 trên binary mới** — gồm cả phép đo mới: *"cửa sổ chơi chạy SÂN CHƠI
-THẬT của sản phẩm (engine quiz, không phải khung dự phòng) — modal=true · dự phòng=false · đáp án=3 ·
-title khớp"*, và *"kết quả do app chính ghi — nguồn=player-engine"*.
-
-**Đã chạy.** `tsc` sạch · `check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 ·
-`check:ui-test-syntax` 0 · `npm run build` + `build:tauri` (214 tệp) + `cargo tauri build` OK · trên binary mới:
-`ui-player-process-check` **11/11**, `ui-lesson-games-check` **77/77**.
-
-**Chưa làm.** **Chưa có nút "Chơi" của sản phẩm** đi qua player (façade `desktop.call` chưa mở kênh
-`player:launch`) — player vẫn chỉ mở được bằng lệnh; `matching`/`treasure-hunt`/`race` chưa đo trong player
-(chúng cần `getDisplays`/âm thanh/three; shim trả `null` nên phải đo riêng) · chưa có `player:launch` trong
-`desktop-contract` nên `npm run check` không kiểm hợp đồng kênh đó · trình chiếu/LAN trong player mới chỉ là
-nút không có backend · chưa tỉa tài nguyên (player vẫn mang 48 script) · chưa đo thời gian mở cửa sổ chơi và
-thời gian nạp engine.

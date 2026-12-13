@@ -367,7 +367,32 @@ async function handleAction(action, id, element) { try {
     // #205: the sidebar shortcut to "Giới thiệu" is gone. The tab is reached from Cài đặt,
     // and `about:open` (the "panel just appeared" signal main uses to start the check) is
     // sent by aboutKickCheck() in the panel itself — no renderer action owns it any more.
-    if (action === 'play') playGame(findGame(id));
+    /* #428 — cờ thử nghiệm `EDUGAME_PLAYER_UI=1`: bấm "Chơi" mở TIẾN TRÌNH player riêng thay vì dựng sân
+       chơi trong cửa sổ chính. Mặc định TẮT để đường cũ còn nguyên; bật/tắt bằng biến môi trường của app
+       (Rust đọc lúc khởi động và trả trong `shell:info`). */
+    if (action === 'play') {
+      const game = findGame(id);
+      // Cờ đọc MỘT lần, ngay lần bấm đầu tiên (không thêm một lượt gọi lúc khởi động): đường cũ không
+      // phải trả giá gì khi cờ tắt.
+      if (typeof window.egPlayerUi === 'undefined') {
+        try {
+          const info = await desktop.call('appInfo');
+          window.egPlayerUi = Boolean(info && (info.playerUi === true || info.player_ui === true));
+        } catch (error) {
+          window.egPlayerUi = false;
+        }
+      }
+      if (game && window.egPlayerUi === true) {
+        try {
+          await desktop.call('playerLaunch', game.id);
+          return;
+        } catch (error) {
+          toast('Không mở được cửa sổ chơi: ' + ((error && error.message) || error));
+          return;
+        }
+      }
+      playGame(game);
+    }
     if (action === 'play-fullscreen') await playGameFullscreen(findGame(id));
     // 📱 Chơi LAN from a library card: open the game the normal way, then host a
     // room for it. `lanOpenRoom` reads `state.currentGame`, which `playGame` sets.

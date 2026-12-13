@@ -6885,7 +6885,19 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #426 — fixture của cổng phải học từ LUẬT, và cổng có trạng thái thì phải chạy trên app mới
+### #428 — cờ thử nghiệm đi qua `app:info`, và cổng vòng đời phải TỰ DỰNG trạng thái
+
+1. **Façade chỉ có 115 lời gọi đã khai; `shell:info` không nằm trong đó.** Cờ "nút Chơi mở player" cần tới
+   renderer, nên nó phải đi qua một lời gọi **có trong hợp đồng** — `appInfo` (`app:info`) — thay vì thêm một
+   kênh nội bộ vào hợp đồng chỉ để đọc một boolean. Đây là lần thứ hai trong dự án một kênh Rust "có mà không
+   dùng được" làm mất một vòng dựng: kiểm tên kênh trong `desktop-facade-schema.ts` **trước** khi viết mã.
+2. **Cờ mặc định TẮT, đọc một lần, và chỉ ở lần bấm đầu.** Bật/tắt bằng biến môi trường để còn đường quay lại;
+   đường cũ không trả giá gì khi cờ tắt (không thêm lượt gọi lúc khởi động).
+3. **Cổng đo vòng đời phải tự dựng trạng thái, không tin lượt trước.** Phép đo "ván thứ hai bị từ chối" đỏ
+   ngẫu nhiên vì player của phép đo trước có thể đã tự đóng (engine kết thúc). Sửa đúng: `playerStop` + chờ
+   đếm tiến trình về mốc, rồi mở một **cặp mới**; mỗi nhóm phép đo cũng tự dọn trước khi sang nhóm sau.
+
+## #426 — fixture của cổng phải học từ LUẬT, và cổng có trạng thái thì phải chạy trên app mới
 
 Hai lần thử dựng fixture cho `matching`/`treasure-hunt`/`race` đều hỏng, và cả hai đều dạy một điều cụ thể:
 

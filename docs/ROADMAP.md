@@ -1141,6 +1141,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+- [x] **#427 — 3 engine còn lại trong player**: fixture theo đúng luật kiểm định (treasure `question.prompt`
+  + `options[{id,text}]` + `correctOptionId`; race `teams[{id,name}]` + `trackLength` + `maxRounds` + `cells`),
+  cổng **13/13**, cổng tự dựng lại trạng thái giữa các nhóm phép đo.
+- [x] **#428 — cờ `EDUGAME_PLAYER_UI=1`**: nút "Chơi" mở tiến trình player; cờ đi qua `app:info` (`player_ui`),
+  mặc định tắt; đã đo bằng CDP (bấm "Chơi ngay" ⇒ `player_status.running = true`).
 - [ ] **#426 — fixture cho 3 engine còn lại**: đã có công thức (`questions: []` mọi template · treasure ≥2
   chặng + `id` từng chặng · race `trackLength` 3–100 + `laps` 1–50); chưa đưa vào cổng; cổng vòng đời phải chạy
   trên app mới (6/12 trên app bẩn vs 12/12 trên app mới). Kèm: cờ `EDUGAME_PLAYER_UI` cho nút "Chơi".

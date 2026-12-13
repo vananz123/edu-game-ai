@@ -104,6 +104,9 @@ async function main() {
     return { id: saved && saved.id, title: saved && saved.title };
   })()`);
 
+  // Cổng đo VÒNG ĐỜI tiến trình ⇒ phải bắt đầu ở trạng thái sạch (không có player của lượt trước).
+  await c.evaluate(`(async () => { try { await desktop.call('playerStop'); } catch (error) {} return 1; })()`).catch(() => {});
+  await sleep(1200);
   const before = processCount();
   check('#423 mở ứng dụng chính KHÔNG sinh tiến trình chơi nào',
     before === 1, 'số tiến trình = ' + before);
@@ -177,16 +180,75 @@ async function main() {
     Boolean(seen) && seen.hasSidebar === false && seen.hasLibraryPage === false,
     seen ? 'sidebar=' + seen.hasSidebar + ' · thư viện=' + seen.hasLibraryPage : 'không đo được');
 
-  // ── Ván thứ hai bị từ chối khi ván đầu còn chạy ──
-  const second = await c.evaluate(`(async () => {
-    try { await window.__TAURI__.core.invoke('player_launch', { gameId: ${JSON.stringify(created.id)} }); return { ok: true }; }
-    catch (error) { return { ok: false, error: String((error && error.message) || error) }; }
-  })()`);
-  check('#423 ván thứ hai bị TỪ CHỐI khi ván đầu còn mở (một cửa sổ chơi)',
-    second.ok === false && /đang mở/u.test(String(second.error || '')) && processCount() === before + 1,
-    'lần hai=' + JSON.stringify(second).slice(0, 140) + ' · tiến trình=' + processCount());
+  /* #427 — hai engine còn lại (matching, treasure-hunt, race), fixture theo ĐÚNG luật kiểm định:
+     `questions` là mảng ở mọi template (library-ops.ts:174); treasure stage cần `id` + `name` +
+     `question.prompt` + `options[{id,text}]` + `correctOptionId`; race cần `teams[{id,name}]`, `trackLength`
+     3–100, `maxRounds` 1–50, `cells: []`, và câu hỏi có `id` + `correctOptionId`. */
+  // Không còn player nào được phép mở khi bắt đầu vòng đo ba engine (mỗi lần chỉ một cửa sổ chơi).
+  await c.evaluate(`(async () => { try { await desktop.call('playerStop'); } catch (error) {} return 1; })()`).catch(() => {});
+  for (let i = 0; i < 30 && processCount() !== before; i += 1) await sleep(300);
+  const otherTemplates = await c.evaluate(String.raw`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const stamp = Date.now();
+    const opt = (a, b) => [{ id: 'o1', text: a }, { id: 'o2', text: b }];
+    const shapes = {
+      matching: {
+        title: 'Player matching ' + stamp, template: 'matching', questions: [],
+        matchingGame: { mode: 'columns', pairs: [
+          { id: 'p1', left: 'Một', right: 'Số 1' },
+          { id: 'p2', left: 'Hai', right: 'Số 2' },
+          { id: 'p3', left: 'Ba', right: 'Số 3' }
+        ] }
+      },
+      'treasure-hunt': {
+        title: 'Player treasure ' + stamp, template: 'treasure-hunt', questions: [],
+        treasureHunt: { stages: [
+          { id: 's1', name: 'Chặng một', question: { prompt: 'Kho báu ở đâu?', options: opt('Trên núi', 'Dưới biển'), correctOptionId: 'o1' } },
+          { id: 's2', name: 'Chặng hai', question: { prompt: 'Ai giữ chìa khoá?', options: opt('Thầy giáo', 'Học sinh'), correctOptionId: 'o2' } }
+        ] }
+      },
+      race: {
+        title: 'Player race ' + stamp, template: 'race', questions: [],
+        race: { teams: [{ id: 't1', name: 'Đội A' }, { id: 't2', name: 'Đội B' }],
+          trackLength: 20, maxRounds: 3, cells: [],
+          questions: [{ id: 'rq1', prompt: 'Ai nhanh hơn?', options: opt('A', 'B'), correctOptionId: 'o1' }] }
+      }
+    };
+    const out = [];
+    for (const template of Object.keys(shapes)) {
+      let saved = null;
+      let error = '';
+      try { saved = await desktop.call('saveGame', shapes[template]); } catch (e) { error = String((e && e.message) || e); }
+      if (!saved) { out.push({ template, ok: false, error }); continue; }
+      let launched = null;
+      try { launched = await desktop.call('playerLaunch', saved.id); } catch (e) { launched = { error: String((e && e.message) || e) }; }
+      out.push({ template, id: saved.id, ok: Boolean(launched && launched.ok), detail: (launched && launched.error) || 'ok' });
+      await sleep(2600);
+      try { await desktop.call('playerStop'); } catch (e) { /* ignore */ }
+      await sleep(1600);
+    }
+    return out;
+  })()`).catch((error) => ({ error: String((error && error.message) || error) }));
 
+  /* #427 — luật "một cửa sổ chơi" đo trên một cặp mở MỚI, không dựa vào player của phép đo trước (player
+     của engine tự đóng khi ván kết thúc, nên thứ tự đo phải tự dựng lại trạng thái chứ không tin nó). */
+  await c.evaluate(`(async () => { try { await desktop.call('playerStop'); } catch (error) {} return 1; })()`).catch(() => {});
+  for (let i = 0; i < 30 && processCount() !== before; i += 1) await sleep(300);
+  const pair = await c.evaluate(`(async () => {
+    const first = await desktop.call('playerLaunch', ${JSON.stringify(created.id)}).then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, error: String(e && e.message || e) }));
+    const second = await desktop.call('playerLaunch', ${JSON.stringify(created.id)}).then((v) => ({ ok: true })).catch((e) => ({ ok: false, error: String(e && e.message || e) }));
+    return { first, second };
+  })()`);
+  await sleep(1500);
+  check('#423 ván thứ hai bị TỪ CHỐI khi ván đầu còn mở (một cửa sổ chơi)',
+    pair.first.ok === true && pair.second.ok === false && /đang mở/u.test(String(pair.second.error || '')) &&
+      processCount() === before + 1,
+    'mở 1=' + pair.first.ok + ' · mở 2=' + JSON.stringify(pair.second).slice(0, 110) + ' · tiến trình=' + processCount());
+
+  // ── Ván thứ hai bị từ chối khi ván đầu còn chạy ──
   // ── Kết thúc: player thoát, kết quả do APP CHÍNH ghi ──
+  // Cửa sổ của cặp mở ở trên là MỘT cửa sổ mới ⇒ nối lại CDP trước khi gửi kết quả.
+  try { player = await connectPort(PLAYER_PORT); } catch (error) { player = null; }
   if (player) {
     /* Kết thúc ván: gọi ĐÚNG kênh kết quả của tiến trình chơi (`player_finish`) với payload cùng hình
        dạng `resultSessionPayload`. Trong sân chơi thật, `results.ts` gọi `desktop.call('saveSession')`
@@ -230,6 +292,12 @@ async function main() {
     stored.first ? 'phiên=' + stored.count + ' · gameId khớp · total=' + stored.first.total +
       ' · giây=' + stored.first.durationSeconds + ' · nguồn=' + (stored.first.playerRelease || '?') : 'không có phiên nào');
 
+  check('#427 matching · treasure-hunt · race mở được tiến trình chơi với fixture đúng luật',
+    Array.isArray(otherTemplates) && otherTemplates.length === 3 && otherTemplates.every((row) => row && row.ok === true),
+    Array.isArray(otherTemplates)
+      ? otherTemplates.map((row) => row.template + '=' + (row.ok ? 'ok' : (row.error || row.detail))).join(' · ')
+      : String(otherTemplates && otherTemplates.error));
+
   // ── Ứng dụng chính vẫn sống và dùng được ──
   const alive = await c.evaluate(`(() => ({ page: state.page, cards: document.querySelectorAll('[data-library-item]').length }))()`)
     .catch((error) => ({ error: String(error && error.message) }));
@@ -268,14 +336,17 @@ async function main() {
     const sessions = ((library && library.sessions) || []).filter((s) => s && String(s.gameId || '') === ${JSON.stringify(created.id)});
     if (sessions.length) await desktop.call('deleteSessions', sessions.map((s) => s.id)).catch(() => 0);
     await desktop.call('deleteGames', [${JSON.stringify(created.id)}]).catch(() => 0);
+    const extra = ${JSON.stringify(Array.isArray(otherTemplates) ? otherTemplates.map((r) => r && r.id).filter(Boolean) : [])};
+    if (extra.length) await desktop.call('deleteGames', extra).catch(() => 0);
     const after = await desktop.call('getLibrary');
     return {
+      extraLeft: extra.length ? ((after && after.games) || []).filter((g) => g && extra.indexOf(g.id) >= 0).length : 0,
       sessions: ((after && after.sessions) || []).filter((s) => s && String(s.gameId || '') === ${JSON.stringify(created.id)}).length,
       game: ((after && after.games) || []).some((g) => g && g.id === ${JSON.stringify(created.id)})
     };
   })()`);
   check('#423 cổng dọn sạch phiên + trò chơi của lượt đo',
-    cleanup.sessions === 0 && cleanup.game === false, JSON.stringify(cleanup));
+    cleanup.sessions === 0 && cleanup.game === false && cleanup.extraLeft === 0 && cleanup.extraLeft === 0, JSON.stringify(cleanup));
 
   if (player) player.close();
   const failed = results.filter((r) => !r.ok).length;

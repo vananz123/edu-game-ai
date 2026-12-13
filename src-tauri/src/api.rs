@@ -597,6 +597,9 @@ pub struct AppInfo {
     version: String,
     platform: &'static str,
     user_data: String,
+    /// #428 — cờ thử nghiệm: nút "Chơi" mở tiến trình player riêng (`EDUGAME_PLAYER_UI=1`). Đi qua `app:info`
+    /// vì đó là lời gọi DUY NHẤT của façade chắc chắn có mặt (`shell:info` là kênh nội bộ, không thuộc hợp đồng).
+    player_ui: bool,
 }
 
 #[derive(Serialize)]
@@ -605,6 +608,8 @@ pub struct ShellInfo {
     shell: &'static str,
     data_dir: String,
     electron_data_dir_untouched: bool,
+    /// #428 — cờ thử nghiệm: nút "Chơi" có mở tiến trình player riêng hay không (`EDUGAME_PLAYER_UI=1`).
+    player_ui: bool,
 }
 
 #[tauri::command]
@@ -614,6 +619,7 @@ pub fn app_info(app: AppHandle) -> Result<AppInfo, String> {
         version: app.package_info().version.to_string(),
         platform: std::env::consts::OS,
         user_data: user_data.display().to_string(),
+        player_ui: crate::player::ui_enabled(),
     })
 }
 
@@ -1228,6 +1234,7 @@ pub fn shell_info(app: AppHandle) -> Result<ShellInfo, String> {
         shell: "tauri",
         data_dir: data_dir.display().to_string(),
         electron_data_dir_untouched: true,
+        player_ui: crate::player::ui_enabled(),
     })
 }
 

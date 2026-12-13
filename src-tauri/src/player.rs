@@ -27,6 +27,15 @@ use tauri::{AppHandle, Emitter, Manager};
 /// Cờ chọn chế độ. Có mặt ⇒ tiến trình này là player.
 pub const PLAYER_ARG: &str = "--player";
 
+/// #428 — cờ mở đường "Chơi" qua tiến trình player trong SẢN PHẨM. Mặc định TẮT: nút "Chơi" vẫn chạy
+/// sân chơi ngay trong cửa sổ chính như trước, để còn đường quay lại nếu player có lỗi trên máy giáo viên.
+/// Bật bằng biến môi trường `EDUGAME_PLAYER_UI=1` (đọc một lần, lúc khởi động).
+pub fn ui_enabled() -> bool {
+    std::env::var("EDUGAME_PLAYER_UI")
+        .map(|value| value.trim() == "1")
+        .unwrap_or(false)
+}
+
 pub fn is_player_process() -> bool {
     std::env::args().any(|arg| arg == PLAYER_ARG)
 }
