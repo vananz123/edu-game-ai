@@ -6885,7 +6885,18 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #433 — player nhận SNAPSHOT (không chỉ id), và lời gọi khởi động phải có hạn + thử lại
+### #433b — cờ phải đọc được ở MỌI cửa vào, không phải cửa đầu tiên mà tôi nghĩ tới
+
+`window.egPlayerUi` được đọc lười ở lần bấm "Chơi" của THƯ VIỆN. Giáo viên dạy học vào thẳng trang **bài học**
+và bấm chạy chặng: cờ vẫn `undefined` ⇒ chặng lặng lẽ chạy trong cửa sổ chính, dù `EDUGAME_PLAYER_UI=1`.
+
+Vì sao không cổng nào bắt được: cổng đọc mã nguồn thấy `playerLaunch` trong tệp là "đạt"; cổng #430 chỉ đi qua
+thẻ thư viện. Chỉ phép đo LIVE qua đúng nút của chặng mới lộ ra.
+
+Luật rút ra: **một cờ điều khiển hành vi phải được đọc theo cùng một cách ở mọi cửa vào** (đọc lười + nhớ, cùng
+nguồn `app:info`), và mỗi cửa vào cần một phép đo LIVE riêng — không suy ra từ cửa khác.
+
+## #433 — player nhận SNAPSHOT (không chỉ id), và lời gọi khởi động phải có hạn + thử lại
 
 1. **`player_launch` nhận id HOẶC `{ gameId, game }`.** Trò của một chặng bài học sống trong `game_lessons`,
    không có trong `games` ⇒ đọc theo id là "Không tìm thấy trò chơi", giữa giờ dạy. Snapshot đi qua **cùng**

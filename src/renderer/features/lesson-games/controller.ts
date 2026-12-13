@@ -333,6 +333,17 @@ async function lessonGameStartStage(stageId) {
   /* #433 — cờ `EDUGAME_PLAYER_UI=1`: chặng chạy trong TIẾN TRÌNH player. Snapshot đi kèm vì trò của chặng
      KHÔNG nằm trong thư viện (id `lesson-stage-N`) — đọc theo id sẽ là "Không tìm thấy trò chơi" giữa giờ dạy.
      Cờ tắt (mặc định) ⇒ đường cũ `playGame` y nguyên. */
+  // Cờ phải đọc Ở ĐÂY nữa: `window.egPlayerUi` được đặt lười ở lần bấm "Chơi" đầu tiên của THƯ VIỆN, nên
+  // với giáo viên vào thẳng trang bài học (đúng đường dạy học) cờ vẫn `undefined` ⇒ chặng lặng lẽ chạy
+  // trong cửa sổ chính. Đọc lười + nhớ, cùng một nguồn `app:info` như thư viện.
+  if (typeof window.egPlayerUi === 'undefined') {
+    try {
+      const info = await desktop.call('appInfo');
+      window.egPlayerUi = Boolean(info && (info.playerUi === true || info.player_ui === true));
+    } catch (error) {
+      window.egPlayerUi = false;
+    }
+  }
   if (window.egPlayerUi === true) {
     try {
       await desktop.call('playerLaunch', { gameId: String(stage.game && stage.game.id || ''), game: stage.game });

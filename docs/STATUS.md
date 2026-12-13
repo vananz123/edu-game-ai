@@ -7,6 +7,30 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #433b — Xác minh LIVE: chặng bài học mở đúng trò trong tiến trình player
+
+**Cổng mới `ui-lesson-stage-player-check` — 5/5.** Cổng tự dựng một bài học thật (2 chặng, hai loại trò khác
+nhau: `quiz` + `matching`) qua chính kênh `saveGameLesson`, rồi bấm **đúng nút của sản phẩm**: "Mở bài học" →
+nút chạy chặng `[data-lesson-stage]`. Mỗi chặng phải mở cửa sổ chơi với **engine thật** và tiêu đề đúng của
+chặng ấy; sau mỗi chặng tiến trình chơi phải đóng; cuối cùng cổng xoá bài học của lượt đo và kiểm còn 0.
+
+**Một lỗi thật, chỉ lộ ra khi đo LIVE.** Cờ được đọc **lười ở lần bấm "Chơi" đầu tiên của THƯ VIỆN** — nên
+giáo viên vào thẳng trang bài học (đúng đường dạy học) có `window.egPlayerUi === undefined`, và chặng **lặng
+lẽ chạy trong cửa sổ chính** dù cờ bật. Không có cổng nào báo: cổng đọc mã nguồn vẫn thấy `playerLaunch` trong
+tệp, còn cổng #430 chỉ đi qua thẻ thư viện. Vá: chặng đọc cờ lười + nhớ, cùng nguồn `app:info` như thư viện.
+
+**Khuôn dữ liệu cũng là một cái bẫy đã ghi lại:** bài học kiểm câu hỏi theo khuôn **sân chơi** (`prompt` +
+`options[{id,text}]` + `correctOptionId`); dùng khuôn cũ (`question` + mảng chuỗi) thì `saveGameLesson` từ chối
+ngay với "Chặng 1, câu 1 chưa có câu hỏi" — cổng đầu tiên đã chết đúng như vậy.
+
+**Đã chạy trên binary mới (`cargo tauri build`)**: `ui-lesson-stage-player-check` **5/5** ·
+`ui-player-flag-check` **4/4** · `ui-player-process-check` **13/13** · unit **132/132**.
+
+**Chưa làm.** Chưa đo "Tiếp tục" đúng câu đã dừng khi chặng chạy trong player (tiến trình chặng vẫn do app
+chính ghi lúc bấm chặng) · chưa thử bài học nhiều chặng liên tiếp trong một phiên dạy dài · cờ vẫn mặc định TẮT.
+
+
+
 ### #433 — Chặng của Bài học trò chơi chạy trong TIẾN TRÌNH player (vá khoảng trống #432)
 
 **Việc làm.** `player_launch` nhận **id HOẶC snapshot** `{ gameId, game }`, cả hai đi qua **cùng**
@@ -36,8 +60,6 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 (seed bài học cần AI/gọi giáo án), nên **chưa chạy live** — ghi rõ là chưa xác minh. Chưa đo "Tiếp tục" đúng câu
 đã dừng khi chặng chạy trong player (kênh tiến trình vẫn do app chính ghi lúc bấm chặng).
 
-
-
 ### #432 — Khoảng trống đã biết: chặng của Bài học trò chơi CHƯA chạy qua player
 
 **Phát hiện khi chuẩn bị "phiên dạy 15 phút".** Cờ `EDUGAME_PLAYER_UI` mở player cho **thẻ thư viện**, nhưng
@@ -60,27 +82,3 @@ lúc khoảng trống được vá).
 **Còn lại để vá khoảng trống (một đợt riêng, S1.3b):** `player_launch` nhận **snapshot** (giữ `gameId` làm
 nhãn) · thêm kênh `progress` hai chiều cho player (hoặc app chính tự suy tiến trình từ `result` như đường
 lesson hiện tại) · và một phép đo: chặng 3 chơi qua player rồi "Tiếp tục" vẫn đúng câu đã dừng.
-
-### #431 — Đo đường chi phí mở player: 4 s là WebView2 khởi động, KHÔNG phải nạp script
-
-**Câu hỏi.** Có nên tỉa `player.html` (48 script) để mở cửa sổ chơi nhanh hơn? Đo trước, sửa sau.
-
-**Đo (CDP trên cửa sổ chơi thật).**
-| Phần | Số đo |
-| --- | --- |
-| Mở cửa sổ chơi (façade → câu hỏi đầu) | **~4 000 ms** |
-| Trang tự tải (`loadEventEnd`) | **338 ms** |
-| Tổng thời lượng 50 tệp `.js` (cộng dồn, chồng lấn) | **1 595 ms** |
-| Tổng mọi tài nguyên | 1 606 ms |
-
-⇒ Toàn bộ việc nạp trang (kể cả 50 script) chỉ là **338 ms ≈ 8 %** thời gian mở; ~3,6 s còn lại là **khởi động
-tiến trình + WebView2 + IPC + engine dựng câu hỏi đầu**. Tỉa script **không** phải đòn bẩy cho tốc độ.
-
-**Quyết định.** Không tỉa bundle vì tốc độ. Việc tỉa vẫn nên làm, nhưng vì **ranh giới bảo mật** (player không
-được mang mã quản lý) — và khi làm thì làm theo **danh sách cho phép** (chỉ script sân chơi cần), đo lại sau.
-Đòn bẩy thật cho 4 s, nếu cần, là giữ tiến trình player **ấm** (mở sẵn một cửa sổ ẩn từ lúc bấm "Chuẩn bị
-chơi", rồi đưa snapshot vào) — chưa làm, và chưa cần: 4 s cho một lần bấm "Chơi" là chấp nhận được.
-
-**Đã chạy.** Phép đo thực hiện trên binary #430 (cờ bật), qua CDP của cửa sổ chơi; không đổi mã sản phẩm.
-
-**Chưa làm.** Chưa đo lại trên máy cấu hình thấp · chưa đo phương án "tiến trình ấm" · chưa tỉa tài nguyên.
