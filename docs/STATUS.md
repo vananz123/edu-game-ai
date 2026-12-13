@@ -7,6 +7,37 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #433 — Chặng của Bài học trò chơi chạy trong TIẾN TRÌNH player (vá khoảng trống #432)
+
+**Việc làm.** `player_launch` nhận **id HOẶC snapshot** `{ gameId, game }`, cả hai đi qua **cùng**
+`validate_snapshot`; chặng bài học gửi snapshot (trò của chặng không nằm trong thư viện). Cờ tắt (mặc định) ⇒
+đường cũ `playGame` y nguyên.
+
+**Ba lỗi thật đã bắt được trong lượt này** (mỗi lỗi đều làm cổng đỏ vì lý do KHÔNG liên quan tới điều nó đo):
+
+1. **Cửa sổ chơi trắng, không sân chơi, không khung dự phòng.** Đo được: trang nạp đủ 50 script mà
+   `#modalRoot .modal` và `.player-fallback` đều không có ⇒ `player_bootstrap` **không bao giờ trả về**. Nguyên
+   nhân: một cuộc đua lúc khởi động — lời gọi Tauri phát ra trước khi cầu IPC sẵn sàng (console chỉ có dòng
+   *"IPC custom protocol failed, Tauri will now use the postMessage interface instead"*), nên `await` treo.
+   Vá: `player-app.ts` gọi `player_bootstrap` **có thử lại** (12 lượt × 1,5 s, mỗi lượt có hạn). An toàn vì
+   Rust **nhớ snapshot** (gọi lần hai trả ngay bản đã lưu) và đã có chặn 5 s cho lần đọc stdin đầu.
+2. **Cổng #430 báo oan cả năm loại trò.** Nó kết nối CDP rồi **lấy mẫu MỘT lần**; mục tiêu CDP xuất hiện ngay
+   khi cửa sổ được tạo, còn snapshot chỉ tới sau. Vá: chờ tới 30 × 400 ms cho tới khi engine có mặt.
+3. **Cổng #423 chết ở bước DỌN** với `eval error` không mô tả: nó gọi trực tiếp
+   `invoke('player_launch', { gameId })`, mà tham số nay tên `target` ⇒ Tauri trả *"missing required key
+   target"*. Vá: `{ target }`; phần dọn viết lại theo hình dạng đã chạy được ở #430, mỗi lời gọi có try/catch
+   riêng và kết nối lại khi ngữ cảnh bị huỷ.
+
+**Đo lại.** `ui-player-flag-check` **4/4** (quiz=ok · scenario=ok · matching=ok · treasure-hunt=ok · race=ok) ·
+`ui-player-process-check` **13/13** · `tsc` sạch · unit **132/132** · `check` sạch · `verify:css` 66/66 ·
+`check:renderer-globals` 0 · `check:ui-test-syntax` 0.
+
+**Chưa kiểm được.** Đường chặng-bài-học-qua-player mới chỉ có **test đọc mã nguồn**; chưa có fixture bài học
+(seed bài học cần AI/gọi giáo án), nên **chưa chạy live** — ghi rõ là chưa xác minh. Chưa đo "Tiếp tục" đúng câu
+đã dừng khi chặng chạy trong player (kênh tiến trình vẫn do app chính ghi lúc bấm chặng).
+
+
+
 ### #432 — Khoảng trống đã biết: chặng của Bài học trò chơi CHƯA chạy qua player
 
 **Phát hiện khi chuẩn bị "phiên dạy 15 phút".** Cờ `EDUGAME_PLAYER_UI` mở player cho **thẻ thư viện**, nhưng
@@ -29,8 +60,6 @@ lúc khoảng trống được vá).
 **Còn lại để vá khoảng trống (một đợt riêng, S1.3b):** `player_launch` nhận **snapshot** (giữ `gameId` làm
 nhãn) · thêm kênh `progress` hai chiều cho player (hoặc app chính tự suy tiến trình từ `result` như đường
 lesson hiện tại) · và một phép đo: chặng 3 chơi qua player rồi "Tiếp tục" vẫn đúng câu đã dừng.
-
-
 
 ### #431 — Đo đường chi phí mở player: 4 s là WebView2 khởi động, KHÔNG phải nạp script
 
@@ -55,27 +84,3 @@ chơi", rồi đưa snapshot vào) — chưa làm, và chưa cần: 4 s cho mộ
 **Đã chạy.** Phép đo thực hiện trên binary #430 (cờ bật), qua CDP của cửa sổ chơi; không đổi mã sản phẩm.
 
 **Chưa làm.** Chưa đo lại trên máy cấu hình thấp · chưa đo phương án "tiến trình ấm" · chưa tỉa tài nguyên.
-
-### #430 — Cổng đường sản phẩm: cờ bật ⇒ nút "Chơi" mở player cho CẢ NĂM loại trò
-
-**Việc làm.** `ui-player-process-check` đo đường ống bằng `playerLaunch`; nó **không** chứng minh được nút
-"Chơi" của giáo viên đi qua player. Cổng mới `tests/ui/ui-player-flag-check.js` bấm **đúng nút "Chơi ngay"** của
-thẻ thư viện, cho cả năm loại trò, và đòi cửa sổ chơi mở ra **engine thật** của loại ấy.
-
-1. Cổng **từ chối chạy** (exit 3, không báo đỏ sai) nếu `appInfo.playerUi !== true` hoặc thiếu
-   `EDUGAME_PLAYER_DEBUG_PORT` — cổng đo một cấu hình, nên thiếu cấu hình là "không đo được", không phải "hỏng".
-2. Seed năm trò theo đúng luật kiểm định (công thức của #426/#427): quiz, scenario, matching, treasure-hunt, race.
-3. Với từng trò: `refreshDb()` + `navigate('library')` + chờ thẻ, rồi `click()` nút `[data-action=play][data-id=…]`.
-   **Bài học đo được**: lần chạy đầu cổng báo "không thấy nút Chơi của thẻ" cả năm lần — vì danh sách thẻ vẽ từ
-   `state.db` cũ; phải đọc lại kho trước khi vẽ (đúng họ lỗi #410).
-4. Sau mỗi ván: `playerStop` + chờ số tiến trình về mốc ⇒ đo luôn "không để lại cửa sổ mồ côi".
-
-**Kết quả: `ui-player-flag-check` 4/4** — *quiz=ok · scenario=ok · matching=ok · treasure-hunt=ok · race=ok*,
-tiến trình về đúng **1** sau mỗi ván, và cổng dọn sạch năm trò của lượt đo.
-
-**Đã chạy.** `check:ui-test-syntax` 0 (91 tệp) · unit **131/131** · cổng mới **4/4** trên binary #429 với
-`EDUGAME_PLAYER_UI=1`.
-
-**Chưa làm.** Chưa chạy cổng này trong một **phiên dạy dài** (nhiều vòng vào/ra, mở bài học nhiều chặng) · cờ
-vẫn mặc định TẮT nên máy giáo viên chưa thấy đường mới · chưa tỉa tài nguyên player (vẫn 48 script, mở 4 035 ms)
-· trình chiếu/LAN trong player chưa có backend.

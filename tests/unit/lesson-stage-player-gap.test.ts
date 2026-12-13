@@ -1,16 +1,17 @@
 /**
- * #432 — KHOẢNG TRỐNG ĐÃ BIẾT: chặng của Bài học trò chơi **chưa** chạy qua tiến trình player.
+ * #433 — chặng của Bài học trò chơi chạy qua **tiến trình player** khi cờ `EDUGAME_PLAYER_UI=1`.
  *
- * Vì sao ghi thành test thay vì một dòng TODO:
- *   1. Hôm nay chặng chạy bằng `playGame(stage.game)` ngay trong cửa sổ chính. Nếu ai đó "tiện tay" đổi sang
- *      `playerLaunch` thì tính năng sẽ **hỏng âm thầm**: `playerLaunch(gameId)` đọc trò từ THƯ VIỆN theo id,
- *      mà trò của chặng chỉ sống trong `game_lessons` (id `lesson-stage-N`) — cửa sổ chơi sẽ mở ra với lỗi
- *      "Không tìm thấy trò chơi", và tiến trình chặng (`game_lesson_progress`, dữ liệu resume) không có kênh
- *      nào để quay về.
- *   2. Muốn chuyển thật thì phải làm **một đợt riêng**: `playerLaunch` nhận snapshot (không chỉ id), và IPC
- *      có thêm kênh `progress`. Test này là cái chốt để đợt đó không bị bắt đầu bằng một nửa việc.
+ * Trước đây (#432) chặng chỉ chạy được trong cửa sổ chính, vì hai ràng buộc thật:
+ *   1. `player_launch` chỉ nhận **id** và đọc trò từ THƯ VIỆN, còn trò của chặng sống trong `game_lessons`
+ *      (id `lesson-stage-N`) ⇒ mở ra là "Không tìm thấy trò chơi", ngay giữa giờ dạy.
+ *   2. Chặng cần tiến trình (`started`/`resume`).
  *
- * Test đọc mã NGUỒN (không cần build) — cùng cách `renderer-load-order.test.ts` đọc thứ tự script.
+ * Đợt này vá ràng buộc (1): `player_launch` nhận **id HOẶC snapshot** `{ gameId, game }`, cả hai đi qua CÙNG
+ * `validate_snapshot`. Chặng gửi snapshot ⇒ không đường đọc trò nào bị nhân đôi.
+ *
+ * Test đọc mã NGUỒN (không cần build) — cùng cách `renderer-load-order.test.ts` đọc thứ tự script. Nó chốt ba
+ * điều mà một lần sửa tay có thể làm hỏng âm thầm: cờ tắt thì phải có đường cũ, cờ bật thì phải gửi snapshot,
+ * và Rust phải còn nhận cả hai hình dạng.
  */
 // Toàn bộ nằm trong một IIFE: `tsconfig` biên dịch test không theo module, nên tên toàn cục sẽ đụng suite khác.
 (function lessonStagePlayerGap() {
@@ -26,7 +27,7 @@
   function startStageBody() {
     const start = source.indexOf('async function lessonGameStartStage(');
     assert.ok(start >= 0, 'không thấy lessonGameStartStage trong controller.ts');
-    const end = source.indexOf('\n}\n', start);
+    const end = source.indexOf(String.fromCharCode(10) + '}' + String.fromCharCode(10), start);
     assert.ok(end > start, 'không xác định được thân lessonGameStartStage');
     return source.slice(start, end);
   }
@@ -42,26 +43,26 @@
     }
   }
 
-  test('chặng bài học vẫn chạy bằng playGame (đường trong cửa sổ chính)', () => {
+  test('cờ TẮT (mặc định) vẫn có đường cũ: chặng chạy bằng playGame trong cửa sổ chính', () => {
     const body = startStageBody();
-    assert.ok(/playGame\(/.test(body), 'lessonGameStartStage phải gọi playGame — nếu không, chặng không chạy được');
+    assert.ok(/playGame\(/.test(body), 'lessonGameStartStage phải còn gọi playGame làm đường dự phòng');
+    assert.ok(/egPlayerUi/.test(body), 'quyết định đi qua player phải đọc window.egPlayerUi (cờ từ app:info)');
   });
 
-  test('chặng bài học KHÔNG gọi playerLaunch (khoảng trống #432 chưa được vá nửa vời)', () => {
+  test('cờ BẬT: chặng gửi SNAPSHOT cho player, không chỉ id', () => {
     const body = startStageBody();
-    assert.ok(
-      !/playerLaunch\(/.test(body),
-      'lessonGameStartStage gọi playerLaunch — playerLaunch đọc game theo id từ THƯ VIỆN, còn trò của chặng ' +
-        'chỉ nằm trong game_lessons ⇒ cửa sổ chơi sẽ mở ra lỗi. Muốn chuyển thật thì làm đợt riêng: snapshot + ' +
-        'kênh progress (xem DECISIONS #432).'
-    );
+    assert.ok(/playerLaunch/.test(body), 'cờ bật mà không gọi playerLaunch thì cờ vô nghĩa');
+    assert.ok(/\{\s*gameId:[^}]*game:\s*stage\.game/.test(body),
+      'phải gửi { gameId, game: stage.game } — gửi mỗi id sẽ là "Không tìm thấy trò chơi" vì trò của chặng ' +
+        'không nằm trong thư viện');
   });
 
-  test('gói tin mở player hiện tại vẫn chỉ nhận id (điều kiện của khoảng trống)', () => {
+  test('Rust nhận CẢ HAI hình dạng (id thư viện và snapshot) qua cùng một lệnh', () => {
     const rust = fs.readFileSync(path.join(ROOT, 'src-tauri', 'src', 'player.rs'), 'utf8');
-    assert.ok(/pub async fn player_launch\(app: AppHandle, game_id: String\)/.test(rust),
-      'player_launch đã đổi chữ ký — nếu nó nhận snapshot thì khoảng trống #432 có thể đã được vá; cập nhật test này');
+    assert.ok(/pub async fn player_launch\(app: AppHandle, target: Value\)/.test(rust),
+      'player_launch phải nhận Value (id hoặc snapshot); chữ ký String là quay lại lỗi #432');
+    assert.ok(/validate_snapshot\(&game\)/.test(rust), 'snapshot phải đi qua validate_snapshot như đường id');
   });
 
-  console.log(`lesson-stage-player-gap: ${passed}/3 khẳng định đã qua (khoảng trống #432 được giữ tường minh)`);
+  console.log(`lesson-stage-player-gap: ${passed}/3 khẳng định đã qua (#433: chặng qua player, snapshot không bỏ kiểm)`);
 })();

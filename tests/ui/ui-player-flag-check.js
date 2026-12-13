@@ -130,8 +130,12 @@ async function main() {
       await sleep(500);
       try { player = await connectPort(PLAYER_PORT); } catch (error) { player = null; }
     }
+    // #433 — CHỜ sân chơi, không lấy mẫu một lần: mục tiêu CDP xuất hiện ngay khi cửa sổ được tạo, còn
+    // `player_bootstrap` (đọc snapshot qua stdin) chỉ xong sau đó. Lấy mẫu lúc mới kết nối được cho ra
+    // `engine=false, title=""` — đúng cái cổng này từng báo oan cho cả năm loại trò.
     let seen = null;
     if (player) {
+      for (let i = 0; i < 30 && !(seen && seen.engine === true); i += 1) {
       try {
         seen = await player.evaluate(`(() => {
           const modal = document.querySelector('#modalRoot .modal');
@@ -139,9 +143,11 @@ async function main() {
           return { engine: Boolean(modal), fallback: Boolean(document.querySelector('.player-fallback')),
             answers: document.querySelectorAll('#modalRoot .answer-option, #modalRoot [data-match-card], #modalRoot [data-race-answer]').length,
             title: (document.querySelector('#modalRoot .play-head h2') || {}).textContent || '',
-            text: text.slice(0, 80) };
+            text: text.slice(0, 80), url: location.href, scripts: document.scripts.length };
         })()`);
       } catch (error) { seen = { error: String(error && error.message) }; }
+        if (!(seen && seen.engine === true)) await sleep(400);
+      }
       player.close();
     }
     opened.push({ key: row.key, ok: Boolean(seen && seen.engine === true && seen.fallback === false && String(seen.title).includes(row.title)), seen });
@@ -151,7 +157,7 @@ async function main() {
 
   check('#430 cả NĂM loại trò mở được sân chơi thật trong tiến trình player, bằng nút "Chơi" của sản phẩm',
     opened.length === 5 && opened.every((row) => row.ok === true),
-    opened.map((row) => row.key + '=' + (row.ok ? 'ok' : (row.why || (row.seen && (row.seen.error || ('engine=' + row.seen.engine + ' title="' + row.seen.title + '"')))))).join(' · '));
+    opened.map((row) => row.key + '=' + (row.ok ? 'ok' : (row.why || (row.seen && (row.seen.error || ('engine=' + row.seen.engine + ' title="' + row.seen.title + '" url=' + row.seen.url + ' scripts=' + row.seen.scripts)))))).join(' · '));
   check('#430 sau mỗi ván, tiến trình chơi đóng lại (không để lại cửa sổ mồ côi)',
     processCount() === before, 'tiến trình=' + processCount() + ' (mốc ' + before + ')');
 

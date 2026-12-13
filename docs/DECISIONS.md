@@ -6885,7 +6885,21 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #432 — chặng của bài học chưa qua player, và điều đó phải là một TEST chứ không phải một TODO
+### #433 — player nhận SNAPSHOT (không chỉ id), và lời gọi khởi động phải có hạn + thử lại
+
+1. **`player_launch` nhận id HOẶC `{ gameId, game }`.** Trò của một chặng bài học sống trong `game_lessons`,
+   không có trong `games` ⇒ đọc theo id là "Không tìm thấy trò chơi", giữa giờ dạy. Snapshot đi qua **cùng**
+   `validate_snapshot` như đường id, nên không có đường thứ hai nào bỏ kiểm.
+2. **Một lời gọi khởi động KHÔNG được phép treo im lặng.** Đo được cửa sổ chơi trắng (nạp đủ 50 script, không
+   sân chơi, không khung dự phòng) vì `invoke` phát ra trước khi cầu IPC sẵn sàng và promise không bao giờ
+   settle. Luật: mọi lời gọi khởi động có **hạn** và **thử lại**; sau khi hết lượt thì hiện khung dự phòng có
+   nút đóng — im lặng là kiểu hỏng tệ nhất của một cửa sổ chơi.
+3. **Đổi tên tham số của một lệnh là đổi HỢP ĐỒNG.** `player_launch(game_id)` → `player_launch(target)` làm
+   cổng gọi trực tiếp qua `invoke` chết với *"missing required key target"*, và vì đó là promise bị từ chối
+   không ai bắt, nó nổi lên ở một phép đo KHÁC. Mọi chỗ gọi trực tiếp phải sửa cùng lúc (đã sửa trong
+   `ui-player-process-check`).
+
+## #432 — chặng của bài học chưa qua player, và điều đó phải là một TEST chứ không phải một TODO
 
 Cờ player mở được trò của **thư viện**. Chặng của **bài học** thì không, vì `player_launch` nhận **id** và đọc
 trò từ thư viện, còn trò của chặng chỉ nằm trong `game_lessons`; đồng thời chặng cần kênh **tiến trình**

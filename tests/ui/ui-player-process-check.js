@@ -85,7 +85,7 @@ async function connectPort(port) {
 }
 
 async function main() {
-  const c = await connect();
+  let c = await connect();
   const port = Number(process.argv[2]);
 
   // ── Trò chơi thử: hai câu hỏi trắc nghiệm, tạo bằng đúng kênh lưu của sản phẩm ──
@@ -306,7 +306,7 @@ async function main() {
 
   // ── Player bị KILL giữa ván: app chính phải sống, không có phiên rác, và mở lại được ──
   const crash = await c.evaluate(`(async () => {
-    const launched = await window.__TAURI__.core.invoke('player_launch', { gameId: ${JSON.stringify(created.id)} });
+    const launched = await window.__TAURI__.core.invoke('player_launch', { target: ${JSON.stringify(created.id)} });
     return { pid: launched && launched.pid };
   })()`);
   await sleep(2500);
@@ -331,22 +331,44 @@ async function main() {
       ' · phiên=' + afterCrash.sessions + ' (chỉ phiên của ván trước) · trang=' + afterCrash.page);
 
   // ── Dọn: phiên + trò chơi của lượt đo ──
-  const cleanup = await c.evaluate(`(async () => {
-    const library = await desktop.call('getLibrary');
-    const sessions = ((library && library.sessions) || []).filter((s) => s && String(s.gameId || '') === ${JSON.stringify(created.id)});
-    if (sessions.length) await desktop.call('deleteSessions', sessions.map((s) => s.id)).catch(() => 0);
-    await desktop.call('deleteGames', [${JSON.stringify(created.id)}]).catch(() => 0);
-    const extra = ${JSON.stringify(Array.isArray(otherTemplates) ? otherTemplates.map((r) => r && r.id).filter(Boolean) : [])};
-    if (extra.length) await desktop.call('deleteGames', extra).catch(() => 0);
-    const after = await desktop.call('getLibrary');
-    return {
-      extraLeft: extra.length ? ((after && after.games) || []).filter((g) => g && extra.indexOf(g.id) >= 0).length : 0,
-      sessions: ((after && after.sessions) || []).filter((s) => s && String(s.gameId || '') === ${JSON.stringify(created.id)}).length,
-      game: ((after && after.games) || []).some((g) => g && g.id === ${JSON.stringify(created.id)})
-    };
-  })()`);
+  // #433 — dọn bằng đúng hình dạng đã chạy được ở cổng #430 (một lời gọi, dữ liệu truyền vào bằng JSON
+  // đã chuẩn hoá). Bản cũ nhét ba biểu thức JSON.stringify vào trong template và trang nhận một
+  // SyntaxError — cổng báo "eval error" ở bước DỌN, tức đỏ vì lý do không liên quan tới điều nó đo.
+  const cleanupIds = {
+    game: String(created.id || ''),
+    extras: (Array.isArray(otherTemplates) ? otherTemplates : []).map((row) => row && row.id).filter(Boolean)
+  };
+  let cleanup = null;
+  for (let attempt = 0; attempt < 3 && !cleanup; attempt += 1) {
+    try {
+      // Mỗi lời gọi có try/catch RIÊNG trong trang: nếu `deleteSessions`/`deleteGames` hỏng thì cổng phải nói
+      // được cái gì hỏng, thay vì "eval error" không mô tả (kiểu lỗi đã che mất nguyên nhân ở đây một lần).
+      cleanup = await c.evaluate(`(async () => {
+        const ids = ${JSON.stringify(cleanupIds)};
+        const failed = [];
+        const attempt = async (label, fn) => { try { await fn(); } catch (error) { failed.push(label + ': ' + (error && error.message || error)); } };
+        const library = await desktop.call('getLibrary');
+        const sessions = ((library && library.sessions) || []).filter((s) => s && String(s.gameId || '') === ids.game);
+        const sessionIds = sessions.map((s) => s && s.id).filter(Boolean);
+        if (sessionIds.length) await attempt('deleteSessions', () => desktop.call('deleteSessions', sessionIds));
+        const all = ids.extras.concat([ids.game]).filter(Boolean);
+        if (all.length) await attempt('deleteGames', () => desktop.call('deleteGames', all));
+        const after = await desktop.call('getLibrary');
+        return {
+          failed: failed,
+          extraLeft: ((after && after.games) || []).filter((g) => g && ids.extras.indexOf(g.id) >= 0).length,
+          sessions: ((after && after.sessions) || []).filter((s) => s && String(s.gameId || '') === ids.game).length,
+          game: ((after && after.games) || []).some((g) => g && g.id === ids.game)
+        };
+      })()`);
+    } catch (error) {
+      if (attempt === 2) throw error;
+      await new Promise((r) => setTimeout(r, 600));
+      try { c = await connect({ port: Number(process.argv[2] || process.env.CDP_PORT || 9341) }); } catch (ignored) {}
+    }
+  }
   check('#423 cổng dọn sạch phiên + trò chơi của lượt đo',
-    cleanup.sessions === 0 && cleanup.game === false && cleanup.extraLeft === 0 && cleanup.extraLeft === 0, JSON.stringify(cleanup));
+    cleanup.sessions === 0 && cleanup.game === false && cleanup.extraLeft === 0, JSON.stringify(cleanup));
 
   if (player) player.close();
   const failed = results.filter((r) => !r.ok).length;

@@ -130,9 +130,14 @@ fn validate_snapshot(game: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// Câu lệnh "Chơi": đọc trò chơi, xác thực, mở đúng MỘT tiến trình player, gửi snapshot qua stdin.
+/// Câu lệnh "Chơi": nhận **id** (đọc trò từ thư viện) hoặc **snapshot** (trò không nằm trong thư viện — ví dụ
+/// một CHẶNG của Bài học trò chơi), xác thực, rồi mở đúng MỘT tiến trình player và gửi snapshot qua stdin.
 /// (Lệnh Tauri tương ứng nằm ở `api.rs` — hợp đồng kênh cần đúng một hàm cho mỗi kênh.)
-pub async fn player_launch(app: AppHandle, game_id: String) -> Result<Value, String> {
+///
+/// Vì sao nhận cả snapshot: chặng của bài học sống trong `game_lessons` (id `lesson-stage-N`), **không** có
+/// trong `games`; đọc theo id sẽ ra "Không tìm thấy trò chơi" — và đó là lỗi giữa giờ dạy, không phải lỗi cấu
+/// hình. Snapshot vẫn đi qua CÙNG `validate_snapshot` như đường id.
+pub async fn player_launch(app: AppHandle, target: Value) -> Result<Value, String> {
     {
         let state = app.state::<PlayerState>();
         let status = state.0.lock().map_err(|_| "player state hỏng")?;
@@ -140,7 +145,28 @@ pub async fn player_launch(app: AppHandle, game_id: String) -> Result<Value, Str
             return Err("Một ván chơi đang mở. Hãy đóng cửa sổ chơi trước.".into());
         }
     }
-    let game = read_game(&app, &game_id)?;
+    // Hai hình dạng: chuỗi id (thẻ thư viện) hoặc `{ gameId, game }` (chặng bài học, trò chưa lưu).
+    let (game_id, snapshot_game) = match &target {
+        Value::String(id) => (id.clone(), None),
+        Value::Object(map) => {
+            let id = map.get("gameId").and_then(Value::as_str).unwrap_or("").to_string();
+            let game = map.get("game").cloned();
+            match game {
+                Some(game) if game.is_object() => (id, Some(game)),
+                _ => (id, None),
+            }
+        }
+        _ => (String::new(), None),
+    };
+    let game = match snapshot_game {
+        Some(game) => game,
+        None => read_game(&app, &game_id)?,
+    };
+    let game_id = if game_id.is_empty() {
+        game.get("id").and_then(Value::as_str).unwrap_or("snapshot").to_string()
+    } else {
+        game_id
+    };
     validate_snapshot(&game)?;
 
     let exe = std::env::current_exe().map_err(|error| format!("Không đọc được đường dẫn ứng dụng: {error}"))?;

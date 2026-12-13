@@ -330,6 +330,20 @@ async function lessonGameStartStage(stageId) {
   const progress = recordStageProgress(open.progress, open.lesson.id, stageId, { kind: 'started' }, now);
   await lessonGamePinProgress(open.lesson.id, progress);
   lessonGamesState.running = { lessonId: open.lesson.id, stageId: stage.id, gameId: String(stage.game && stage.game.id || ''), title: stage.title };
+  /* #433 — cờ `EDUGAME_PLAYER_UI=1`: chặng chạy trong TIẾN TRÌNH player. Snapshot đi kèm vì trò của chặng
+     KHÔNG nằm trong thư viện (id `lesson-stage-N`) — đọc theo id sẽ là "Không tìm thấy trò chơi" giữa giờ dạy.
+     Cờ tắt (mặc định) ⇒ đường cũ `playGame` y nguyên. */
+  if (window.egPlayerUi === true) {
+    try {
+      await desktop.call('playerLaunch', { gameId: String(stage.game && stage.game.id || ''), game: stage.game });
+      render();
+      return true;
+    } catch (error) {
+      lessonGamesState.running = null;
+      toast('Không mở được cửa sổ chơi: ' + ((error && error.message) || error));
+      return false;
+    }
+  }
   const started = playGame(stage.game, { fullscreen: false });
   if (started) {
     /* #385c — "Tiếp tục": quay lại đúng câu đã dừng với đúng sổ điểm đã có. `playGame` luôn mở từ

@@ -325,20 +325,21 @@ async fn dispatch(app: &AppHandle, channel: &str, args: &[Value]) -> Result<Valu
         "app:info" => json(app_info(app.clone())),
         // #425 — cửa sổ chơi: mở / hỏi / dừng. Thân thật ở `player.rs`; ở đây chỉ đổi hình dạng tham số.
         "player:launch" => {
-            let game_id = args
-                .first()
-                .and_then(|value| {
-                    value
-                        .as_str()
-                        .map(|text| text.to_string())
-                        .or_else(|| value.get("gameId").and_then(|id| id.as_str()).map(|text| text.to_string()))
-                })
-                .unwrap_or_default();
-            if game_id.is_empty() {
-                Err("PLAYER: thiếu gameId".to_string())
-            } else {
-                crate::player::player_launch(app.clone(), game_id).await
+            // #433 — hai hình dạng: chuỗi id (thẻ thư viện) hoặc `{ gameId, game }` (chặng bài học, trò chưa
+            // lưu trong thư viện). Thiếu cả hai mới là lỗi; `player.rs` tự kiểm `gameId` cho đường id.
+            let target = args.first().cloned().unwrap_or(Value::Null);
+            let usable = match &target {
+                Value::String(id) => !id.is_empty(),
+                Value::Object(map) => {
+                    map.get("game").map(|game| game.is_object()).unwrap_or(false)
+                        || map.get("gameId").and_then(Value::as_str).map(|id| !id.is_empty()).unwrap_or(false)
+                }
+                _ => false,
+            };
+            if !usable {
+                return Err("PLAYER: thiếu gameId".to_string());
             }
+            crate::player::player_launch(app.clone(), target).await
         }
         "player:status" => Ok(crate::player::player_status(app.clone())),
         "player:stop" => Ok(crate::player::player_stop(app.clone())),
@@ -631,8 +632,8 @@ pub fn app_info(app: AppHandle) -> Result<AppInfo, String> {
 /// ↔ `tauri-contract.test.ts`) có đúng một hàm cho mỗi kênh; thân thật nằm ở `player.rs`, nơi biết
 /// vòng đời tiến trình con.
 #[tauri::command]
-pub async fn player_launch(app: AppHandle, game_id: String) -> Result<serde_json::Value, String> {
-    crate::player::player_launch(app, game_id).await
+pub async fn player_launch(app: AppHandle, target: serde_json::Value) -> Result<serde_json::Value, String> {
+    crate::player::player_launch(app, target).await
 }
 
 #[tauri::command]

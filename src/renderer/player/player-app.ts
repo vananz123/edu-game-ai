@@ -121,17 +121,41 @@
     }
   }
 
+  /**
+   * #433 — gọi `player_bootstrap` có THỬ LẠI.
+   *
+   * Đo được: cửa sổ chơi mở ra, trang nạp đủ 50 script, mà **không có sân chơi và không có khung dự phòng**
+   * — tức `player_bootstrap` không bao giờ trả về. Nguyên nhân là một cuộc đua lúc khởi động: lời gọi Tauri
+   * phát ra trước khi cầu IPC sẵn sàng, và nó **không** thất bại ồn ào (console chỉ có dòng
+   * "IPC custom protocol failed, Tauri will now use the postMessage interface instead"), nên `await` treo.
+   *
+   * Vì sao thử lại là an toàn: `player_bootstrap` ở Rust **nhớ snapshot** (gọi lần hai trả ngay bản đã lưu),
+   * và chính nó đã có chặn 5 s cho lần đọc stdin đầu tiên. Mỗi lần thử có hạn 1,5 s: treo không được biến
+   * thành im lặng.
+   */
+  function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+    return Promise.race([promise, new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms))]);
+  }
+
   async function boot(): Promise<void> {
-    let data: PlayerSnapshot;
-    try {
-      data = await invokeTauri<PlayerSnapshot>('player_bootstrap');
-    } catch (error) {
-      const message = error && (error as Error).message ? (error as Error).message : String(error);
-      renderFallback({ type: 'open', gameId: '', game: {} }, 'Không nhận được dữ liệu ván chơi: ' + message);
-      return;
+    let lastError = '';
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      try {
+        const data = await withTimeout(invokeTauri<PlayerSnapshot>('player_bootstrap'), 1500);
+        if (data && data.type === 'open') {
+          if (startRealEngine(data)) return;
+          renderFallback(data, 'Sân chơi cho loại trò này chưa có trong tiến trình chơi (S1.2 đang mở dần từng loại).');
+          return;
+        }
+      } catch (error) {
+        lastError = error && (error as Error).message ? (error as Error).message : String(error);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
     }
-    if (startRealEngine(data)) return;
-    renderFallback(data, 'Sân chơi cho loại trò này chưa có trong tiến trình chơi (S1.2 đang mở dần từng loại).');
+    renderFallback(
+      { type: 'open', gameId: '', game: {} },
+      'Không nhận được dữ liệu ván chơi: ' + (lastError || 'cầu Tauri chưa sẵn sàng')
+    );
   }
 
   void boot();
