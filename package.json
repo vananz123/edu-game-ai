@@ -9,7 +9,7 @@
   "license": "MIT",
   "scripts": {
     "clean": "node -e \"try{require('node:fs').rmSync('dist',{recursive:true,force:true})}catch(e){console.warn('clean warning:',e.message)}\"",
-    "build": "npm run clean && node scripts/build-icon-data.js --bootstrap && tsc -p tsconfig.json && npm run build:icons && tsc -p tsconfig.json && npm run build:icons:check && npm run build:scene-runtime && copyfiles -u 1 \"src/index.html\" \"src/renderer/styles/*.css\" \"src/presentation/presentation.html\" \"src/lan/mobile/*\" \"src/renderer/assets/*\" dist/src && npm run build:css && npm run build:three && npm run build:confetti",
+    "build": "npm run clean && node scripts/build-icon-data.js --bootstrap && tsc -p tsconfig.json && npm run build:icons && tsc -p tsconfig.json && npm run build:icons:check && npm run build:scene-runtime && copyfiles -u 1 \"src/index.html\" \"src/player.html\" \"src/renderer/styles/*.css\" \"src/presentation/presentation.html\" \"src/lan/mobile/*\" \"src/renderer/assets/*\" dist/src && npm run build:css && npm run build:three && npm run build:confetti",
     "build:css": "tailwindcss -i src/renderer/styles/app.css -o dist/src/renderer/styles/app.css --minify",
     "build:three": "node scripts/build-three.js",
     "build:confetti": "node scripts/build-confetti.js",
@@ -25,6 +25,7 @@
     "check:dark-theme-ui": "node tests/ui/ui-dark-theme-check.js",
     "check:typography-ui": "node tests/ui/ui-typography-readability-check.js",
     "check:lesson-chat-ui": "node tests/ui/ui-lesson-chat-check.js",
+    "check:player-process-ui": "node tests/ui/ui-player-process-check.js",
     "check:about-ui": "node tests/ui/ui-about-check.js",
     "check:chrome-icons-ui": "node tests/ui/ui-chrome-icons-check.js",
     "check:project-selection-ui": "node tests/ui/ui-project-selection-check.js",

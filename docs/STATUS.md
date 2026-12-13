@@ -6,6 +6,53 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+
+### #423 — S1: tiến trình player tách khỏi cửa sổ chính (cùng binary, chế độ `--player`)
+
+**Việc làm.** Nhát cắt S1 của `docs/PLAN_SLINT_PLAYER_SPLIT.md`: dựng **ranh giới tiến trình** trước khi đụng
+tới Slint. Ứng dụng chính mở ra **một** tiến trình, không tạo WebView nào cho việc chơi; `player_launch` mở
+**một** tiến trình thứ hai ở chế độ `--player`, chỉ nạp `player.html`, nhận snapshot đã xác thực, và trả kết quả
+về cho ứng dụng chính ghi.
+
+1. `src-tauri/src/player.rs` (mới) — hai nửa của một tiến trình:
+   - **Ứng dụng chính**: `player_launch(gameId)` đọc trò chơi từ thư viện, `validate_snapshot` (đủ dữ liệu theo
+     từng template; thiếu thì báo ngay, không mở cửa sổ rỗng), mở tiến trình con, gửi `{"type":"open",…}` qua
+     **stdin của tiến trình con**, rồi đọc stdout từng dòng (`ready` / `result` / `error`). `result` được ghi
+     bằng **đúng kênh đang dùng** `library:save-session` — ứng dụng chính là nơi DUY NHẤT chạm SQLite.
+     Kèm `player_status`, `player_stop`, và luật **một ván** (ván thứ hai bị từ chối kèm lý do).
+   - **Player**: `player_bootstrap` (đọc đúng một dòng snapshot, chặn tối đa 5 s), `player_finish` (gửi
+     `result` rồi `exit(0)`), `player_abort` (đóng không lưu).
+2. `src-tauri/src/lib.rs` — `run()` đọc chế độ từ dòng lệnh **trước khi dựng bất cứ thứ gì**;
+   `run_main(context)` giữ nguyên chuỗi cũ + 3 lệnh player; `run_player(context)` là vỏ riêng: **không**
+   `library::install`, **không** SQLite, **không** AI, **không** `invoke_channel`, chỉ 3 lệnh. Cửa sổ `player`
+   tạo trong `setup` (không khai trong `tauri.conf.json`); cửa sổ `main` do config dựng bị đóng ngay.
+3. `src-tauri/capabilities/player.json` (mới) — cửa sổ chơi chỉ `core:default`; **không** `dialog:`, **không**
+   `fs:` (`tauri-contract.test.ts` vẫn xanh).
+4. `src/player.html` + `src/renderer/player/player-app.ts` (mới) — trang của player: tiêu đề, số câu, danh sách
+   câu (S1 **chưa** phải sân chơi cuối), nút "Kết thúc và gửi kết quả" gửi đúng payload
+   `resultSessionPayload` rồi để Rust thoát. Không `desktop.call`, không `library:*`, không sidebar. Toàn bộ
+   tệp nằm trong một IIFE (tsconfig biên dịch không theo module ⇒ tên toàn cục sẽ đụng renderer).
+5. `package.json` + `scripts/build-tauri-frontend.js` — `player.html` được chép vào `dist-tauri`.
+   `player_launch` chỉ đặt cổng gỡ lỗi riêng cho tiến trình con khi có `EDUGAME_PLAYER_DEBUG_PORT` (bản phát
+   hành không mở cổng nào).
+
+**Cổng mới `tests/ui/ui-player-process-check.js` — 11/11 trên binary mới:** mở app ⇒ **1** tiến trình ·
+`player_launch` ⇒ **đúng 1** tiến trình thứ hai có `--player` trong dòng lệnh · cửa sổ chơi hiện **đúng tiêu đề
++ 2 câu** của trò vừa gửi · cửa sổ chơi **không** có sidebar/trang thư viện · ván thứ hai **bị từ chối** ("Một
+ván chơi đang mở…") · bấm "Kết thúc" ⇒ tiến trình **thoát hẳn** và **app chính** ghi đúng **1** phiên
+(`total=2`, `durationSeconds=4`) · app chính vẫn sống sau đó · **kill player giữa ván** ⇒ tiến trình biến mất,
+`player_status.running=false`, **không** có phiên rác · cổng tự dọn phiên + trò chơi của lượt đo.
+
+**Đã chạy.** `tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 ·
+`check:ui-test-syntax` 0 (89 tệp) · `npm run build` + `build:tauri` + `cargo tauri build` OK · trên binary mới:
+`ui-player-process-check` **11/11**, `ui-lesson-games-check` **77/77**, `ui-page-trail-check` **45/45**.
+
+**Chưa làm (S1.2+).** Player **chưa chạy năm engine thật** — sân chơi trong `player.html` mới là khung đọc
+snapshot (danh sách câu), điểm luôn 0; chưa có nút "Chơi" trong sản phẩm (façade `desktop.call` chưa mở kênh
+`player:launch`); player **vẫn là cùng một `.exe`** nên bộ tài nguyên chứa cả mã quản lý (chưa tỉa); chưa đo
+thời gian mở cửa sổ chơi; chưa xử lý fullscreen/âm thanh/mất focus; IPC là **stdio của tiến trình con**, không
+phải named pipe như kế hoạch (lý do ghi trong DECISIONS #423).
+
 ### #422 — Rà soát kế hoạch tách Slint (app chính) và WebView player
 
 **Việc làm.** Chủ dự án gửi kế hoạch kiến trúc 6 giai đoạn (Slint cho giao diện quản lý, Tauri+WebView2 riêng
@@ -73,48 +120,3 @@ cùng hàng tiêu đề, không tràn ngang, nút chạm mép phải ở cả ba
 
 **Chưa kiểm.** Trang khi có nhiều bài học và tên bài rất dài (chỉ đo với 0–1 bài trong hồ sơ cổng sạch) · pill
 số đếm khi con số lên 3 chữ số (999 bài — không có dữ liệu thật để đo) · kích thước chữ 125 %.
-
-### #420 — Trang tạo bài học có đường TẢI TỆP LÊN (nút + kéo-thả)
-
-**Vấn đề.** Muốn dựng bài học từ một tệp mới, giáo viên phải đi đường vòng: sang trang Giáo án → nhập tệp →
-đợi lưu → quay lại trang tạo → chọn đúng giáo án trong ô "Giáo án đã lưu" → mới bấm tạo. Tệp vừa nhập còn
-chưa chắc có trong ô ấy, vì danh sách đọc lúc trang mở.
-
-**Đã làm.**
-1. `src/renderer/pages/lesson-games.ts` — `renderLessonCreatePage` thêm hàng `.lesson-create-upload`: nút
-   **`#lessonGameUploadBtn` "Tải tệp lên"** và ô **`#lessonCreateDropzone` "hoặc kéo thả tệp vào đây"**
-   (`ondragover/ondragleave/ondrop`, hàm toàn cục `handleLessonCreateDrop`). `wireLessonGames()` nối nút bằng
-   `id` (nút này không có `[data-action]`, giống hai nút của thẻ bài học).
-2. `src/renderer/features/lesson-games/controller.ts` — ba hàm mới:
-   `lessonGameImportIntoDraft(source)`, `lessonGameUploadFile()` (hộp chọn tệp qua
-   `desktop.call('importDocument')`, cùng đường nhập của trang Giáo án), `handleLessonCreateDrop(event)`
-   (`importDocumentFromPath` với `file.path`).
-   - Tệp **được LƯU vào kho Giáo án** (`saveLessonDocument`) và `state.lessonLibrary` được đọc lại — không có
-     khái niệm "giáo án chỉ sống trong bài học", và lần sau tệp ấy có mặt trong ô chọn.
-   - Tệp < 40 ký tự bị từ chối kèm lý do; không có `file.path` (trình duyệt không cho đường dẫn) thì nói dùng
-     nút thay vì im lặng.
-   - Nguồn chữ đi **đúng đường của nút "✨ Tạo bài học từ giáo án (AI)"**: điền tên + nội dung vào ô dán rồi bấm
-     chính nút ấy ⇒ mọi nhánh (AI soạn được / hết lượt / chưa đăng nhập / AI lỗi ⇒ tự dựng) giữ nguyên một chỗ,
-     và kết quả vẫn là **BẢN NHÁP** có dải "Bản nháp chưa lưu".
-3. Tiêu đề khối đổi thành **"Tạo bài học từ giáo án hoặc tệp"** và câu phụ "Chia nội dung thành nhiều chặng"
-   — tiêu đề cũ chỉ hứa "từ giáo án" trong khi hàng nút đã mời tải tệp; câu phụ đổi "giáo án" thành "nội dung"
-   cho đúng cả hai đường.
-4. `src/renderer/styles/components.css` — `.lesson-create-upload` (hàng) + `.lesson-create-drop` (viền đứt,
-   `.is-over` khi tệp bay vào), cao **29px bằng nút bên cạnh** và viền đứt `#dfe2ed` như các ô trống khác của
-   app. Đo ở 1280/820/600: nút 29px, ô 29px, **cùng một hàng**, khe 10px, chữ không xuống dòng, không tràn ngang.
-   Ảnh: `tests/ui/shots/review13-lesson-upload-420.png` (đã xem: hai khối đọc như một cụm, không cắt chữ).
-
-**Cổng.** `tests/ui/ui-lesson-games-check.js` **71 → 75/75**: thêm bốn phép đo #420 — trang tạo có nút đúng chữ
-"Tải tệp lên" + ô kéo-thả **trong màn hình**; bấm nút (hộp chọn tệp được thay bằng tệp tổng hợp, ép nhánh
-KHÔNG có AI để không phụ thuộc mạng/tài khoản) ⇒ nhập **đúng một lần**, mở ra bản nháp **5 chặng** từ chính
-tệp ấy; tệp vừa tải **có trong kho Giáo án**; bài mở ra **là bản nháp** (có dải chưa lưu). Cổng tự xoá tệp và
-bản nháp của lượt đo, và trả `lessonGameQuotaSnapshot` về như cũ.
-
-**Đã chạy.** `npx tsc` sạch · `npm run check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0
-(1 387 hàm, 11 167 chỗ gọi) · `check:ui-test-syntax` 0 · `npm run build` + `build:tauri` + `cargo tauri build`
-OK · trên binary mới (hồ sơ cổng sạch): `ui-lesson-games-check` **75/75**.
-
-**Chưa kiểm.** Kéo-thả thật bằng chuột (cổng chỉ đo nhánh nút; `ondrop` dùng chung hàm và chưa có phép đo
-drag thật trong WebView2) · tệp .docx/.pdf/.pptx thật (cổng dùng tệp tổng hợp `.txt`; bộ đọc tệp là của
-trang Giáo án, không đổi) · kích thước chữ 125 % · nhãn nút khi đang nhập một tệp rất lớn (không có trạng thái
-"đang nhập" vì bước nhập tệp chạy trong tiến trình chính — đo được là nút vẫn bấm được trong lúc nhập).

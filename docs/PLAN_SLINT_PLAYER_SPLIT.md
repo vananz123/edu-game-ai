@@ -163,6 +163,29 @@ lớn** và chỉ nên bắt đầu sau khi S2 trả lời được câu hỏi v
 | Hai tiến trình cùng SQLite | khoá ghi, dữ liệu lệch | Đã chốt trong thiết kế: chỉ app chính ghi |
 | Player crash giữa tiết học | giáo viên mất điểm của cả lớp | Player gửi `progress`; app chính lưu tạm sau mỗi chặng |
 
+## 9b. Trạng thái S1 (đã làm — #423)
+
+Nhát cắt **S1.1** đã xong và được đo bằng cổng `tests/ui/ui-player-process-check.js` **11/11**:
+
+| Việc của S1 | Trạng thái |
+| --- | --- |
+| Mở app chính không có tiến trình chơi | ✅ 1 tiến trình |
+| Bấm chơi mở đúng một tiến trình riêng | ✅ `--player`, đếm bằng `Get-CimInstance` |
+| Snapshot đi qua IPC, không qua dòng lệnh/tệp/đĩa | ✅ stdin của tiến trình con |
+| Player không có quyền thư viện/SQLite/AI | ✅ chỉ 3 lệnh được đăng ký |
+| Kết quả do app chính ghi, đúng schema phiên | ✅ `library:save-session`, đọc lại bảng phiên |
+| Đóng/kết thúc ⇒ tiến trình chết | ✅ |
+| Kill giữa ván ⇒ app chính sống, không mất dữ liệu | ✅ |
+| Một cửa sổ chơi | ✅ ván thứ hai bị từ chối |
+| **Năm engine chạy trong player** | ❌ S1.2 |
+| **Nút "Chơi" của sản phẩm dùng player** | ❌ S1.2 (cần kênh façade `player:launch`) |
+| **Tỉa tài nguyên + `.exe` riêng** | ❌ S1.3 |
+| **Đo thời gian mở cửa sổ chơi** | ❌ chưa đo |
+
+Hai quyết định thực thi khác bản kế hoạch, có ghi trong `DECISIONS #423`: IPC dùng **stdio của tiến trình con**
+thay cho named pipe (chặt hơn, không cần crate WinAPI), và player hiện là **cùng một `.exe` ở chế độ `--player`**
+(chưa tách crate cho tới khi tài nguyên được tỉa).
+
 ## 10. Việc làm ngay (đề xuất đợt tới)
 
 1. Viết `tests/ui`-tương đương **chưa cần**: trước hết thêm một cổng cho player ở S1 (đo bằng chính CDP

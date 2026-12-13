@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "player-window",
+  "description": "#423 — cửa sổ chơi: chỉ quyền lõi, không dialog, không fs, không path tuỳ ý.",
+  "windows": ["player"],
+  "permissions": ["core:default"]
+}

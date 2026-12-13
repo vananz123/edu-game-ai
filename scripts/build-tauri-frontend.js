@@ -29,6 +29,8 @@ const out = path.join(root, 'dist-tauri');
 // Chỉ chép những thứ đường dẫn tĩnh trong index.html/CSS trỏ tới.
 const ENTRIES = [
   'index.html',
+  // #423 — trang của tiến trình player (chỉ nạp trong cửa sổ chơi).
+  'player.html',
   'renderer',
   'game-engine',
   'presentation',

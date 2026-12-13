@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EduGame Player</title>
+  <!-- #423 — trang của TIẾN TRÌNH PLAYER. Tệp này chỉ tồn tại trong cửa sổ chơi; ứng dụng chính không
+       bao giờ nạp nó. Không có thư viện, không có sidebar, không có trang quản lý: chỉ sân chơi. -->
+  <link rel="stylesheet" href="renderer/styles/app.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { background: #0f1220; color: #e9edf8; font-family: system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+    .pl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #232a42; }
+    .pl-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .pl-meta { font-size: 12px; color: #9aa3bb; margin-top: 2px; }
+    .pl-body { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .pl-q { background: #171c32; border: 1px solid #232a42; border-radius: 12px; padding: 14px 16px; }
+    .pl-q h3 { margin: 0 0 6px; font-size: 14px; }
+    .pl-opt { font-size: 13px; color: #c8d0e4; padding: 4px 0; }
+    .pl-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-top: 1px solid #232a42; }
+    .pl-note { font-size: 12px; color: #9aa3bb; margin: 0; }
+    .pl-error { background: #3a1620; border: 1px solid #7f2a3d; color: #ffd7de; padding: 14px 16px; border-radius: 12px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="pl-top">
+    <div>
+      <h1 class="pl-title" id="plTitle">Đang mở ván chơi…</h1>
+      <div class="pl-meta" id="plMeta"></div>
+    </div>
+    <button class="btn btn-secondary btn-small" id="plClose" title="Đóng cửa sổ chơi (không lưu kết quả)">✕ Đóng</button>
+  </header>
+  <main class="pl-body" id="plBody">
+    <p class="pl-note">Đang nhận dữ liệu ván chơi từ EduGame Studio…</p>
+  </main>
+  <footer class="pl-foot">
+    <p class="pl-note" id="plFootNote">S1 của kế hoạch tách player: đo đường ống tiến trình, chưa phải sân chơi cuối cùng.</p>
+    <button class="btn btn-primary btn-small" id="plFinish" disabled>Kết thúc và gửi kết quả</button>
+  </footer>
+  <script src="renderer/player/player-app.js"></script>
+</body>
+</html>

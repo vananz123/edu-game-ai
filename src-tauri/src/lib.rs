@@ -33,6 +33,8 @@ pub mod library;
 pub mod package;
 pub mod paths;
 pub mod picker;
+// #423 — tiến trình player: cùng binary, chế độ `--player`, không mở thư viện/SQLite.
+pub mod player;
 pub mod presentation;
 pub mod secrets;
 pub mod settings;
@@ -44,6 +46,18 @@ pub mod storage;
 use tauri::Manager;
 
 pub fn run() {
+    // #423 — MỘT binary, HAI chế độ. Quyết định chế độ đọc từ dòng lệnh trước khi dựng bất cứ thứ gì:
+    // tiến trình player không được mở thư viện, không được mở SQLite, và chỉ đăng ký hai lệnh.
+    let context = tauri::generate_context!();
+    if player::is_player_process() {
+        return run_player(context);
+    }
+    run_main(context);
+}
+
+/// Vỏ ứng dụng chính: thư viện, SQLite, AI, editor. Đây là toàn bộ chuỗi cũ, chỉ đổi chỗ nhận
+/// `context` (để cả hai chế độ dùng chung `generate_context!` một lần).
+fn run_main(context: tauri::Context<tauri::Wry>) {
     tauri::Builder::default()
         // Hộp thoại mở/lưu của gói `.egame`. Plugin chỉ được Rust gọi
         // (`AppHandle::dialog()`); frontend không có quyền `dialog:*` nào.
@@ -82,6 +96,10 @@ pub fn run() {
             // Khoá một-lượt + cờ huỷ của mọi lượt gọi model. `lesson:analyze`
             // giữ khoá này; `ai:cancel` bật cờ để luồng HTTP của Rust dừng.
             app.manage(ai_http::AiGate::default());
+            // #423 — ổ của tiến trình player: tối đa một ván, và trạng thái để nút "Chơi" biết
+            // mình có được mở ván mới hay không.
+            app.manage(player::PlayerSlot::default());
+            app.manage(player::PlayerState::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -197,9 +215,44 @@ pub fn run() {
             auth::auth_start_oauth,
             auth::auth_refresh_session,
             auth::auth_logout,
+            // #423 — cửa duy nhất mở tiến trình chơi.
+            player::player_launch,
+            player::player_status,
+            player::player_stop,
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("không khởi động được vỏ Tauri");
+}
+
+/// #423 — Vỏ PLAYER: không thư viện, không SQLite, không AI, không `.egame`, không cài đặt.
+///
+/// Chỉ hai lệnh: `player_bootstrap` (nhận snapshot đã xác thực qua stdin) và `player_finish` (gửi
+/// kết quả qua stdout rồi thoát). Mọi kênh `library:*` của ứng dụng chính **không tồn tại** ở đây —
+/// không phải bị chặn bằng danh sách, mà là không được đăng ký, nên không có đường nào để gọi nhầm.
+fn run_player(context: tauri::Context<tauri::Wry>) {
+    tauri::Builder::default()
+        .manage(player::Snapshot::default())
+        .setup(|app| {
+            // Cửa sổ chơi tạo TẠI ĐÂY (không khai trong `tauri.conf.json`) để ứng dụng chính không
+            // bao giờ dựng nó; `main` do config dựng sẽ bị đóng ngay trong chế độ này.
+            let window = tauri::WebviewWindowBuilder::new(app, "player", tauri::WebviewUrl::App("player.html".into()))
+                .title("EduGame Player")
+                .inner_size(1280.0, 800.0)
+                .min_inner_size(900.0, 600.0)
+                .build()?;
+            let _ = window.set_focus();
+            if let Some(main) = app.get_webview_window("main") {
+                let _ = main.close();
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            player::player_bootstrap,
+            player::player_finish,
+            player::player_abort,
+        ])
+        .run(context)
+        .expect("không khởi động được tiến trình chơi");
 }
 
 /// Câu trả lời của mọi đường dẫn `edugame-file:` không được phục vụ — cùng câu

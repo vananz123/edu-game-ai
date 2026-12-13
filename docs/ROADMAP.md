@@ -1141,6 +1141,12 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+- [x] **#423 — S1: tiến trình player tách khỏi cửa sổ chính** (cùng binary, `--player`): `player.rs`
+  (`player_launch`/`player_status`/`player_stop` + `player_bootstrap`/`player_finish`/`player_abort`),
+  capability riêng chỉ `core:default`, `src/player.html`, cổng **`ui-player-process-check` 11/11** (1 tiến
+  trình khi mở app · đúng 1 tiến trình `--player` khi chơi · snapshot đúng · ván thứ hai bị từ chối · kết quả
+  do app chính ghi · kill giữa ván không mất dữ liệu). **Còn lại của S1**: player chạy năm engine thật, nút
+  "Chơi" trong sản phẩm (kênh façade `player:launch`), tỉa tài nguyên + tách `.exe` riêng, đo thời gian mở.
 - [ ] **#422 — kế hoạch tách Slint / player WebView** (`docs/PLAN_SLINT_PLAYER_SPLIT.md`): ma trận 16 nhóm
   chức năng, hợp đồng IPC named pipe, giấy phép Slint đã xác nhận (Royalty-free 2.0 + ghi công), thứ tự mới
   **S1 player tách rời → S2 prototype Slint + quyết định cách kiểm thử → S3 service Rust → S4–S6 Slint &

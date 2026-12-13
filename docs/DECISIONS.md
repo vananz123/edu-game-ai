@@ -6885,7 +6885,29 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #422 — player WebView tách ra TRƯỚC, Slint sau; và bộ kiểm thử là hạng mục phải quyết trong Phase 1
+### #423 — player là CÙNG một binary ở chế độ `--player`, và IPC là ống chuẩn của tiến trình con
+
+S1 của kế hoạch tách player (`docs/PLAN_SLINT_PLAYER_SPLIT.md`) phải chứng minh **ranh giới tiến trình** trước
+khi có Slint. Ba quyết định thực thi, mỗi cái có lý do đo được:
+
+1. **Cùng `.exe`, khác chế độ** (`--player`), chưa tách crate. `cargo tauri build` sinh một bộ cài cho một
+   crate; tách crate thứ hai ngay bây giờ là thêm một chuỗi đóng gói + một bộ icon + một bộ cài để sửa, trong
+   khi bộ tài nguyên chưa được tỉa (player còn mang cả mã quản lý). Cái cần đo ở S1 là *tiến trình*, *quyền*
+   và *vòng đời* — cả ba đã tách được bằng chế độ. Tách binary là S1.3, kèm việc tỉa tài nguyên.
+2. **IPC = stdin/stdout của tiến trình con, không phải named pipe.** `std` của Rust không tạo được pipe server
+   trên Windows; thêm crate WinAPI chỉ cho việc này là cái giá không cần trả khi ống chuẩn **chặt hơn**: không
+   có tên để dò, không tiến trình nào khác cùng người dùng mở được, và con không có đường nào nghe thêm ai.
+   Snapshot **không** đi qua dòng lệnh (dòng lệnh đọc được từ Task Manager và chứa toàn bộ nội dung giáo án).
+3. **Player không có `invoke_channel`.** Ở chế độ player, `run_player()` đăng ký đúng ba lệnh
+   (`player_bootstrap`, `player_finish`, `player_abort`); 105 kênh còn lại **không tồn tại** trong tiến trình
+   đó. Đây là cách chặn mạnh hơn một danh sách trắng: không có hàm nào để gọi nhầm. Kết quả đi qua
+   `library:save-session` **trong ứng dụng chính**, nên schema phiên chỉ có một nơi định nghĩa.
+
+Kèm theo: `result` mang đúng payload `resultSessionPayload` mà renderer đang dựng, và hợp đồng ấy được đo bằng
+cổng thật (`ui-player-process-check` đọc lại bảng phiên sau khi player thoát), không bằng một bản sao schema
+thứ hai.
+
+## #422 — player WebView tách ra TRƯỚC, Slint sau; và bộ kiểm thử là hạng mục phải quyết trong Phase 1
 
 Kế hoạch kiến trúc (Slint ở app chính, WebView riêng cho phần chơi) là hướng đúng, nhưng thứ tự và phạm vi
 phải theo số đo của kho mã này, không theo ước lượng.
