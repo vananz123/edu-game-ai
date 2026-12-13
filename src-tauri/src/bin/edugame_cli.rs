@@ -12,13 +12,15 @@
 //!
 //! Định dạng ra: TAB giữa các cột (máy đọc được). Cùng định dạng ấy là thứ `tests/cli_library_gate.rs` kiểm.
 
+use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game};
 use edugame_studio_tauri_lib::slint_model::read_library;
 use std::process::ExitCode;
 
 const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edugame-data>]
      edugame-cli sessions list [--game <id>] [--limit <n>] [--data-dir <thư mục edugame-data>]
-     edugame-cli sessions stats <id> [--data-dir <thư mục edugame-data>]";
+     edugame-cli sessions stats <id> [--data-dir <thư mục edugame-data>]
+     edugame-cli lessons list [--data-dir <thư mục edugame-data>]";
 
 /// Thư mục dữ liệu mặc định của bản Tauri: `%APPDATA%\vn.edugame.studio.tauri\edugame-data`.
 fn default_data_dir() -> Result<std::path::PathBuf, String> {
@@ -130,6 +132,28 @@ fn main() -> ExitCode {
                         row.max,
                         row.percent,
                         row.day
+                    );
+                }
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("edugame-cli: {error}");
+                ExitCode::from(1)
+            }
+        },
+        ("lessons", "list") => match read_lessons(&db, now) {
+            Ok(rows) => {
+                for row in rows {
+                    println!(
+                        "{}	{}	{}	{}	{}	{}	{}	{}",
+                        row.id,
+                        row.title,
+                        row.subject,
+                        row.grade,
+                        row.stages,
+                        row.total_minutes,
+                        row.progress_label,
+                        row.updated
                     );
                 }
                 ExitCode::SUCCESS

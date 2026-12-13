@@ -7,6 +7,31 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #444 — S3d: `LessonService` bằng Rust (bài học + tiến trình chặng) và 5 test riêng
+
+**Việc làm.** Dịch vụ thứ ba của S3, thứ mà trang "Bài học trò chơi" (S4) cần cho mỗi thẻ: *bài gồm mấy chặng,
+đã xong mấy chặng, tổng bao nhiêu phút*. `src-tauri/src/lesson_ro_model.rs` đọc **hai bảng thật** — nội dung ở
+`game_lessons`, tiến trình ở `game_lesson_progress` — đúng ranh giới #385 (nội dung ≠ tiến trình), **chỉ đọc**.
+
+- Tiến trình đọc **một lượt** thành bản đồ rồi ghép theo `lesson_id` (không N+1 cho mỗi bài).
+- `completed_stages` đếm chặng `status = "completed"`; dữ liệu lạ (thiếu `stages`, sai kiểu, rỗng) trả **0** —
+  mục lục hiện "chưa chạy chặng nào" thay vì bịa tiến trình.
+- `progress_label` là một hàm thuần có test: `chưa chạy chặng nào · 3 chặng` / `đã xong 2/3 chặng` /
+  `đã xong 3/3 chặng`, và **rỗng** khi bài không có chặng.
+- Bảng tiến trình **chưa tồn tại** (máy vừa cài) vẫn đọc được bài học, chỉ là 0 chặng xong.
+
+**Đo trên dữ liệu thật.** `edugame-cli lessons list` chạy trên máy này không lỗi (hiện 0 dòng sau lượt dọn của
+cổng — đúng, vì các bài học của cổng đã bị xoá).
+
+**Đã chạy.** `cargo test --lib` **224/224** (thêm 5 test của `lesson_ro_model`) ·
+`cargo test --test cli_library_gate` **5/5** (thêm 1: `lessons list` ghép đúng tiến trình, cột đúng thứ tự,
+"đã xong 2/3 chặng").
+
+**Còn lại của S3:** `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần và rủi ro cao hơn ba
+dịch vụ đã làm, vì nó chạm mạng + khoá + hạn mức.
+
+
+
 ### #443 — S3c: `SessionService` bằng Rust (đọc bảng phiên) + CLI và 7 test riêng
 
 **Việc làm.** Dịch vụ thứ hai của S3 là dịch vụ mà trang Thư viện (S4) cần **ngay**: mỗi thẻ trò phải nói
@@ -33,8 +58,6 @@ số lượt/điểm cao nhất, kể cả trò chưa chơi) · unit TS **132/13
 **Còn lại của S3:** `LessonService` và `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần;
 sau đó S4 mới là giao diện.
 
-
-
 ### #442 — S3 bắt đầu: dịch vụ thư viện gọi được **không cần WebView** (và có cổng chứng minh)
 
 **Tiêu chí dừng của S3** là "service gọi được mà không cần WebView". Bước nhỏ nhất chứng minh được điều đó mà
@@ -56,33 +79,3 @@ không Slint, không cửa sổ.
 
 **Còn lại của S3 (chưa làm, cỡ tuần):** `LessonService`, `AiService`, `SessionService` bằng Rust — hiện chúng
 vẫn là TypeScript trong `deno_core`; sau đó S4–S6 mới là viết lại UI.
-
-### #441 — S2c: cổng đo BỐ CỤC cho giao diện Slint (và đối chứng âm chứng minh nó đỏ được)
-
-**Việc làm.** Cổng thứ ba cho giao diện Rust: `src-tauri/tests/slint_layout_gate.rs` — dựng cây phần tử của
-**chính** component người dùng thấy (sinh trong `lib.rs`, không phải bản sao) bằng backend
-`i-slint-backend-testing`, rồi đọc **vị trí/kích thước** từng phần tử có id trong `ui/library.slint`. Không cần
-màn hình, không cần GPU, không cần ảnh — chạy được trong CI.
-
-Ba khẳng định, đúng ba lỗi đã xảy ra thật ở lượt S2:
-1. viên đếm phải nằm **trọn trong cửa sổ** (lỗi cũ: pill tự co theo `preferred-width` rồi bị đẩy ra ngoài);
-2. mỗi thẻ phải có kích thước thật và **không tràn phải** (lỗi cũ: thẻ rộng theo nội dung);
-3. mỗi dòng tiêu đề phải **có bề rộng tường minh nhỏ hơn cửa sổ** (điều kiện để `elide` cắt được) và **cao > 0**.
-Chạy ở **hai** kích thước: 900×600 và **620×420** (`min-width`/`min-height` của giáo viên dùng máy nhỏ).
-
-**Đối chứng âm (quan trọng hơn màu xanh).** Đặt viên đếm rộng `2000px` ⇒ cổng **đỏ đúng câu**:
-*"viên đếm tràn ra ngoài cửa sổ: x=226 w=2000 (cửa sổ 900)"*, cả hai test đỏ. Hoàn nguyên ⇒ xanh lại. Một cổng
-không chứng minh được nó đỏ thì chưa phải cổng.
-
-**Một cái bẫy phải ghi.** `ElementHandle` cần **thông tin gỡ lỗi** trong mã Slint sinh ra: thiếu
-`SLINT_EMIT_DEBUG_INFO=1` thì nó trả **rỗng** kèm một dòng cảnh báo, và test đỏ với lý do "không thấy phần tử"
-— trông như lỗi id trong khi thật ra là lỗi cấu hình dựng. Nay `build.rs` tự đặt biến ấy khi bật feature, và
-hàm tìm kiếm thử **cả hai dạng tên** (`pill-box` và `LibraryWindow::pill-box`) rồi in toàn bộ id đang có khi
-không thấy.
-
-**Đã chạy.** `cargo test --features slint-preview --test slint_layout_gate` **2/2** ·
-`--test slint_preview_gate` **2/2** · `cargo test --lib slint_model` **7/7** · đối chứng âm đỏ đúng chỗ (rồi
-hoàn nguyên) · `cargo check` mặc định không feature vẫn sạch (thêm script `npm run check:slint-layout`).
-
-**Còn lại.** Chưa có AccessKit/so ảnh (cổng này đo hình học, không đo màu/màu chữ) · prototype vẫn một trang,
-chưa có tương tác · bản phát hành vẫn 100 % WebView.

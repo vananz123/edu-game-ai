@@ -1156,7 +1156,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
-- [ ] **S3 (còn lại)**: `LessonService` · `AiService` bằng Rust thay TypeScript trong `deno_core`.
+- [x] **#444 — S3d: `LessonService` bằng Rust**: `lesson_ro_model.rs` đọc `game_lessons` + `game_lesson_progress`
+  (chỉ đọc), ghép một lượt, đếm chặng `completed`, câu tiến trình 3 trạng thái; `cargo test --lib` **224/224** ·
+  `cli_library_gate` **5/5**.
+- [ ] **S3 (còn lại)**: `AiService` bằng Rust (mạng + khoá + hạn mức — rủi ro cao nhất trong ba dịch vụ).
 - [x] **#441 — S2c: cổng đo bố cục Slint**: `cargo test --features slint-preview --test slint_layout_gate`
   **2/2** — viên đếm/thẻ/tiêu đề nằm trong cửa sổ ở 900×600 và 620×420; **đối chứng âm** (pill 2000px ⇒ đỏ
   đúng câu) đã chạy. Cần `SLINT_EMIT_DEBUG_INFO=1` (nay `build.rs` tự đặt).

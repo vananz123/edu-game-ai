@@ -15,6 +15,31 @@ fn seed(dir: &std::path::Path) {
     connection
         .execute_batch("CREATE TABLE games (id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at TEXT NOT NULL);")
         .expect("tạo bảng games");
+    // Bài học nhiều chặng: nội dung và tiến trình ở HAI bảng, đúng như #385 quy định.
+    connection
+        .execute_batch(
+            "CREATE TABLE game_lessons (id TEXT PRIMARY KEY, title TEXT, subject TEXT, grade TEXT,
+               stage_count INTEGER, total_minutes INTEGER, data_json TEXT, schema_version INTEGER,
+               created_at TEXT, updated_at TEXT);
+             CREATE TABLE game_lesson_progress (lesson_id TEXT PRIMARY KEY, data_json TEXT, updated_at TEXT);",
+        )
+        .expect("tạo bảng bài học");
+    connection
+        .execute(
+            "INSERT INTO game_lessons VALUES ('l1','Bài 3 chặng','Toán','4',3,25,'{}',1,?1,?1)",
+            rusqlite::params!["2026-12-13T08:00:00.000Z"],
+        )
+        .expect("gieo bài học");
+    connection
+        .execute(
+            "INSERT INTO game_lesson_progress VALUES ('l1', ?1, ?2)",
+            rusqlite::params![
+                r#"{"stages":{"stage-01":{"status":"completed"},"stage-02":{"status":"completed"}}}"#,
+                "2026-12-13T08:00:00.000Z"
+            ],
+        )
+        .expect("gieo tiến trình");
+
     // Bảng phiên có cùng hình dạng thật của app: toàn bộ phiên nằm trong `data_json`.
     connection
         .execute_batch("CREATE TABLE sessions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, data_json TEXT NOT NULL);")
@@ -166,5 +191,27 @@ fn cli_thống_kê_một_trò_đúng_số_lượt_và_điểm_cao_nhất() {
         .expect("chạy được edugame-cli");
     let empty_text = String::from_utf8(empty.stdout).expect("stdout");
     assert!(empty_text.starts_with("khong_co	0	0/0"), "trò chưa chơi phải là 0 lượt, 0/0: {empty_text:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// S3d — `lessons list` phải ghép ĐÚNG tiến trình vào bài học và nói được "đã xong mấy chặng".
+#[test]
+fn cli_liệt_kê_bài_học_kèm_tiến_trình_từng_chặng() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-lessons-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+    let output = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("lessons")
+        .arg("list")
+        .arg("--data-dir")
+        .arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(output.status.success(), "edugame-cli lỗi: {}", String::from_utf8_lossy(&output.stderr));
+    let text = String::from_utf8(output.stdout).expect("stdout UTF-8");
+    let line = text.lines().next().unwrap_or_default();
+    // Cột: id, title, subject, grade, stages, minutes, progress, updated
+    assert!(line.starts_with("l1	Bài 3 chặng	Toán	4	3	25	"), "cột sai thứ tự: {line:?}");
+    assert!(line.contains("đã xong 2/3 chặng"), "phải đọc được tiến trình: {line:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -33,6 +33,9 @@ pub mod slint_model;
 /// S3c — `SessionService` bước đầu: đọc bảng `sessions` (đọc thôi; ghi vẫn do app chính).
 pub mod session_model;
 
+/// S3d — `LessonService` bước đầu: đọc `game_lessons` + `game_lesson_progress` (đọc thôi).
+pub mod lesson_ro_model;
+
 // S2 — component Slint sinh ra Ở ĐÂY (không ở binary) để **cổng đo bố cục** dùng đúng component mà người
 // dùng thấy: đo một bản sao khác là đo thứ khác. Chỉ tồn tại khi bật feature `slint-preview`.
 #[cfg(feature = "slint-preview")]
