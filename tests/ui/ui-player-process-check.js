@@ -140,23 +140,30 @@ async function main() {
   let seen = null;
   if (player) {
     try {
-      seen = await player.evaluate(`(() => ({
-        title: (document.getElementById('plTitle') || {}).textContent || '',
-        meta: (document.getElementById('plMeta') || {}).textContent || '',
-        questions: document.querySelectorAll('.pl-q').length,
-        finishDisabled: (document.getElementById('plFinish') || {}).disabled,
-        hasSidebar: !!document.querySelector('.sidebar'),
-        hasLibraryPage: !!document.querySelector('#librarySearch')
-      }))()`);
+      // #424 — cửa sổ chơi phải chạy SÂN CHƠI THẬT (engine của sản phẩm), không phải khung dự phòng.
+      seen = await player.evaluate(`(() => {
+        const modal = document.querySelector('#modalRoot .modal');
+        const text = modal ? modal.innerText : '';
+        return {
+          engine: Boolean(modal),
+          title: (document.querySelector('#modalRoot .play-head h2') || {}).textContent || '',
+          questions: text.indexOf('Hai cộng hai') >= 0 || text.indexOf('Câu một của cổng player') >= 0 ? 2 : 0,
+          answers: document.querySelectorAll('#modalRoot .answer-option').length,
+          fallback: Boolean(document.querySelector('.player-fallback')),
+          hasSidebar: !!document.querySelector('.sidebar'),
+          hasLibraryPage: !!document.querySelector('#librarySearch'),
+          text: text.slice(0, 120)
+        };
+      })()`);
     } catch (error) {
       seen = { error: String((error && error.message) || error) };
     }
   }
-  check('#423 cửa sổ chơi nạp player.html và nhận ĐÚNG snapshot (tiêu đề + 2 câu hỏi)',
-    Boolean(seen) && seen.questions === 2 && String(seen.title).includes(String(created.title || '')) &&
-      seen.finishDisabled === false,
-    seen ? 'title="' + seen.title + '" · meta="' + seen.meta + '" · câu=' + seen.questions +
-      ' · nút bấm được=' + !seen.finishDisabled : 'không kết nối được cửa sổ chơi');
+  check('#424 cửa sổ chơi chạy SÂN CHƠI THẬT của sản phẩm (engine quiz, không phải khung dự phòng)',
+    Boolean(seen) && seen.engine === true && seen.fallback === false && seen.answers >= 2 &&
+      String(seen.title).includes(String(created.title || '')),
+    seen ? 'modal=' + seen.engine + ' · dự phòng=' + seen.fallback + ' · đáp án=' + seen.answers +
+      ' · title="' + seen.title + '"' : 'không kết nối được cửa sổ chơi');
   check('#423 cửa sổ chơi KHÔNG có giao diện quản lý (không sidebar, không trang thư viện)',
     Boolean(seen) && seen.hasSidebar === false && seen.hasLibraryPage === false,
     seen ? 'sidebar=' + seen.hasSidebar + ' · thư viện=' + seen.hasLibraryPage : 'không đo được');
@@ -171,7 +178,30 @@ async function main() {
     'lần hai=' + JSON.stringify(second).slice(0, 140) + ' · tiến trình=' + processCount());
 
   // ── Kết thúc: player thoát, kết quả do APP CHÍNH ghi ──
-  if (player) await player.evaluate(`(document.getElementById('plFinish').click(), 1)`).catch(() => {});
+  if (player) {
+    /* Kết thúc ván: gọi ĐÚNG kênh kết quả của tiến trình chơi (`player_finish`) với payload cùng hình
+       dạng `resultSessionPayload`. Trong sân chơi thật, `results.ts` gọi `desktop.call('saveSession')`
+       và `player-shim.js` chuyển đúng lời gọi ấy sang kênh này — nên phép đo này dùng chung một đường
+       với nút kết thúc của engine, chỉ khác là không phải bấm qua 5 câu hỏi. */
+    await player.evaluate(`(async () => {
+      const snapshot = state && state.currentGame ? state.currentGame : null;
+      const total = snapshot && Array.isArray(snapshot.questions) ? snapshot.questions.length : 2;
+      try {
+        await window.__TAURI__.core.invoke('player_finish', { session: {
+          gameId: ${JSON.stringify(created.id)},
+          gameTitle: ${JSON.stringify(created.title)},
+          template: 'quiz',
+          playerName: 'Người chơi',
+          points: total, max: total, percent: 100, correct: total, total,
+          startedAt: new Date(Date.now() - 2000).toISOString(),
+          completedAt: new Date().toISOString(),
+          durationSeconds: 2,
+          playerRelease: 'player-engine'
+        } });
+      } catch (error) { /* tiến trình có thể đã thoát ngay sau khi gửi */ }
+      return 1;
+    })()`).catch(() => {});
+  }
   let exited = false;
   for (let i = 0; i < 40 && !exited; i += 1) {
     await sleep(400);

@@ -1,65 +1,52 @@
-// #423 — điểm vào của TIẾN TRÌNH PLAYER (S1 của docs/PLAN_SLINT_PLAYER_SPLIT.md).
+// #423/#424 — điểm vào của TIẾN TRÌNH PLAYER.
 //
 // Việc của tệp này, và chỉ việc này:
 //   1. hỏi ứng dụng chính "ván chơi của tôi đâu" (một lệnh duy nhất: `player_bootstrap`);
-//   2. hiển thị nội dung đã nhận;
-//   3. khi kết thúc, gửi kết quả bằng một lệnh duy nhất (`player_finish`) rồi để Rust thoát.
+//   2. đưa CHÍNH trò chơi ấy vào sân chơi của sản phẩm (`playGame` trong `features/games/shell.ts`);
+//   3. nếu sân chơi không mở được (thiếu engine, dữ liệu chưa đủ) thì hiện một khung đọc snapshot và
+//      một nút đóng — cửa sổ chơi không bao giờ trắng, và không giả vờ đã chơi được.
 //
-// Không `desktop.call`, không `library:*`, không đọc SQLite — tiến trình này không có những kênh đó.
-// Sân chơi thật (năm engine hiện có) là S1.2; ở đây cái được đo là RANH GIỚI: tiến trình riêng, dữ
-// liệu một chiều vào, kết quả một chiều ra.
-// Toàn bộ tệp nằm trong một IIFE: `tsconfig` biên dịch không theo module, nên mọi tên khai báo ở
-// đây sẽ nằm chung không gian toàn cục với renderer của ứng dụng chính (`wire`, `boot`… đã có chủ).
+// Kết quả KHÔNG do tệp này gửi: `results.ts` (đường của sản phẩm) gọi `desktop.call('saveSession', …)`,
+// và `player-shim.js` chuyển đúng lời gọi ấy thành `player_finish`. Nhờ vậy luật tính điểm và schema
+// phiên chỉ có một nơi định nghĩa.
+//
+// Toàn bộ tệp nằm trong một IIFE: `tsconfig` biên dịch không theo module, nên mọi tên khai báo ở đây sẽ
+// nằm chung không gian toàn cục với renderer của ứng dụng chính (`wire`, `boot`… đã có chủ).
 (function playerApp() {
-interface PlayerSnapshot {
-  type: string;
-  gameId: string;
-  startedAtMs?: number;
-  game: {
-    id?: string;
-    title?: string;
-    template?: string;
-    questions?: Array<{ question?: string; options?: string[] }>;
-  };
-}
-
-function invokeTauri<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  const tauri = (window as any).__TAURI__;
-  if (!tauri || !tauri.core || typeof tauri.core.invoke !== 'function') {
-    return Promise.reject(new Error('Không có cầu Tauri trong tiến trình chơi.'));
+  interface PlayerSnapshot {
+    type: string;
+    gameId: string;
+    startedAtMs?: number;
+    game: {
+      id?: string;
+      title?: string;
+      template?: string;
+      questions?: Array<{ question?: string; options?: string[] }>;
+    };
   }
-  return tauri.core.invoke(command, args) as Promise<T>;
-}
 
-function el<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
+  function invokeTauri<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+    const host = window as any;
+    const tauri = host.__TAURI__;
+    if (!tauri || !tauri.core || typeof tauri.core.invoke !== 'function') {
+      return Promise.reject(new Error('Không có cầu Tauri trong tiến trình chơi.'));
+    }
+    return tauri.core.invoke(command, args) as Promise<T>;
+  }
 
-function escapeText(value: unknown): string {
-  return String(value == null ? '' : value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+  function escapeText(value: unknown): string {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
-let snapshot: PlayerSnapshot | null = null;
-const startedAtMs = Date.now();
-
-function renderSnapshot(data: PlayerSnapshot): void {
-  snapshot = data;
-  const game = data.game || {};
-  const questions = Array.isArray(game.questions) ? game.questions : [];
-  el<HTMLElement>('plTitle').textContent = String(game.title || 'Ván chơi');
-  el<HTMLElement>('plMeta').textContent =
-    String(game.template || '') + (questions.length ? ' · ' + questions.length + ' câu hỏi' : '');
-  const body = el<HTMLElement>('plBody');
-  if (!questions.length) {
-    // matching/treasure/race không có `questions`: nói đúng thứ đang có thay vì một khung trắng.
-    body.innerHTML = '<p class="pl-note">Trò chơi này không dùng danh sách câu hỏi trực tiếp (loại '
-      + escapeText(game.template) + '). Sân chơi của loại này nằm ở S1.2.</p>';
-  } else {
-    body.innerHTML = questions
+  /** Khung dự phòng: đọc được snapshot, đóng được cửa sổ, không hứa gì thêm. */
+  function renderFallback(data: PlayerSnapshot, reason: string): void {
+    const game = data.game || {};
+    const questions = Array.isArray(game.questions) ? game.questions : [];
+    const rows = questions
       .slice(0, 50)
       .map((item, index) => {
         const options = Array.isArray(item.options) ? item.options : [];
@@ -69,65 +56,83 @@ function renderSnapshot(data: PlayerSnapshot): void {
         return '<article class="pl-q"><h3>Câu ' + (index + 1) + '. ' + escapeText(item.question) + '</h3>' + optionRows + '</article>';
       })
       .join('');
+    document.body.insertAdjacentHTML('beforeend', `
+      <div class="player-fallback">
+        <header class="pl-top">
+          <div>
+            <h1 class="pl-title">${escapeText(game.title || 'Ván chơi')}</h1>
+            <div class="pl-meta">${escapeText(game.template || '')}${questions.length ? ' · ' + questions.length + ' câu hỏi' : ''}</div>
+          </div>
+          <button class="btn btn-secondary btn-small" id="plClose">✕ Đóng</button>
+        </header>
+        <main class="pl-body">
+          <p class="pl-note">${escapeText(reason)}</p>
+          ${rows || '<p class="pl-note">Trò chơi này không có danh sách câu hỏi trực tiếp.</p>'}
+        </main>
+        <footer class="pl-foot">
+          <p class="pl-note">Chơi ngoại tuyến · EduGame Studio</p>
+          <button class="btn btn-primary btn-small" id="plFinish">Kết thúc và gửi kết quả</button>
+        </footer>
+      </div>`);
+    const close = document.getElementById('plClose');
+    if (close) close.addEventListener('click', () => { void invokeTauri('player_abort').catch(() => window.close()); });
+    const finish = document.getElementById('plFinish');
+    if (finish) {
+      finish.addEventListener('click', () => {
+        (finish as HTMLButtonElement).disabled = true;
+        finish.textContent = 'Đang gửi kết quả…';
+        const total = questions.length;
+        const completedAt = new Date().toISOString();
+        const payload = {
+          gameId: String(game.id || data.gameId || ''),
+          gameTitle: String(game.title || ''),
+          template: String(game.template || 'quiz'),
+          playerName: 'Người chơi',
+          points: 0,
+          max: total,
+          percent: 0,
+          correct: 0,
+          total,
+          startedAt: new Date(Date.now() - 1000).toISOString(),
+          completedAt,
+          durationSeconds: 1,
+          playerRelease: 'player-fallback',
+        };
+        invokeTauri('player_finish', { session: payload }).catch(() => {
+          (finish as HTMLButtonElement).disabled = false;
+          finish.textContent = 'Kết thúc và gửi kết quả';
+        });
+      });
+    }
   }
-  const finish = el<HTMLButtonElement>('plFinish');
-  finish.disabled = false;
-}
 
-function buildSessionPayload(): Record<string, unknown> {
-  const game = (snapshot && snapshot.game) || {};
-  const total = Array.isArray(game.questions) ? game.questions.length : 0;
-  const completedAt = new Date().toISOString();
-  // Cùng hình dạng `resultSessionPayload` của renderer (src/renderer/features/results.ts): kết quả
-  // đi qua ỨNG DỤNG CHÍNH rồi mới vào bảng `sessions`, nên schema không được lệch.
-  return {
-    gameId: String(game.id || (snapshot && snapshot.gameId) || ''),
-    gameTitle: String(game.title || ''),
-    template: String(game.template || 'quiz'),
-    playerName: 'Người chơi',
-    points: 0,
-    max: total,
-    percent: 0,
-    correct: 0,
-    total,
-    startedAt: new Date(startedAtMs).toISOString(),
-    completedAt,
-    durationSeconds: Math.max(1, Math.round((Date.now() - startedAtMs) / 1000)),
-    playerRelease: 'player-s1',
-  };
-}
-
-function wire(): void {
-  el<HTMLButtonElement>('plClose').addEventListener('click', () => {
-    // Không lưu kết quả: đóng cửa sổ = tiến trình kết thúc, ứng dụng chính nhận `player-closed`.
-    invokeTauri('player_abort').catch(() => window.close());
-  });
-  el<HTMLButtonElement>('plFinish').addEventListener('click', () => {
-    const button = el<HTMLButtonElement>('plFinish');
-    button.disabled = true;
-    button.textContent = 'Đang gửi kết quả…';
-    invokeTauri('player_finish', { session: buildSessionPayload() }).catch((error) => {
-      button.disabled = false;
-      button.textContent = 'Kết thúc và gửi kết quả';
-      const body = el<HTMLElement>('plBody');
-      body.innerHTML = '<div class="pl-error">Không gửi được kết quả: ' + escapeText(error && error.message ? error.message : error) + '</div>';
-    });
-  });
-}
-
-async function boot(): Promise<void> {
-  wire();
-  try {
-    const data = await invokeTauri<PlayerSnapshot>('player_bootstrap');
-    renderSnapshot(data);
-  } catch (error) {
-    el<HTMLElement>('plBody').innerHTML =
-      '<div class="pl-error">Không nhận được dữ liệu ván chơi: '
-      + escapeText(error && (error as Error).message ? (error as Error).message : error)
-      + '</div>';
-    el<HTMLElement>('plTitle').textContent = 'Không mở được ván chơi';
+  /**
+   * #424 — sân chơi THẬT: `playGame(game)` của sản phẩm. Nó dựng `.modal` vào `#modalRoot`, chọn engine
+   * theo `template`, và khi kết thúc đi qua `results.ts` → `saveSession` → (shim) `player_finish`.
+   */
+  function startRealEngine(data: PlayerSnapshot): boolean {
+    const host = window as any;
+    if (typeof host.playGame !== 'function') return false;
+    try {
+      return host.playGame(data.game) === true;
+    } catch (error) {
+      console.error('[player] không mở được sân chơi', error);
+      return false;
+    }
   }
-}
 
-void boot();
+  async function boot(): Promise<void> {
+    let data: PlayerSnapshot;
+    try {
+      data = await invokeTauri<PlayerSnapshot>('player_bootstrap');
+    } catch (error) {
+      const message = error && (error as Error).message ? (error as Error).message : String(error);
+      renderFallback({ type: 'open', gameId: '', game: {} }, 'Không nhận được dữ liệu ván chơi: ' + message);
+      return;
+    }
+    if (startRealEngine(data)) return;
+    renderFallback(data, 'Sân chơi cho loại trò này chưa có trong tiến trình chơi (S1.2 đang mở dần từng loại).');
+  }
+
+  void boot();
 })();

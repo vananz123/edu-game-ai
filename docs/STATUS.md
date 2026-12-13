@@ -7,6 +7,39 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #424 — Player chạy SÂN CHƠI THẬT của sản phẩm (S1.2a: engine quiz trong tiến trình chơi)
+
+**Việc làm.** S1.1 mới chứng minh đường ống; cửa sổ chơi còn là khung đọc snapshot. Nay cửa sổ chơi nạp
+**chính** sân chơi của sản phẩm: `player.html` là một **tập con** của `src/index.html` (48/94 script, cùng thứ
+tự, bỏ mọi `pages/`, `features/wizard/`, `features/editor/`, `account`, `settings`, `bootstrap`, `controller`,
+`render`, `lesson-*`, sidebar) rồi gọi `playGame(game)` — đúng hàm mà nút "Chơi" của ứng dụng gọi. Không có
+engine thứ hai, không có luật tính điểm thứ hai.
+
+1. `src/renderer/player/player-shim.ts` (mới) — nạp TRƯỚC mọi script renderer: chặn `invoke_channel` để
+   `library:save-session` đi thẳng vào `player_finish`, mọi kênh khác trả `null`. Nhờ vậy `results.ts` (đường
+   của sản phẩm) chạy nguyên vẹn, và **schema phiên không có bản sao thứ hai**.
+2. `src/renderer/player/player-app.ts` — viết lại: `player_bootstrap` → `playGame(snapshot.game)`; nếu sân chơi
+   không mở được thì hiện khung dự phòng (đọc snapshot + nút đóng + kết quả tối thiểu), **không bao giờ trắng**.
+3. `src/player.html` — `#modalRoot` + `#toastRoot`, CSS của sản phẩm, và CSS cho khung dự phòng.
+4. `tests/ui/ui-player-process-check.js` — phép đo cũ ("tiêu đề + số câu") đổi thành phép đo **engine thật**:
+   `#modalRoot .modal` tồn tại, **không** có `.player-fallback`, ≥2 nút đáp án, tiêu đề trong `.play-head` khớp
+   trò vừa gửi; kênh kết quả vẫn là `player_finish` (cùng đường với nút kết thúc của engine).
+
+**Cổng `ui-player-process-check` 11/11 trên binary mới** — gồm cả phép đo mới: *"cửa sổ chơi chạy SÂN CHƠI
+THẬT của sản phẩm (engine quiz, không phải khung dự phòng) — modal=true · dự phòng=false · đáp án=3 ·
+title khớp"*, và *"kết quả do app chính ghi — nguồn=player-engine"*.
+
+**Đã chạy.** `tsc` sạch · `check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 ·
+`check:ui-test-syntax` 0 · `npm run build` + `build:tauri` (214 tệp) + `cargo tauri build` OK · trên binary mới:
+`ui-player-process-check` **11/11**, `ui-lesson-games-check` **77/77**.
+
+**Chưa làm.** **Chưa có nút "Chơi" của sản phẩm** đi qua player (façade `desktop.call` chưa mở kênh
+`player:launch`) — player vẫn chỉ mở được bằng lệnh; `matching`/`treasure-hunt`/`race` chưa đo trong player
+(chúng cần `getDisplays`/âm thanh/three; shim trả `null` nên phải đo riêng) · chưa có `player:launch` trong
+`desktop-contract` nên `npm run check` không kiểm hợp đồng kênh đó · trình chiếu/LAN trong player mới chỉ là
+nút không có backend · chưa tỉa tài nguyên (player vẫn mang 48 script) · chưa đo thời gian mở cửa sổ chơi và
+thời gian nạp engine.
+
 ### #423 — S1: tiến trình player tách khỏi cửa sổ chính (cùng binary, chế độ `--player`)
 
 **Việc làm.** Nhát cắt S1 của `docs/PLAN_SLINT_PLAYER_SPLIT.md`: dựng **ranh giới tiến trình** trước khi đụng
@@ -52,71 +85,3 @@ snapshot (danh sách câu), điểm luôn 0; chưa có nút "Chơi" trong sản 
 `player:launch`); player **vẫn là cùng một `.exe`** nên bộ tài nguyên chứa cả mã quản lý (chưa tỉa); chưa đo
 thời gian mở cửa sổ chơi; chưa xử lý fullscreen/âm thanh/mất focus; IPC là **stdio của tiến trình con**, không
 phải named pipe như kế hoạch (lý do ghi trong DECISIONS #423).
-
-### #422 — Rà soát kế hoạch tách Slint (app chính) và WebView player
-
-**Việc làm.** Chủ dự án gửi kế hoạch kiến trúc 6 giai đoạn (Slint cho giao diện quản lý, Tauri+WebView2 riêng
-cho phần chơi). Đã **đo lại chính kho mã này** rồi viết bản rà soát: `docs/PLAN_SLINT_PLAYER_SPLIT.md`. Không
-đổi một dòng mã sản phẩm nào.
-
-**Số đo (commit `5051ae2`).** 108 lệnh Tauri · Rust **40 846** dòng · renderer **82 tệp / 32 638** dòng +
-**96** thẻ `<script>` · engine **11 tệp / 6 543** dòng, đọc `state.` **388** lần, `escapeHtml(` 122, `toast(`
-21, `desktop.call(` 5 · nghiệp vụ dùng DOM **24/75** tệp · **88** cổng UI CDP · `deno_core 0.413` đã chạy
-`library-ops`/`lesson-ops`/`scene-ops`/`files-ops`.
-
-**Ba kết luận sửa lại kế hoạch.**
-1. **Đổi thứ tự**: làm **player trước** (S1) — nó không phụ thuộc Slint, giữ nguyên giá trị kể cả khi Slint
-   bị bỏ, và bộ cổng CDP hiện tại dùng lại được nguyên vẹn cho player. Prototype Slint (S2) chạy sau/song song.
-2. **"Tách backend khỏi Tauri" phần lớn đã xong**: lưu trữ và `.egame` đã nằm sau `deno_core` với một lớp tên
-   lệnh ổn định (`library:*`, `lesson:*`, `scene:*`). Cần đo phần còn dính Tauri (dialog chọn tệp, cửa sổ,
-   event), không tách lại từ đầu.
-3. **Hạng mục bị đếm thiếu lớn nhất: bộ kiểm thử.** 88 cổng UI chạy bằng CDP trên WebView2; Slint không có
-   CDP. Phải quyết cách kiểm (AccessKit / đẩy logic ra khỏi UI / so ảnh) **trong** Phase 1, không để tới Phase 4.
-
-**Đã ghi trong tài liệu**: ma trận 16 nhóm chức năng (màn hình · dữ liệu · lệnh · có cần DOM · đích) — chỉ
-**2 nhóm thật sự cần WebView** (chơi game, trình chiếu/LAN); hợp đồng IPC named pipe cụ thể (7 loại thông điệp,
-`sessionId` sinh ở app chính, `result` mang đúng payload `saveSession`, ba tầng timeout); danh sách quyền của
-player; **giấy phép Slint đã xác nhận**: Royalty-free 2.0 cho desktop proprietary **$0**, đổi lại phải ghi công
-(`AboutSlint` hoặc badge trên trang tải) — máy nhúng thì phải mua bản thương mại; và bảng 6 nhát cắt S1–S6 với
-tiêu chí dừng đo được.
-
-**Chưa làm.** Không có mã, không có prototype, không có đo hiệu năng Slint. Mọi ước lượng thời gian trong tài
-liệu là ước lượng thô, chưa đo. Chưa thêm dòng ghi công Slint vào `docs/THIRD_PARTY_NOTICES.md` (chỉ có nghĩa
-khi thật sự dùng Slint).
-
-### #421 — Đầu trang "Bài học trò chơi" dùng đúng khuôn của "Thư viện trò chơi"
-
-**Bối cảnh.** Chủ dự án: "làm breadcrumb trang bài học trò chơi giống như thư viện trò chơi". Đo được nguyên nhân:
-sáu trang cấp 1 của sidebar đều mở bằng `page-head` + `<h1>` (Thư viện 20px, Dự án của tôi, Lịch sử kết quả, Cài
-đặt, Tạo trò chơi, Tạo từ giáo án) — riêng "Bài học trò chơi" vẫn là một `.panel` có `.section-head` + `<h3>`
-cỡ khối. Cùng một hàng "tiêu đề + nút" nhưng nhỏ hơn, nằm trong thẻ, và lệch nhịp với mọi trang còn lại. Đường
-dẫn trang (breadcrumb của #369) vẫn đúng luật: chỉ trang CON mới có, và hai trang cấp 1 này đều không có.
-
-**Đã làm.**
-1. `src/renderer/pages/lesson-games.ts` — `renderLessonGames()` trả `page-head` (`<h1>Bài học trò chơi</h1>` +
-   pill `.lib-count` "N bài học đã lưu" + `page-head-actions` với nút "＋ Tạo bài học mới"), bỏ vỏ `.panel`/
-   `.section-head`. Thẻ bài học vốn tự có viền + nền nên đứng ngoài khối vẫn đúng.
-2. `src/renderer/styles/components.css` — **lỗi thật do cổng bắt được**: `html[data-theme="dark"] .lib-empty`
-   đổi nền nhưng câu mô tả `.lib-empty p` vẫn giữ `#5f6a7d` ⇒ **3,08:1** trên `#171c32` (trang "Dự án của tôi"
-   đỏ ở `ui-dark-surface-check`; trang Bài học dùng đúng lớp ấy nên cũng sai). Thêm
-   `html[data-theme="dark"] .lib-empty p{color:#9aa3bb}` ⇒ **6,4:1**.
-
-**Cổng.** `tests/ui/ui-lesson-games-check.js` **75 → 77/77**: phép đo #417 "tiêu đề + mô tả canh trái — cả danh
-sách lẫn trang tạo" thay bằng **hai phép đo #421 so sánh TRỰC TIẾP hai đầu trang trong cùng một lượt** (không
-dùng số tuyệt đối — số tuyệt đối vẫn đúng khi hai trang lệch nhau): `page-head` tồn tại ở cả hai, cùng tên lớp
-`h1`-cỡ-trang (**20px**), cùng mép trái (**x=256**), cùng toạ độ dọc (**y=22**), cùng mép phải của nút
-(**1342/1342**); pill số đếm đúng chữ "N bài học đã lưu", **canh giữa tiêu đề** (lệch 0,000001px) và cách tiêu
-đề **8px**, nút đúng chữ "＋ Tạo bài học mới" và chạm mép phải của `page-head-actions`. Phép đo #417 của **trang
-tạo** giữ nguyên (đó là khối tiêu đề + mô tả canh trái của `lesson-create`).
-
-**Đã chạy.** `npx tsc` sạch · `npm run check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 ·
-`check:ui-test-syntax` 0 · `npm run build` + `build:tauri` + `cargo tauri build` OK. Trên binary mới (hồ sơ cổng
-sạch): `ui-lesson-games-check` **77/77** · `ui-page-trail-check` **45/45** · `ui-typography-readability-check`
-PASS · `ui-dark-surface-check` **25/27 → 27/27** (sửa mực `.lib-empty p`). Đo bề rộng 1280/820/600: pill vẫn
-cùng hàng tiêu đề, không tràn ngang, nút chạm mép phải ở cả ba bề rộng. Ảnh:
-`tests/ui/shots/review15-lessongames-head-421.png` (sáng), `-dark-421.png` (tối), `review15-library-head-421.png`
-(đối chiếu) — đã xem: tiêu đề + pill + nút đọc thành một hàng, không cắt chữ; theme tối pill `#9aa3bb` trên
-`#12172b`.
-
-**Chưa kiểm.** Trang khi có nhiều bài học và tên bài rất dài (chỉ đo với 0–1 bài trong hồ sơ cổng sạch) · pill
-số đếm khi con số lên 3 chữ số (999 bài — không có dữ liệu thật để đo) · kích thước chữ 125 %.

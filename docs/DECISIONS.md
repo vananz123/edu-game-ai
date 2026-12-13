@@ -6885,7 +6885,27 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #423 — player là CÙNG một binary ở chế độ `--player`, và IPC là ống chuẩn của tiến trình con
+### #424 — player nạp LẠI sân chơi của sản phẩm, không viết sân chơi thứ hai
+
+Cửa sổ chơi có hai cách để "chạy được game": viết một bộ hiển thị riêng cho player, hoặc nạp chính sân chơi
+của sản phẩm. Chọn cách thứ hai, vì:
+
+1. **Một bộ luật.** `playGame(game)` + 5 engine + `results.ts` đã chứa toàn bộ luật chơi, tính điểm, màn kết
+   quả và payload phiên. Viết bản thứ hai cho player là hai nơi có thể lệch nhau — đúng loại lỗi mà cả dự án
+   này đang chống.
+2. **Chỉ cần một lớp chặn 12 dòng.** `player-shim.ts` chuyển `library:save-session` thành `player_finish` và trả
+   `null` cho mọi kênh khác. Nhờ vậy `results.ts` không cần sửa một dòng nào, và player vẫn không có đường nào
+   tới SQLite/thư viện.
+3. **`player.html` là TẬP CON của `index.html`, cùng thứ tự.** 48/94 script (bỏ `pages/`, `wizard/`, `editor/`,
+   vỏ, tài khoản, cài đặt, bootstrap). Cùng thứ tự nạp nghĩa là cùng luật phụ thuộc toàn cục; thêm một script
+   vào player là một dòng trong danh sách, không phải một bản dựng riêng.
+4. **Không mở được sân chơi thì hiện khung dự phòng**, không trắng và không giả vờ đã chơi. Cổng đo đúng điều
+   ấy: `modal` phải tồn tại **và** `.player-fallback` phải vắng mặt.
+
+Cái giá đã biết: bộ tài nguyên của player còn chứa mã quản lý (chưa tỉa) và nút "Chơi" của sản phẩm **chưa**
+đi qua player — hai việc đó là S1.3, không phải điều kiện của #424.
+
+## #423 — player là CÙNG một binary ở chế độ `--player`, và IPC là ống chuẩn của tiến trình con
 
 S1 của kế hoạch tách player (`docs/PLAN_SLINT_PLAYER_SPLIT.md`) phải chứng minh **ranh giới tiến trình** trước
 khi có Slint. Ba quyết định thực thi, mỗi cái có lý do đo được:
