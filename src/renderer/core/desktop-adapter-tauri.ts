@@ -72,7 +72,10 @@ function createTauriDesktopAdapter(tauriApi?: any, options?: TauriAdapterOptions
   if (!api || !api.core || typeof api.core.invoke !== 'function') return null;
   if (!api.event || typeof api.event.listen !== 'function') return null;
 
-  const invoke = api.core.invoke;
+  /* #435 — đọc `api.core.invoke` LÚC GỌI, không chụp lại lúc dựng: tiến trình player thay `__TAURI__.core`
+     bằng một lớp chặn SAU khi trang bắt đầu chạy (xem `renderer/player/player-shim.ts`). Chụp sớm thì lớp
+     chặn ấy bị bỏ qua và kết quả ván chơi không bao giờ tới app chính. */
+  const invoke = (command: string, payload: unknown) => api.core.invoke(command, payload);
   const listen = api.event.listen;
   const invokeCommand = (options && options.invokeCommand) || 'invoke_channel';
   const sendCommand = (options && options.sendCommand) || 'send_channel';

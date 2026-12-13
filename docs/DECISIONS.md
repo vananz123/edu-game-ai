@@ -6885,7 +6885,25 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #434 — phiên dạy nhiều chặng phải được ĐO như một chuỗi, không phải từng chặng rời
+### #435 — `__TAURI__.core` ĐÓNG BĂNG: muốn chặn IPC trong player thì thay cả `core`, và đừng chụp `invoke` sớm
+
+Sự thật đo được trên máy (CDP, cửa sổ chơi): `Object.isFrozen(window.__TAURI__.core) === true`, descriptor của
+`invoke` là `writable:false, configurable:false`. Nghĩa là mọi cách "vá `core.invoke`" đều **ném lỗi trong im
+lặng** — lớp chặn của player chưa từng được cài, và hậu quả là kết quả ván chơi **không bao giờ** tới app
+chính ("Chưa lưu được kết quả. Bấm Thử lưu lại", bấm lại vẫn hỏng, tiến trình chơi treo).
+
+Ba luật rút ra:
+1. Chặn IPC bằng cách **thay cả `__TAURI__.core`** bằng object kế thừa nó và chỉ đổi `invoke` (descriptor của
+   `core` trên `__TAURI__` là `configurable`+`writable` — đã kiểm), không vá thuộc tính bên trong object đóng băng.
+2. **Không chụp hàm IPC lúc dựng adapter**: `desktop-adapter-tauri` đọc `api.core.invoke` **lúc gọi**, nếu không
+   thì lớp chặn cài sau bị bỏ qua.
+3. **Chờ** `__TAURI__` xuất hiện (vỏ bơm vào sau khi script chạy) — bỏ cuộc ở lần đọc đầu là tự tạo một cuộc đua.
+
+Thêm một luật cho cổng: **đừng đo qua danh sách nếu phép đo không phải về danh sách**. Cổng #433b từng đỏ chỉ vì
+danh sách bài học đọc kho một lần (#410); nay nó mở bài bằng `lessonGameOpen` và đo đúng thứ nó cần đo — nút chạy
+chặng.
+
+## #434 — phiên dạy nhiều chặng phải được ĐO như một chuỗi, không phải từng chặng rời
 
 Một cổng đo một chặng sẽ không bao giờ thấy ba kiểu hỏng của phiên dài: tiến trình chặng không được ghi, tiến
 trình chơi rò sau mỗi lượt, và thời gian mở chậm dần. Vì vậy #434 đo **chuỗi năm chặng liền nhau** trong một

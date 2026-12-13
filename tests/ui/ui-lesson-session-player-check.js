@@ -281,6 +281,64 @@ async function main() {
     'chậm nhất ' + (slowest.id || '?') + ' ' + slowest.openMs + ' ms · trung bình ' +
       Math.round(okRounds.reduce((sum, row) => sum + row.openMs, 0) / (okRounds.length || 1)) + ' ms');
 
+  /* #435 — CHƠI HẾT một chặng trong player: đáp án → câu kế → phiên được ghi → tiến trình chặng XONG và
+     lời mời "Sang Chặng 2" hiện ra TRONG CỬA SỔ CHÍNH. Đây là mảnh nối mà hai cửa sổ phải tự bắc lấy. */
+  const playStage = await c.evaluate(`(async () => {
+    const btn = [...document.querySelectorAll('[data-lesson-stage]')].find((b) => b.dataset.lessonStage === 'stage-01');
+    if (!btn) return { ok: false, why: 'không thấy nút chặng 1' };
+    btn.click();
+    return { ok: true };
+  })()`);
+  let playedPlayer = null;
+  for (let i = 0; i < 40 && !playedPlayer; i += 1) {
+    await sleep(300);
+    try { playedPlayer = await connectPort(PLAYER_PORT); } catch (error) { playedPlayer = null; }
+  }
+  let played = null;
+  if (playedPlayer) {
+    for (let i = 0; i < 30; i += 1) {
+      played = await playedPlayer.evaluate(`(() => {
+        const options = [...document.querySelectorAll('#modalRoot .answer-option')];
+        const next = [...document.querySelectorAll('#modalRoot button')]
+          .find((b) => /Câu tiếp theo|Xem kết quả|Hoàn thành/i.test(b.textContent || ''));
+        return { options: options.length, next: next ? next.textContent.trim() : '' };
+      })()`);
+      if (played && played.options > 0) break;
+      await sleep(300);
+    }
+    // Bấm lần lượt các phương án (đáp án đúng nằm trong đó), rồi bấm nút đi tiếp cho tới khi player thoát.
+    for (let round = 0; round < 6; round += 1) {
+      const step = await playedPlayer.evaluate(`(async () => {
+        const options = [...document.querySelectorAll('#modalRoot .answer-option')];
+        if (options.length) { options[0].click(); await new Promise((r) => setTimeout(r, 400)); }
+        const next = [...document.querySelectorAll('#modalRoot button')]
+          .find((b) => /Câu tiếp theo|Xem kết quả|Hoàn thành/i.test(b.textContent || ''));
+        if (next) { next.click(); await new Promise((r) => setTimeout(r, 500)); }
+        return { options: options.length, next: Boolean(next) };
+      })()`).catch(() => null);
+      if (!step) break;
+      await sleep(400);
+    }
+    playedPlayer.close();
+  }
+  for (let i = 0; i < 40 && processCount() !== before; i += 1) await sleep(300);
+
+  let notice = null;
+  for (let i = 0; i < 40; i += 1) {
+    notice = await c.evaluate(`(async () => {
+      const panel = document.querySelector('.lesson-complete-panel');
+      const got = await desktop.call('getGameLesson', ${JSON.stringify(lesson.id)});
+      const stage = ((got && got.progress && got.progress.stages) || {})['stage-01'] || null;
+      return { panel: Boolean(panel), text: panel ? (panel.innerText || '').slice(0, 120) : '',
+        status: (stage && stage.status) || '', points: stage && stage.lastPoints, max: stage && stage.lastMaxPoints };
+    })()`);
+    if (notice && notice.panel) break;
+    await sleep(500);
+  }
+  check('#435 chơi hết một chặng trong player ⇒ tiến trình chặng XONG + lời mời "Sang Chặng 2" hiện trong cửa sổ chính',
+    Boolean(notice && notice.panel && notice.status === 'completed'),
+    JSON.stringify(notice));
+
   check('#434 sau phiên dạy, không còn tiến trình chơi mồ côi', processCount() === before,
     'tiến trình=' + processCount() + ' (mốc ' + before + ')');
 
@@ -288,6 +346,12 @@ async function main() {
     const failed = [];
     const attempt = async (label, fn) => { try { await fn(); } catch (error) { failed.push(label + ': ' + (error && error.message || error)); } };
     await attempt('deleteGameLessons', () => desktop.call('deleteGameLessons', [${JSON.stringify(lesson.id)}]));
+    // Phiên của các chặng cũng phải dọn: cổng đã chơi hết một chặng nên có phiên thật trong bảng.
+    try {
+      const lib = await desktop.call('getLibrary');
+      const ids = ((lib && lib.sessions) || []).filter((s) => s && String(s.gameId || '').indexOf(${JSON.stringify('game_')}) === 0).map((s) => s && s.id).filter(Boolean);
+      if (ids.length) await attempt('deleteSessions', () => desktop.call('deleteSessions', ids));
+    } catch (error) { failed.push('sessions: ' + (error && error.message || error)); }
     const after = await desktop.call('listGameLessons');
     const left = ((after && after.lessons) || []).filter((row) => row && row.id === ${JSON.stringify(lesson.id)}).length;
     return { failed, left };

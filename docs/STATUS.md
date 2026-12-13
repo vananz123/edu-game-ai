@@ -7,6 +7,37 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #435 — Chơi hết một chặng trong player: ghi kết quả + mời "Sang Chặng 2" (và hai lỗi thật của lớp chặn)
+
+**Việc làm.** Khi chặng chạy trong tiến trình player, không có `wireResultSession` nào chạy trong cửa sổ chính,
+nên chặng không bao giờ được đánh dấu xong và giáo viên không thấy lời mời chuyển chặng. Nay: sau khi mở player,
+app chính **theo dõi `playerStatus`**; khi cửa sổ chơi đóng thì **đối soát** với phiên vừa ghi — có phiên ⇒ ghi
+`completed` + điểm qua đúng `lessonStageFinished` và hiện khung "Hoàn thành Chặng 1 … Sang Chặng 2"; không có
+phiên (giáo viên đóng giữa ván) ⇒ ghi `interrupted`. Một nguồn sự thật duy nhất: bảng phiên.
+
+**Hai lỗi thật, chỉ lộ khi chơi hết một ván trong player:**
+
+1. **Kết quả không bao giờ tới app chính.** Màn kết quả hiện *"Chưa lưu được kết quả. Bấm Thử lưu lại"*, bấm
+   lại vẫn hỏng, tiến trình chơi treo. Nguyên nhân đo được: `window.__TAURI__.core` **ĐÓNG BĂNG**
+   (`Object.isFrozen(core) === true`, `invoke` không cấu hình lại được), nên mọi cách vá `core.invoke` đều
+   ném lỗi trong im lặng — lớp chặn cũ chưa bao giờ được cài. Thêm nữa `desktop-adapter-tauri` **giữ** bản
+   chụp `api.core.invoke` lúc dựng. Vá: lớp chặn **thay cả `__TAURI__.core`** bằng một lớp kế thừa (descriptor
+   của `core` là `configurable+ writable`, đã kiểm live) và **chờ** `__TAURI__` xuất hiện (20 ms × 500);
+   adapter đọc `api.core.invoke` **lúc gọi**.
+2. **Cổng #433b đỏ vì lý do không liên quan.** Nó bấm nút "Mở bài học" trong danh sách, mà danh sách chỉ đọc
+   kho khi CHƯA có dữ liệu (họ lỗi #410) ⇒ lượt chạy sau một cổng khác không thấy bài vừa seed. Vá: cổng mở
+   bài bằng đúng hàm `lessonGameOpen` — phép đo của nó là **nút chạy chặng**, không phải danh sách.
+
+**Kết quả (binary mới, cờ bật):** `ui-lesson-session-player-check` **8/8** — chơi hết chặng 1:
+`{"panel":true,"status":"completed","points":120,"max":120}`, khung ghi *"🎉 Hoàn thành Chặng 1: … 120/120 điểm
+· Tiếp theo: Chặng 2 · Thử thách tình huống"* · `ui-lesson-stage-player-check` **5/5** ·
+`ui-player-flag-check` **4/4** · `ui-player-process-check` **13/13** · unit **132/132**.
+
+**Chưa làm.** Chưa đo "Tiếp tục" (resume câu đã dừng) khi chặng chạy trong player · chưa thử bấm "Sang Chặng 2"
+để đi tiếp cả bài trong một mạch · cờ vẫn mặc định TẮT.
+
+
+
 ### #434 — Phiên dạy 5 chặng trong player: cổng live `ui-lesson-session-player-check` 7/7
 
 **Câu hỏi của một giáo viên.** Đi hết cả bài — năm chặng, năm loại trò — với player thì sao? Cổng #433b chỉ
@@ -34,8 +65,6 @@ tức tiến trình chơi đóng sạch sau mỗi chặng, không rò tài nguy�
 **Chưa làm.** Cổng bấm "chạy chặng" rồi **dừng tiến trình chơi** (`playerStop`) chứ chưa chơi hết câu để đi qua
 hộp "chuyển chặng" của sản phẩm · chưa đo "Tiếp tục" đúng câu đã dừng · cờ vẫn mặc định TẮT.
 
-
-
 ### #433b — Xác minh LIVE: chặng bài học mở đúng trò trong tiến trình player
 
 **Cổng mới `ui-lesson-stage-player-check` — 5/5.** Cổng tự dựng một bài học thật (2 chặng, hai loại trò khác
@@ -57,32 +86,3 @@ ngay với "Chặng 1, câu 1 chưa có câu hỏi" — cổng đầu tiên đã
 
 **Chưa làm.** Chưa đo "Tiếp tục" đúng câu đã dừng khi chặng chạy trong player (tiến trình chặng vẫn do app
 chính ghi lúc bấm chặng) · chưa thử bài học nhiều chặng liên tiếp trong một phiên dạy dài · cờ vẫn mặc định TẮT.
-
-### #433 — Chặng của Bài học trò chơi chạy trong TIẾN TRÌNH player (vá khoảng trống #432)
-
-**Việc làm.** `player_launch` nhận **id HOẶC snapshot** `{ gameId, game }`, cả hai đi qua **cùng**
-`validate_snapshot`; chặng bài học gửi snapshot (trò của chặng không nằm trong thư viện). Cờ tắt (mặc định) ⇒
-đường cũ `playGame` y nguyên.
-
-**Ba lỗi thật đã bắt được trong lượt này** (mỗi lỗi đều làm cổng đỏ vì lý do KHÔNG liên quan tới điều nó đo):
-
-1. **Cửa sổ chơi trắng, không sân chơi, không khung dự phòng.** Đo được: trang nạp đủ 50 script mà
-   `#modalRoot .modal` và `.player-fallback` đều không có ⇒ `player_bootstrap` **không bao giờ trả về**. Nguyên
-   nhân: một cuộc đua lúc khởi động — lời gọi Tauri phát ra trước khi cầu IPC sẵn sàng (console chỉ có dòng
-   *"IPC custom protocol failed, Tauri will now use the postMessage interface instead"*), nên `await` treo.
-   Vá: `player-app.ts` gọi `player_bootstrap` **có thử lại** (12 lượt × 1,5 s, mỗi lượt có hạn). An toàn vì
-   Rust **nhớ snapshot** (gọi lần hai trả ngay bản đã lưu) và đã có chặn 5 s cho lần đọc stdin đầu.
-2. **Cổng #430 báo oan cả năm loại trò.** Nó kết nối CDP rồi **lấy mẫu MỘT lần**; mục tiêu CDP xuất hiện ngay
-   khi cửa sổ được tạo, còn snapshot chỉ tới sau. Vá: chờ tới 30 × 400 ms cho tới khi engine có mặt.
-3. **Cổng #423 chết ở bước DỌN** với `eval error` không mô tả: nó gọi trực tiếp
-   `invoke('player_launch', { gameId })`, mà tham số nay tên `target` ⇒ Tauri trả *"missing required key
-   target"*. Vá: `{ target }`; phần dọn viết lại theo hình dạng đã chạy được ở #430, mỗi lời gọi có try/catch
-   riêng và kết nối lại khi ngữ cảnh bị huỷ.
-
-**Đo lại.** `ui-player-flag-check` **4/4** (quiz=ok · scenario=ok · matching=ok · treasure-hunt=ok · race=ok) ·
-`ui-player-process-check` **13/13** · `tsc` sạch · unit **132/132** · `check` sạch · `verify:css` 66/66 ·
-`check:renderer-globals` 0 · `check:ui-test-syntax` 0.
-
-**Chưa kiểm được.** Đường chặng-bài-học-qua-player mới chỉ có **test đọc mã nguồn**; chưa có fixture bài học
-(seed bài học cần AI/gọi giáo án), nên **chưa chạy live** — ghi rõ là chưa xác minh. Chưa đo "Tiếp tục" đúng câu
-đã dừng khi chặng chạy trong player (kênh tiến trình vẫn do app chính ghi lúc bấm chặng).

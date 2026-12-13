@@ -157,14 +157,18 @@ async function main() {
   ]) {
     const clicked = await c.evaluate(`(async () => {
       if (typeof refreshDb === 'function') await refreshDb();
+      // Cổng phải tự dựng TRẠNG THÁI nó đo: một cổng khác có thể đang để trang bài học (chi tiết) mở, và khi
+      // ấy danh sách không có nút "Mở bài học" nào — lần chạy đầu đã đỏ vì lý do ấy, không phải vì sản phẩm.
+      navigate('library');
+      await new Promise((r) => setTimeout(r, 300));
+      // Mở bài học bằng đúng hàm của sản phẩm (lessonGameOpen) thay vì bấm nút trong danh sách: danh sách
+      // chỉ đọc kho khi CHƯA có dữ liệu (họ lỗi #410), nên một cổng khác để lại trạng thái cũ là đủ làm lượt
+      // đầu không thấy bài vừa seed. Phép đo của cổng này là NÚT CHẠY CHẶNG, không phải danh sách.
+      if (typeof refreshDb === 'function') await refreshDb();
       navigate('lesson-games');
-      for (let i = 0; i < 20 && !document.querySelector('[data-lesson-open]'); i += 1) {
-        await new Promise((r) => setTimeout(r, 150));
-      }
-      const openBtn = [...document.querySelectorAll('[data-lesson-open]')]
-        .find((b) => b.dataset.lessonOpen === ${JSON.stringify(lesson.id)});
-      if (!openBtn) return { ok: false, why: 'không thấy nút Mở bài học của bài vừa lưu', count: document.querySelectorAll('[data-lesson-open]').length };
-      openBtn.click();
+      await new Promise((r) => setTimeout(r, 200));
+      await lessonGameOpen(${JSON.stringify(lesson.id)});
+      await new Promise((r) => setTimeout(r, 400));
       for (let i = 0; i < 30 && !document.querySelector('[data-lesson-stage]'); i += 1) {
         await new Promise((r) => setTimeout(r, 150));
       }

@@ -347,6 +347,11 @@ async function lessonGameStartStage(stageId) {
   if (window.egPlayerUi === true) {
     try {
       await desktop.call('playerLaunch', { gameId: String(stage.game && stage.game.id || ''), game: stage.game });
+      /* #435 — cửa sổ chơi là một TIẾN TRÌNH khác: khi nó đóng, không có `wireResultSession` nào chạy
+         trong cửa sổ chính, nên chặng sẽ không bao giờ được đánh dấu xong và giáo viên không thấy lời mời
+         "Sang Chặng 2". Theo dõi `playerStatus` rồi ĐỐI SOÁT với phiên mà app chính vừa ghi — dùng đúng
+         `lessonStageFinished` của đường trong-cửa-sổ, nên luật tính điểm/ghi tiến trình vẫn một nơi. */
+      lessonGameWatchPlayerStage(stage);
       render();
       return true;
     } catch (error) {
@@ -456,6 +461,66 @@ function lessonGameScheduleNextStage(lesson, finishedStageId) {
       (nextLabel ? ' · ' + nextLabel : '') + (nextTitle ? ' — ' + nextTitle : ''));
     lessonGameStartStage(nextId);
   }, 2200);
+}
+
+/**
+ * #435 — chặng đang chạy trong TIẾN TRÌNH player: chờ nó đóng rồi ĐỐI SOÁT với phiên vừa được ghi.
+ *
+ * Vì sao phải đối soát chứ không "biết" là xong: cửa sổ chơi có thể bị đóng giữa ván (Esc, X, giáo viên
+ * bấm nhầm) — khi đó KHÔNG có phiên nào, và chặng phải quay về `interrupted`, không được ghi như đã học
+ * xong. Chỉ một nguồn sự thật: bảng phiên trong app chính.
+ */
+function lessonGameWatchPlayerStage(stage) {
+  if (!stage || !stage.game) return;
+  const stageId = String(stage.id || '');
+  const gameId = String(stage.game.id || '');
+  const startedAt = Date.now();
+  const tick = async () => {
+    const current = lessonGamesState.running;
+    // Giáo viên đã đóng bài học / bấm chặng khác trong lúc chờ: dừng theo dõi, không ghi nhầm chặng.
+    if (!current || String(current.stageId) !== stageId || String(current.gameId || '') !== gameId) return;
+    let running = false;
+    try {
+      const status = await desktop.call('playerStatus');
+      running = Boolean(status && status.running);
+    } catch (error) {
+      running = false;
+    }
+    if (running) {
+      setTimeout(tick, 700);
+      return;
+    }
+    const open = lessonGamesState.open;
+    if (!open || !open.lesson || String(open.lesson.id) !== String(current.lessonId)) return;
+    let latest = null;
+    try {
+      const library = await desktop.call('getLibrary');
+      const sessions = ((library && library.sessions) || [])
+        .filter((row) => row && String(row.gameId || '') === gameId)
+        .filter((row) => {
+          const when = Date.parse(String(row.completedAt || row.createdAt || '')) || 0;
+          return when >= startedAt - 10000;
+        });
+      sessions.sort((a, b) => (Date.parse(String(b.createdAt || '')) || 0) - (Date.parse(String(a.createdAt || '')) || 0));
+      latest = sessions[0] || null;
+    } catch (error) {
+      latest = null; // Mất dấu không được chặn giáo viên đang dạy.
+    }
+    if (!latest) {
+      /* Không có phiên ⇒ ván bị đóng giữa đường. Ghi `interrupted` để mục lục nói đúng sự thật. */
+      const progress = recordStageProgress(open.progress, open.lesson.id, stageId, { kind: 'interrupted' }, new Date().toISOString());
+      void lessonGamePinProgress(open.lesson.id, progress);
+      if (state.page === 'lesson-game') render();
+      return;
+    }
+    lessonStageFinished(stage.game, { points: latest.points, max: latest.max });
+    const after = lessonGamesState.open;
+    const progress = after && after.progress && after.progress.stages ? after.progress.stages[stageId] : null;
+    if (!lessonGamesState.autoRun && after && after.lesson && progress) {
+      lessonStageCompleteNotice(after.lesson, stageId, progress);
+    }
+  };
+  setTimeout(tick, 900);
 }
 
 /**
