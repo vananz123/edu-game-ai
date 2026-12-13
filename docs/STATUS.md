@@ -7,6 +7,30 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #431 — Đo đường chi phí mở player: 4 s là WebView2 khởi động, KHÔNG phải nạp script
+
+**Câu hỏi.** Có nên tỉa `player.html` (48 script) để mở cửa sổ chơi nhanh hơn? Đo trước, sửa sau.
+
+**Đo (CDP trên cửa sổ chơi thật).**
+| Phần | Số đo |
+| --- | --- |
+| Mở cửa sổ chơi (façade → câu hỏi đầu) | **~4 000 ms** |
+| Trang tự tải (`loadEventEnd`) | **338 ms** |
+| Tổng thời lượng 50 tệp `.js` (cộng dồn, chồng lấn) | **1 595 ms** |
+| Tổng mọi tài nguyên | 1 606 ms |
+
+⇒ Toàn bộ việc nạp trang (kể cả 50 script) chỉ là **338 ms ≈ 8 %** thời gian mở; ~3,6 s còn lại là **khởi động
+tiến trình + WebView2 + IPC + engine dựng câu hỏi đầu**. Tỉa script **không** phải đòn bẩy cho tốc độ.
+
+**Quyết định.** Không tỉa bundle vì tốc độ. Việc tỉa vẫn nên làm, nhưng vì **ranh giới bảo mật** (player không
+được mang mã quản lý) — và khi làm thì làm theo **danh sách cho phép** (chỉ script sân chơi cần), đo lại sau.
+Đòn bẩy thật cho 4 s, nếu cần, là giữ tiến trình player **ấm** (mở sẵn một cửa sổ ẩn từ lúc bấm "Chuẩn bị
+chơi", rồi đưa snapshot vào) — chưa làm, và chưa cần: 4 s cho một lần bấm "Chơi" là chấp nhận được.
+
+**Đã chạy.** Phép đo thực hiện trên binary #430 (cờ bật), qua CDP của cửa sổ chơi; không đổi mã sản phẩm.
+
+**Chưa làm.** Chưa đo lại trên máy cấu hình thấp · chưa đo phương án "tiến trình ấm" · chưa tỉa tài nguyên.
+
 ### #430 — Cổng đường sản phẩm: cờ bật ⇒ nút "Chơi" mở player cho CẢ NĂM loại trò
 
 **Việc làm.** `ui-player-process-check` đo đường ống bằng `playerLaunch`; nó **không** chứng minh được nút
@@ -58,31 +82,3 @@ tệp **có thể trôi**: một lần thêm script vào `index.html` là một 
 **Chưa làm.** Chưa **tỉa** player (vẫn 48 script; test chỉ giữ cho danh sách không trôi) · chưa đo thời gian
 mở sau khi tỉa · nút "Chơi" mới đo trên một trò quiz + 3 fixture, chưa qua một phiên dạy nhiều trò với cờ bật ·
 trình chiếu/LAN trong player vẫn chưa có backend.
-
-### #427/#428 — Ba engine còn lại chạy trong player + cờ `EDUGAME_PLAYER_UI` cho nút "Chơi"
-
-**#427 — 3 engine vào cổng, fixture theo đúng luật.** `ui-player-process-check` **12 → 13/13**: thêm phép đo
-"matching · treasure-hunt · race mở được tiến trình chơi". Fixture học từ chính bộ kiểm định, không đoán:
-`questions: []` ở mọi template (`library-ops.ts:174`); treasure stage cần `id` + `name` +
-`question.prompt` + `options[{id,text}]` + `correctOptionId`; race cần `teams[{id,name}]`, `trackLength` 3–100,
-`maxRounds` 1–50, `cells: []`, và câu hỏi có `id` + `correctOptionId`. Kèm hai sửa cổng để hết **lệ thuộc thứ
-tự**: cổng tự `playerStop` trước mỗi nhóm phép đo (vòng đời tiến trình), và phép đo "một cửa sổ chơi" dựng
-một cặp mở MỚI thay vì tin player của phép đo trước còn sống. Cổng tự xoá cả ba trò fixture.
-
-**#428 — cờ mở đường "Chơi" qua player, mặc định TẮT.** `player::ui_enabled()` đọc `EDUGAME_PLAYER_UI=1` lúc
-khởi động; cờ đi ra renderer qua **`app:info`** (`player_ui`) — thử `shell:info` thì façade từ chối ("không có
-trong hợp đồng desktop"), và đó là lý do cờ nằm ở `appInfo`. `controller.ts` nhánh `action === 'play'`: đọc cờ
-**một lần** ở lần bấm đầu, cờ bật ⇒ `desktop.call('playerLaunch', game.id)`; cờ tắt hoặc lỗi ⇒ đường cũ
-(`playGame`). Mặc định không có biến môi trường thì hành vi y như trước.
-
-**Đo được (CDP trên binary mới).** `desktop.call('appInfo').playerUi === true` khi chạy với
-`EDUGAME_PLAYER_UI=1`; bấm nút **"Chơi ngay"** của thẻ thư viện ⇒ `player_status.running === true` (tiến trình
-chơi mở), `window.egPlayerUi === true`. Không có biến ⇒ cờ `false`, nút giữ đường cũ.
-
-**Đã chạy.** `tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** ·
-`npm run build` + `build:tauri` + `cargo tauri build` OK · `ui-player-process-check` **13/13** trên binary mới
-(chạy **không** bật cờ, để chắc đường mặc định không đổi).
-
-**Chưa kiểm.** Cờ bật trên một phiên dài với nhiều trò khác nhau (mới đo 1 trò quiz + 3 trò fixture trong
-cổng) · trình chiếu/LAN khi đi qua player (nút có, backend chưa nối) · thời gian mở 4 111 ms chưa đo lại sau
-khi thêm cờ · chưa tỉa tài nguyên (player vẫn nạp 48 script).

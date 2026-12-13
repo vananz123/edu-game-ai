@@ -6885,7 +6885,18 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #430 — cổng đo một CẤU HÌNH thì phải TỪ CHỐI khi thiếu cấu hình, và phải bấm đúng nút của giáo viên
+### #431 — không tỉa bundle để làm player mở nhanh: 4 s là WebView2, không phải script
+
+Đo trên cửa sổ chơi thật: mở hết **~4 000 ms**, nhưng `loadEventEnd` của chính trang chỉ **338 ms**; 50 tệp
+`.js` cộng dồn **1 595 ms** (chồng lấn, không phải thời gian chờ). Tức việc nạp trang — kể cả toàn bộ script —
+chiếm **~8 %**. Phần còn lại là khởi động tiến trình + WebView2 + IPC + engine dựng câu hỏi đầu.
+
+Hệ quả: mọi nỗ lực "chia nhỏ bundle cho nhanh" ở đây là tối ưu sai chỗ. Việc tỉa `player.html` vẫn có giá trị,
+nhưng giá trị ấy là **ranh giới** (tiến trình chơi không mang mã thư viện/editor/cài đặt), không phải tốc độ —
+và đã có `tests/unit/player-page.test.ts` giữ danh sách không trôi. Nếu sau này cần mở nhanh hơn, đòn bẩy đúng
+là **giữ tiến trình ấm** (pre-spawn khi giáo viên mở bài), không phải cắt script.
+
+## #430 — cổng đo một CẤU HÌNH thì phải TỪ CHỐI khi thiếu cấu hình, và phải bấm đúng nút của giáo viên
 
 1. **Cổng cờ thoát mã 3 khi cờ tắt**, kèm câu giải thích, thay vì báo đỏ. Một cổng chỉ có nghĩa dưới
    `EDUGAME_PLAYER_UI=1`; chạy nó ở cấu hình khác mà ra đỏ là dạy người đọc bỏ qua cổng.

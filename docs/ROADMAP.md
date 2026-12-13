@@ -1144,6 +1144,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#427 — 3 engine còn lại trong player**: fixture theo đúng luật kiểm định (treasure `question.prompt`
   + `options[{id,text}]` + `correctOptionId`; race `teams[{id,name}]` + `trackLength` + `maxRounds` + `cells`),
   cổng **13/13**, cổng tự dựng lại trạng thái giữa các nhóm phép đo.
+- [x] **#431 — đo đường chi phí mở player**: mở ~4 000 ms nhưng trang tự tải chỉ **338 ms**, 50 script cộng dồn
+  1 595 ms ⇒ ~8 % là nạp trang, phần lớn là khởi động WebView2. Quyết định: **không** tỉa bundle vì tốc độ; tỉa
+  vì ranh giới bảo mật, và nếu cần nhanh hơn thì làm **tiến trình ấm**.
 - [x] **#430 — cổng đường sản phẩm cho cờ**: `ui-player-flag-check` bấm "Chơi ngay" của thẻ thư viện cho
   **năm loại trò** (quiz/scenario/matching/treasure-hunt/race), đòi engine thật, đóng tiến trình sau mỗi ván,
   dọn dữ liệu; từ chối chạy (exit 3) khi cờ tắt. **4/4**.
