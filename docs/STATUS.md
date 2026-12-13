@@ -7,6 +7,34 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #429 — Chốt danh sách script của `player.html` bằng unit test + đo lại thời gian mở
+
+**Việc làm.** `player.html` được dựng bằng cách nạp lại sân chơi của sản phẩm (48/94 script), nên nó là một
+tệp **có thể trôi**: một lần thêm script vào `index.html` là một lần ai đó phải tự nhớ thêm/bỏ ở player. Thêm
+`tests/unit/player-page.test.ts` để biến việc "nhớ" thành phép đo, và **không** phải một test trang trí:
+
+1. `player-shim.js` phải nạp **đầu**, `player-app.js` phải nạp **cuối** — sai thứ tự thì lớp chặn không kịp
+   chặn, hoặc điểm vào chạy trước khi có `#modalRoot`.
+2. Mỗi script của player phải **có trong `index.html`** (trừ hai tệp của chính player) ⇒ không có script lạ
+   chỉ tồn tại ở player.
+3. **Thứ tự** các script chung phải trùng thứ tự trong `index.html` — renderer chia nhau một phạm vi toàn cục,
+   nên thứ tự nạp là hợp đồng (cùng luật với `renderer-load-order.test.ts`).
+4. **Không** script nào của giao diện quản lý: `pages/`, `features/wizard/`, `features/editor/`,
+   `account/settings/ai-status/cloud-generation/setup-wizard/about-panel/page-trail/sidebar-*`, và vỏ
+   (`controller`, `bootstrap`, `render`).
+5. Có đúng hai gốc DOM (`#modalRoot`, `#toastRoot`), **không** `<script>` nội tuyến (CSP `script-src 'self'`
+   chặn nó), và không tài nguyên ngoài gói (không CDN, không `http://`).
+
+**Đo lại thời gian mở trên binary hiện tại: 4 035 ms** (trước #428 là 4 111 ms) — tức cờ và các thay đổi của
+#427/#428 **không** làm chậm việc mở cửa sổ chơi; con số này là mốc để so khi tỉa tài nguyên.
+
+**Đã chạy.** `tsc` sạch · unit **130 → 131/131** (suite mới) · `check` sạch · `verify:css` **66/66** ·
+`ui-player-process-check` **13/13** trên binary mới, kèm phép đo thời gian **4 035 ms**.
+
+**Chưa làm.** Chưa **tỉa** player (vẫn 48 script; test chỉ giữ cho danh sách không trôi) · chưa đo thời gian
+mở sau khi tỉa · nút "Chơi" mới đo trên một trò quiz + 3 fixture, chưa qua một phiên dạy nhiều trò với cờ bật ·
+trình chiếu/LAN trong player vẫn chưa có backend.
+
 ### #427/#428 — Ba engine còn lại chạy trong player + cờ `EDUGAME_PLAYER_UI` cho nút "Chơi"
 
 **#427 — 3 engine vào cổng, fixture theo đúng luật.** `ui-player-process-check` **12 → 13/13**: thêm phép đo
@@ -60,34 +88,3 @@ vẫn đi đường cũ, kênh `player:launch` mới chỉ được cổng gọi
 
 **Đã chạy.** Không đổi mã sản phẩm. `ui-player-process-check` **12/12** trên app khởi động mới (xác nhận lại
 sau khi gỡ khối fixture).
-
-### #425 — Ba kênh façade cho cửa sổ chơi + đo thời gian mở player
-
-**Việc làm.** Mở đường sản phẩm tới player (façade `desktop.call`), và đo chi phí mở cửa sổ chơi — hạng mục
-"rủi ro cần theo dõi" số 2 của `docs/PLAN_SLINT_PLAYER_SPLIT.md`.
-
-1. `src/renderer/core/desktop-facade-schema.ts` — ba lời gọi mới nhóm `app`:
-   `playerLaunch` (`player:launch`, 1 đối số), `playerStatus` (`player:status`), `playerStop` (`player:stop`).
-   Hợp đồng **112 → 115 lời gọi**; `tests/unit/desktop-facade.test.ts` cập nhật số đếm kèm lý do (đúng luật
-   "số đếm là nguồn sự thật, sửa kèm lý do").
-2. `src-tauri/src/api.rs` — ba kênh vào `INVOKE_CHANNELS`, ba nhánh `dispatch`, và **ba lệnh mỏng**
-   `player_launch`/`player_status`/`player_stop` (thân thật ở `player.rs`) + ba dòng trong bảng
-   `hand_written()`. Lý do đặt lệnh ở `api.rs`: `tests/unit/tauri-contract.test.ts` đòi **đúng một hàm
-   `pub fn` cho mỗi kênh** trong `api.rs`; `player.rs` giữ vòng đời tiến trình, `api.rs` giữ hợp đồng.
-   `lib.rs` đăng ký `api::player_*` (không đăng ký trùng).
-3. `tests/ui/ui-player-process-check.js` — mở player bằng **`desktop.call('playerLaunch', …)`** (đường mà nút
-   "Chơi" sẽ dùng) thay vì lệnh Tauri trần, và thêm phép đo **thời gian mở**: từ lời gọi façade tới khi
-   `.modal` của engine xuất hiện, ngưỡng 6 s.
-
-**Đo được: mở cửa sổ chơi mất 4 111 ms** (WebView2 khởi động + nạp 48 script + engine dựng câu hỏi đầu). Đây là
-con số phải theo dõi khi tỉa tài nguyên; 4 s là chấp nhận được cho một lần bấm "Chơi", nhưng không được tăng.
-
-**Đã chạy.** `tsc` sạch · unit **130/130** (sau khi sửa số đếm hợp đồng và bảng `hand_written`) ·
-`check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 · `check:ui-test-syntax` 0 ·
-`npm run build` + `build:tauri` + `cargo tauri build` OK · trên binary mới: `ui-player-process-check` **12/12**.
-
-**Chưa làm.** **Nút "Chơi" của sản phẩm vẫn chưa gọi kênh mới** (kênh đã có, đường UI chưa đổi — cần quyết
-cờ bật/tắt để còn đường quay lại) · `matching`/`treasure-hunt`/`race` **chưa đo trong player**: ba bộ dữ liệu
-thử tự dựng đều bị `saveGame` từ chối ("Dữ liệu trò chơi không hợp lệ") vì luật kiểm định của mỗi template
-đòi nhiều trường hơn bản tối thiểu — cần fixture sinh từ chính trình soạn thảo, không phải tự đoán hình dạng ·
-chưa tỉa tài nguyên.

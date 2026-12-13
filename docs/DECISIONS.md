@@ -6885,7 +6885,21 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #428 — cờ thử nghiệm đi qua `app:info`, và cổng vòng đời phải TỰ DỰNG trạng thái
+### #429 — danh sách script của player là một HỢP ĐỒNG, không phải một bản sao
+
+`player.html` chép 48 script từ `index.html` và bỏ 46. Bản sao kiểu đó trôi ngay khi ai đó thêm một script
+mới vào ứng dụng chính (player thiếu hàm ⇒ sân chơi chết lúc chạy, không phải lúc build), hoặc khi ai đó "tiện
+tay" thêm một trang quản lý vào player (mất đúng ranh giới mà cả S1 dựng nên).
+
+Nên nó có test riêng, và test ấy đo bốn thứ: **tập con** (mọi script phải có trong `index.html`), **thứ tự**
+(phải trùng thứ tự nạp của `index.html` vì renderer chia nhau một phạm vi toàn cục), **không có script quản
+lý** (danh sách đen tường minh), và **cấu trúc trang** (`player-shim` đầu, `player-app` cuối, hai gốc DOM,
+không script nội tuyến vì CSP chặn). Test đọc từ `src/` nên chạy được trước cả khi build.
+
+Kèm số đo: mở cửa sổ chơi **4 035 ms** sau #427/#428 (trước đó 4 111 ms) — cờ và phép đo 3 engine không làm
+chậm; đây là mốc so sánh khi tỉa tài nguyên.
+
+## #428 — cờ thử nghiệm đi qua `app:info`, và cổng vòng đời phải TỰ DỰNG trạng thái
 
 1. **Façade chỉ có 115 lời gọi đã khai; `shell:info` không nằm trong đó.** Cờ "nút Chơi mở player" cần tới
    renderer, nên nó phải đi qua một lời gọi **có trong hợp đồng** — `appInfo` (`app:info`) — thay vì thêm một
