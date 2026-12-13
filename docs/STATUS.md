@@ -30,6 +30,11 @@ qua đường xử lý của Slint (`PointerMoved/Pressed/Released`), toạ đ�
    **không dựng được** từ crate trên crates.io (`include_bytes!` các font test không có trong gói). Thay bằng
    `Window::dispatch_event` — vẫn là đường xử lý sự kiện thật, không gọi thẳng callback.
 
+**Một lỗi ĐO nữa, cùng họ:** phép kiểm "khung phải ở bên phải danh sách" lần đầu so khung với hình học thẻ đo
+**TRƯỚC** khi khung mở — lúc ấy danh sách còn rộng, nên nó báo `khung x=576 < mép phải thẻ 856` trong khi ảnh chụp
+cho thấy bố cục đúng. Sửa: **đo lại thẻ SAU khi chọn** rồi mới so. Bài học: khi so hai phần tử mà một phép đo làm
+phần tử kia đổi kích thước, phải đo lại sau, không dùng số cũ.
+
 **Đã chạy.** `cargo test --lib` **225/225** · `cli_library_gate` **5/5** · `slint_layout_gate` **3/3** (thêm test
 tương tác) · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch · ảnh chụp xác nhận
 khung neo phải, nút "Đóng" hiện, thẻ chọn có viền xanh.

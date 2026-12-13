@@ -192,6 +192,19 @@ fn bấm_một_thẻ_thì_chọn_thẻ_ấy_và_khung_chi_tiết_hiện_đúng_d
         panel_pos.x,
         panel_size.width
     );
+    // QUAN HỆ, không chỉ "nằm trong cửa sổ": khung chi tiết phải ở BÊN PHẢI danh sách. Đã có lần khung bị đặt vào
+    // layout ngoài nên phủ GIỮA danh sách, mà cổng cũ vẫn xanh vì mọi thứ đều nằm trong cửa sổ (#446).
+    // Đo LẠI thẻ sau khi khung mở: lúc ấy danh sách đã hẹp lại, còn `pos`/`size` ở trên là hình học TRƯỚC khi
+    // chọn. So khung với số đo cũ là so với một bố cục không còn tồn tại (lần chạy đầu đã báo sai vì thế).
+    let after_cards = find(&ui, "card");
+    let card_after = after_cards[1].absolute_position();
+    let card_right = card_after.x + after_cards[1].size().width;
+    assert!(
+        panel_pos.x >= card_right - 0.5,
+        "khung chi tiết phải neo BÊN PHẢI danh sách: khung x={} nhưng mép phải thẻ là {}",
+        panel_pos.x,
+        card_right
+    );
     // Nội dung khung đọc qua CHÍNH biểu thức mà khung vẽ (`selected-title`), không qua một bản sao dựng cho test.
     let shown = ui.get_selected_title().to_string();
     assert!(shown.contains("Ghép cặp Mặt trời"), "khung chi tiết phải hiện đúng tên thẻ đã chọn: {shown:?}");
