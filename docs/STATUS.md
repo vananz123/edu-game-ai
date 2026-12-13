@@ -7,6 +7,52 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #449 — S5 mở màn: SỬA CÂU HỎI trong Slint, lưu thật, và một lỗi dữ liệu suýt gây ra
+
+**Việc làm.** Trang thứ tư của giao diện Rust: từ khung chi tiết bấm **Câu hỏi** ⇒ danh sách câu thật của trò ⇒
+chọn một câu ⇒ sửa **nội dung + tối đa 4 phương án + đáp án đúng** ⇒ **Lưu câu** ⇒ ghi thật vào `games.data_json`.
+Nhát cắt này chỉ **cập nhật câu đã có**; thêm/xoá câu để nhát sau (mỗi đường ghi mới cần luật riêng).
+
+**Bốn luật của `question_edit_model` (đều có test):**
+1. **Trộn:** chỉ câu thứ `index` đổi — câu khác, minh hoạ và mọi khoá khác nguyên vẹn.
+2. **Giữ id phương án cũ ở cùng vị trí** (`opt-hn` vẫn là `opt-hn`); chỉ phương án MỚI mới sinh `oN` — vì bộ tài
+   nguyên/minh hoạ có thể gắn theo id phương án.
+3. **Kiểm trước khi ghi:** câu rỗng · < 2 phương án · phương án rỗng · đáp án ngoài danh sách · câu không tồn tại ⇒
+   lỗi, **tệp không đổi** (test so byte tệp trước/sau).
+4. **`explain` phải phân biệt "không chạm" với "xoá":** tham số là `Option<&str>` — `None` giữ nguyên, `Some("")`
+   mới xoá khoá.
+
+**Lỗi dữ liệu bắt được trước khi phát hành.** Trang Câu hỏi chưa sửa được ô giải thích, nên nếu nó truyền
+`explain = ""` thì **mỗi lần giáo viên lưu một câu là xoá mất lời giải thích của câu đó** — mất dữ liệu im lặng,
+không báo gì. Đã sửa bằng luật 4 (có test `giao_diện_truyền_none_thì_lời_giải_thích_cũ_được_giữ_nguyên`), và
+trang Slint truyền `None`. Đây là dạng lỗi chỉ hiện ra khi ai đó thật sự bấm Lưu trên dữ liệu thật.
+
+**CLI:** `games questions <id>` (thứ tự · câu · số phương án · vị trí đáp án · giải thích) và
+`games set-question <id> --index N --prompt … --option … --option … --correct N [--explain …]`.
+Cổng `cli_library_gate` (5 → **7/7**) kiểm: sửa câu 0 ⇒ 3 phương án, id cũ giữ nguyên, `o3` mới, `correctOptionId`
+trỏ đúng, câu 1 không đụng; một phương án ⇒ từ chối, **byte tệp không đổi**.
+
+**Trang Slint:** danh sách câu bên trái (`Câu N · M phương án`, câu đang chọn tô xanh) + form bên phải (nội dung,
+4 ô phương án, **bốn nút đáp án đúng** ghi rõ từng nút, "Lưu câu"/"Xong"). Cổng `slint_layout_gate` (5 → **6/6**)
+kiểm thêm: mọi ô nằm trong khung; **bấm chuột thật** vào nút "3" ⇒ `q-correct` = 2; bấm "Lưu câu" ⇒ sản phẩm nhận
+đúng nội dung form (kể cả ô phương án để trống).
+
+**Hai vòng lặp binding lại gặp** (đúng loại đã gặp ở #439/#446): `Text { width: parent.width }` trong `ScrollView`
+⇒ `content-width → … → min-width` loop. Sửa bằng bề rộng **cố định** 264px + `overflow: elide`.
+
+**Đo trên dữ liệu thật** (ảnh `tests/ui/shots/slint-questions.png`, trò 8 câu): danh sách hiện đúng tiêu đề bị cắt
+bằng dấu ba chấm, form hiện câu 1 với 4 phương án và đáp án đang chọn. Phát hiện **một câu trong dữ liệu thật có 0
+phương án** (dữ liệu AI cũ): trang hiện "0 phương án" và khi lưu sẽ báo "Câu hỏi cần ít nhất 2 phương án." — đúng
+hành vi (không lưu rác, không im lặng).
+
+**Đã chạy.** `cargo test --lib` **237 → 244/244** · `cli_library_gate` **7/7** · `slint_layout_gate` **6/6** ·
+`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm.** Chưa thêm/xoá câu · chưa sửa ô giải thích trên giao diện (model đã sẵn) · chưa sửa phương án theo id
+cho trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.
+
+
+
 ### #448 — S4 trang thứ ba: SỬA TRÒ bằng Slint và LƯU THẬT vào `games.data_json`
 
 **Việc làm.** Đây là mốc mà prototype từ "xem được" thành "làm việc thật": từ khung chi tiết bấm **Sửa trò** ⇒
@@ -39,8 +85,6 @@ nằm trong khung; bấm "Lưu" ⇒ sản phẩm nhận đúng ba giá trị.
 **Chưa làm.** Chưa sửa **câu hỏi** (S5, cần trình soạn đầy đủ) · chưa có thông báo khi ghi thất bại giữa phiên ·
 `AiService` bằng Rust chưa làm.
 
-
-
 ### #447 — S4 trang thứ hai: CÀI ĐẶT bằng Slint, đọc `settings.json` thật, ghi DUY NHẤT khoá của prototype
 
 **Việc làm.** Prototype có thanh điều hướng hai mục (Thư viện · Cài đặt). Trang Cài đặt hiện **đúng những gì app
@@ -67,41 +111,3 @@ hiện `online · gemini · gemini-3.5-flash-lite · đã lưu (đã mã hoá)`,
 chữ nào bị cắt.
 
 **Chưa làm.** Chưa có ô nhập liệu (mới có lựa chọn), chưa có trang Editor/Wizard · `AiService` bằng Rust chưa làm.
-
-### #446 — S4: prototype có TƯƠNG TÁC (bấm thẻ → khung chi tiết) và cổng đo bằng chuột THẬT
-
-**Việc làm.** Prototype Slint từ "chỉ đọc" thành "dùng được": bấm một thẻ trong danh sách để chọn, khung **chi
-tiết neo bên phải** hiện tên/loại/điểm thống kê/ngày và nút **Đóng**; thẻ đang chọn có viền xanh; khung chi tiết
-mở ra thì danh sách hẹp lại và thẻ hẹp theo (bề rộng lấy từ vùng cuộn, không từ `root`).
-
-**Cổng đo (điểm quan trọng).** `tests/slint_layout_gate.rs` thêm test tương tác dùng **sự kiện chuột thật** đi
-qua đường xử lý của Slint (`PointerMoved/Pressed/Released`), toạ độ đọc từ chính cây phần tử:
-
-1. ban đầu `selected == -1` và **không** có khung chi tiết;
-2. bấm tâm thẻ thứ hai ⇒ `selected == 1`, khung chi tiết xuất hiện, **nằm trong cửa sổ**, và tiêu đề của nó bằng
-   đúng tiêu đề thẻ đã chọn (đọc qua `selected-title` — chính biểu thức mà khung vẽ, không phải bản sao cho test);
-3. bấm "Đóng" ⇒ `selected == -1`, khung biến mất.
-
-**Hai lỗi thật của lượt này:**
-1. **Khung chi tiết bị đặt sai chỗ**: nó nằm trong `VerticalLayout` ngoài (vì lần chèn `HorizontalLayout` đầu tiên
-   không khớp thụt lề nên **im lặng không xảy ra**) ⇒ ảnh chụp cho thấy nó **phủ giữa danh sách**, che tiêu đề thẻ,
-   và nút "Đóng" bị đẩy khỏi khung. Chỉ ảnh chụp bắt được; cổng hình học lúc ấy vẫn xanh vì nó chỉ kiểm "nằm
-   trong cửa sổ". Sửa bằng cách viết lại cả khối bố cục, và **cổng mới kiểm luôn khung phải nằm bên phải danh sách**.
-2. **`i_slint_backend_testing::send_mouse_click` không dùng được**: nó nằm sau feature `internal`, mà feature ấy
-   **không dựng được** từ crate trên crates.io (`include_bytes!` các font test không có trong gói). Thay bằng
-   `Window::dispatch_event` — vẫn là đường xử lý sự kiện thật, không gọi thẳng callback.
-
-**Một lỗi ĐO nữa, cùng họ:** phép kiểm "khung phải ở bên phải danh sách" lần đầu so khung với hình học thẻ đo
-**TRƯỚC** khi khung mở — lúc ấy danh sách còn rộng, nên nó báo `khung x=576 < mép phải thẻ 856` trong khi ảnh chụp
-cho thấy bố cục đúng. Sửa: **đo lại thẻ SAU khi chọn** rồi mới so. Bài học: khi so hai phần tử mà một phép đo làm
-phần tử kia đổi kích thước, phải đo lại sau, không dùng số cũ.
-
-**Đã chạy.** `cargo test --lib` **225/225** · `cli_library_gate` **5/5** · `slint_layout_gate` **3/3** (thêm test
-tương tác) · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch · ảnh chụp xác nhận
-khung neo phải, nút "Đóng" hiện, thẻ chọn có viền xanh.
-
-**Số đo khởi động (ghi lại vì dao động mạnh):** đọc DB **10–23 ms** và tạo cửa sổ **64–195 ms** ở lượt ấm; lượt
-đầu sau khi dựng lại exe: **891–1 241 ms** / **3 439–6 451 ms** (antivirus/cold cache). Vì vậy mọi con số khởi
-động phải ghi kèm điều kiện "ấm/nguội", và cổng chỉ chặn ngưỡng rộng 3 000 ms.
-
-**Còn lại:** `AiService` bằng Rust · trang Cài đặt · editor/wizard.

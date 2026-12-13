@@ -12,6 +12,13 @@
 
 import { ScrollView, LineEdit } from "std-widgets.slint";
 
+/// Một câu hỏi trong danh sách bên trái trang Câu hỏi.
+export struct QuestionRow {
+    index: int,
+    prompt: string,
+    meta: string,
+}
+
 export struct LibraryRow {
     /// Mã trò — mọi thao tác (mở, sửa) cần nó; không đọc lại từ danh sách.
     id: string,
@@ -71,6 +78,24 @@ export component LibraryWindow inherits Window {
     /// Người dùng bấm "Lưu": Rust kiểm + ghi thật vào `games.data_json`.
     callback save-meta(string, string, string);
     callback back-to-library();
+
+    // --- trang Câu hỏi (S5) --------------------------------------------------------------------------
+    in property <[QuestionRow]> questions;
+    in-out property <int> question-index;
+    in-out property <string> q-prompt;
+    in-out property <string> q-option-1;
+    in-out property <string> q-option-2;
+    in-out property <string> q-option-3;
+    in-out property <string> q-option-4;
+    in-out property <int> q-correct;
+    in property <string> q-message;
+    /// Bấm "Câu hỏi" ở khung chi tiết: Rust đọc câu hỏi thật, đổ vào form, mở trang.
+    callback open-questions(string);
+    /// Bấm một câu trong danh sách: Rust nạp lại form cho câu ấy.
+    callback pick-question(int);
+    /// Bấm "Lưu câu": Rust kiểm + ghi thật vào `games.data_json`.
+    callback save-question(string, string, string, string, string, int);
+    callback back-to-questions();
 
     HorizontalLayout {
         // --- thanh điều hướng: hai mục của bản thật (rút gọn) -------------------------------------------
@@ -294,6 +319,21 @@ export component LibraryWindow inherits Window {
                                 color: #9aa3b2;
                             }
                             Rectangle { vertical-stretch: 1; background: transparent; }
+                            questions-btn := Rectangle {
+                                height: 34px;
+                                border-radius: 8px;
+                                background: #eef1f8;
+                                Text {
+                                    text: "Câu hỏi";
+                                    font-size: 13px;
+                                    color: #3b5bdb;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => { root.open-questions(root.rows[root.selected].id); }
+                                }
+                            }
                             edit-btn := Rectangle {
                                 height: 34px;
                                 border-radius: 8px;
@@ -536,6 +576,208 @@ export component LibraryWindow inherits Window {
                                     clicked => { root.back-to-library(); }
                                 }
                             }
+                        }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; background: transparent; }
+            }
+
+            // === TRANG CÂU HỎI ======================================================================
+            if root.page == 3 : VerticalLayout {
+                spacing: 12px;
+                questions-title := Text {
+                    text: "Câu hỏi";
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: #1b2033;
+                }
+                Text {
+                    text: "Chọn một câu bên trái, sửa chữ rồi bấm Lưu câu. Các câu khác giữ nguyên.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        width: 300px;
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e5e7eb;
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 6px;
+                                question-list := VerticalLayout {
+                                    for row[i] in root.questions : Rectangle {
+                                        height: 56px;
+                                        border-radius: 8px;
+                                        background: root.question-index == row.index ? #e7edff : transparent;
+                                        VerticalLayout {
+                                            padding: 8px;
+                                            spacing: 2px;
+                                            Text {
+                                                text: (row.index + 1) + ". " + row.prompt;
+                                                font-size: 13px;
+                                                color: #1b2033;
+                                                // Bề rộng CỐ ĐỊNH: `parent.width` trong ScrollView tạo vòng lặp binding
+                                                // (content-width -> … -> min-width -> content-width), đã gặp ở #439.
+                                                width: 264px;
+                                                overflow: elide;
+                                            }
+                                            Text {
+                                                text: row.meta;
+                                                font-size: 11px;
+                                                color: #6b7280;
+                                            }
+                                        }
+                                        TouchArea {
+                                            clicked => { root.pick-question(row.index); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e5e7eb;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 10px;
+                            Text { text: "Nội dung câu hỏi"; font-size: 12px; color: #6b7280; }
+                            q-prompt-input := LineEdit {
+                                text: root.q-prompt;
+                                edited(text) => { root.q-prompt = text; }
+                            }
+                            Text { text: "Phương án (để trống nếu không dùng)"; font-size: 12px; color: #6b7280; }
+                            q-option-1-input := LineEdit { text: root.q-option-1; edited(text) => { root.q-option-1 = text; } }
+                            q-option-2-input := LineEdit { text: root.q-option-2; edited(text) => { root.q-option-2 = text; } }
+                            q-option-3-input := LineEdit { text: root.q-option-3; edited(text) => { root.q-option-3 = text; } }
+                            q-option-4-input := LineEdit { text: root.q-option-4; edited(text) => { root.q-option-4 = text; } }
+                            Text { text: "Đáp án đúng"; font-size: 12px; color: #6b7280; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                correct-pill-1 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.q-correct == 0 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 1;
+                                        font-size: 13px;
+                                        color: root.q-correct == 0 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.q-correct = 0; }
+                                    }
+                                }
+                                correct-pill-2 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.q-correct == 1 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 2;
+                                        font-size: 13px;
+                                        color: root.q-correct == 1 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.q-correct = 1; }
+                                    }
+                                }
+                                correct-pill-3 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.q-correct == 2 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 3;
+                                        font-size: 13px;
+                                        color: root.q-correct == 2 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.q-correct = 2; }
+                                    }
+                                }
+                                correct-pill-4 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.q-correct == 3 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 4;
+                                        font-size: 13px;
+                                        color: root.q-correct == 3 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.q-correct = 3; }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 120px;
+                                    height: 32px;
+                                    background: transparent;
+                                    correct-mark := Text {
+                                        text: "đang chọn: " + (root.q-correct + 1);
+                                        font-size: 12px;
+                                        color: #6b7280;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            if root.q-message != "" : Text {
+                                text: root.q-message;
+                                font-size: 12px;
+                                color: #067647;
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                q-save-btn := Rectangle {
+                                    width: 140px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #3b5bdb;
+                                    Text {
+                                        text: "Lưu câu";
+                                        font-size: 13px;
+                                        color: #ffffff;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.save-question(root.q-prompt, root.q-option-1, root.q-option-2, root.q-option-3, root.q-option-4, root.q-correct); }
+                                    }
+                                }
+                                q-back-btn := Rectangle {
+                                    width: 140px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: "Xong";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.back-to-questions(); }
+                                    }
+                                }
+                            }
+                            Rectangle { vertical-stretch: 1; background: transparent; }
                         }
                     }
                 }

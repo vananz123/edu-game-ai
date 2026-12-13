@@ -42,6 +42,9 @@ pub mod settings_view_model;
 /// S4 — trang Sửa trò (bản Rust): đổi tiêu đề/môn/lớp và lưu THẬT vào `games.data_json` (trộn, có transaction).
 pub mod game_edit_model;
 
+/// S5 (mở màn) — sửa CÂU HỎI (bản Rust): cập nhật một câu, giữ id phương án cũ, trộn, kiểm trước khi ghi.
+pub mod question_edit_model;
+
 // S2 — component Slint sinh ra Ở ĐÂY (không ở binary) để **cổng đo bố cục** dùng đúng component mà người
 // dùng thấy: đo một bản sao khác là đo thứ khác. Chỉ tồn tại khi bật feature `slint-preview`.
 #[cfg(feature = "slint-preview")]

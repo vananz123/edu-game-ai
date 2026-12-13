@@ -193,6 +193,8 @@ lớn** và chỉ nên bắt đầu sau khi S2 trả lời được câu hỏi v
 - **Cài đặt**: (như trên) .
 - **Sửa trò**: sửa **tiêu đề / môn / lớp** và **lưu thật** vào `games.data_json` (một transaction, trộn — câu hỏi và
   minh hoạ nguyên vẹn). Đây là trang đầu tiên **ghi** dữ liệu thật của giáo viên từ giao diện Rust.
+- **Câu hỏi**: danh sách câu + form (nội dung, tối đa 4 phương án, 4 nút đáp án đúng) sửa **một câu** và lưu thật;
+  giữ id phương án cũ, `explain: Option<&str>` (None = không chạm) để không xoá lời giải thích.
 
 Đo (lượt ấm): đọc DB **10–23 ms**, tạo cửa sổ **64–195 ms** (lượt nguội sau khi dựng lại exe: tới 1,2 s / 6,5 s).
 Cổng tự động: `slint_preview_gate` **2/2** · `slint_layout_gate` **4/4** (gồm click thật + bố cục + trang Cài đặt) ·

@@ -1156,6 +1156,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#449 — S5 mở màn: sửa CÂU HỎI bằng Slint**: danh sách câu + form (nội dung, 4 phương án, 4 nút đáp án
+  đúng) lưu thật vào `games.data_json`; giữ id phương án cũ, trộn, kiểm trước khi ghi; `explain: Option<&str>` để
+  không xoá mất lời giải thích. `cargo test --lib` **244/244** · `cli_library_gate` **7/7** · `slint_layout_gate`
+  **6/6**.
+- [ ] **S5 tiếp**: thêm/xoá câu, sửa ô giải thích trên giao diện; sau đó trò ghép cặp/kho báu/đường đua.
 - [x] **#448 — S4 trang Sửa trò bằng Slint**: sửa tiêu đề/môn/lớp và **lưu thật** vào `games.data_json` trong
   một transaction, trộn (câu hỏi + minh hoạ nguyên vẹn), kiểm trước khi ghi, không sinh trò rác; CLI `games
   show|set-meta`. `cargo test --lib` **237/237** · `cli_library_gate` **6/6** · `slint_layout_gate` **5/5**.

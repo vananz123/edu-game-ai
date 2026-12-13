@@ -266,3 +266,74 @@ fn cli_sửa_tiêu_đề_môn_lớp_và_giữ_nguyên_câu_hỏi() {
     assert!(String::from_utf8_lossy(&rejected.stderr).contains("không được để trống"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S5 — `games set-question` phải LƯU THẬT một câu: giữ id phương án cũ, không đụng câu khác, kiểm đầu vào.
+#[test]
+fn cli_sửa_một_câu_hỏi_và_giữ_nguyên_phần_còn_lại() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-qedit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    // g1 có 2 câu nhưng nội dung rỗng (`questions: [{},{}]`), nên ta ghi nội dung bằng chính đường ghi cần kiểm.
+    for (index, prompt, options, correct) in [
+        (0usize, "Thủ đô Việt Nam?", vec!["Hà Nội", "Huế"], "0"),
+        (1usize, "2+3?", vec!["4", "5"], "1"),
+    ] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_edugame-cli"));
+        command.arg("games").arg("set-question").arg("g1").arg("--index").arg(index.to_string()).arg("--prompt").arg(prompt);
+        for option in &options {
+            command.arg("--option").arg(option);
+        }
+        command.arg("--correct").arg(correct).arg("--data-dir").arg(&dir);
+        let output = command.output().expect("chạy được edugame-cli");
+        assert!(output.status.success(), "set-question lỗi: {}", String::from_utf8_lossy(&output.stderr));
+    }
+
+    let listed = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("questions").arg("g1").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    let text = String::from_utf8(listed.stdout).expect("stdout UTF-8");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 2, "phải có đúng 2 câu: {text:?}");
+    assert_eq!(lines[0], "0	Thủ đô Việt Nam?	2	0	");
+    assert_eq!(lines[1], "1	2+3?	2	1	");
+
+    // Sửa câu 0: 3 phương án, đáp án đúng là phương án thứ ba ⇒ id mới, id cũ giữ nguyên.
+    let output = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("set-question").arg("g1")
+        .arg("--index").arg("0")
+        .arg("--prompt").arg("Thủ đô Việt Nam là gì?")
+        .arg("--option").arg("Hà Nội").arg("--option").arg("Huế").arg("--option").arg("Đà Nẵng")
+        .arg("--correct").arg("2")
+        .arg("--explain").arg("Hà Nội là thủ đô.")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở lại sqlite");
+    let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='g1'", [], |row| row.get(0)).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let question = &value["questions"][0];
+    assert_eq!(question["prompt"], "Thủ đô Việt Nam là gì?");
+    assert_eq!(question["options"].as_array().unwrap().len(), 3);
+    assert_eq!(question["options"][0]["id"], "o1", "phương án 1 giữ id cũ");
+    assert_eq!(question["options"][2]["id"], "o3", "phương án mới sinh id");
+    assert_eq!(question["correctOptionId"], "o3");
+    assert_eq!(question["explain"], "Hà Nội là thủ đô.");
+    assert_eq!(value["questions"][1]["prompt"], "2+3?", "câu khác không bị đụng");
+
+    // Đầu vào sai: một phương án ⇒ từ chối, tệp không đổi.
+    let before = std::fs::read(dir.join("edugame.sqlite")).unwrap();
+    let rejected = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("set-question").arg("g1").arg("--index").arg("0")
+        .arg("--prompt").arg("Câu").arg("--option").arg("Chỉ một").arg("--correct").arg("0")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(rejected.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("ít nhất 2 phương án"));
+    assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}

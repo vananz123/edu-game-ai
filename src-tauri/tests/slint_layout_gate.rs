@@ -12,7 +12,7 @@
 
 #![cfg(feature = "slint-preview")]
 
-use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow};
+use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, QuestionRow};
 use i_slint_backend_testing::ElementHandle;
 use slint::ComponentHandle;
 
@@ -339,4 +339,72 @@ fn mở_được_trang_sửa_trò_và_lưu_được_ba_trường() {
     let cpos = cancel.absolute_position();
     let csize = cancel.size();
     click_at(&ui, cpos.x + csize.width / 2.0, cpos.y + csize.height / 2.0);
+}
+
+/// S5 — TRANG CÂU HỎI: mọi ô nằm trong khung, bấm nút "đáp án đúng" thì lựa chọn đổi thật, và bấm "Lưu câu" thì
+/// sản phẩm nhận đúng nội dung đang có trong form.
+#[test]
+fn trang_câu_hỏi_chọn_được_đáp_án_và_lưu_đúng_nội_dung() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+
+    ui.set_page(3);
+    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(vec![
+        QuestionRow { index: 0, prompt: "Thủ đô Việt Nam?".into(), meta: "Câu 1 · 2 phương án".into() },
+        QuestionRow { index: 1, prompt: "2+3?".into(), meta: "Câu 2 · 2 phương án".into() },
+    ])).into());
+    ui.set_question_index(0);
+    ui.set_q_prompt("Thủ đô Việt Nam là gì?".into());
+    ui.set_q_option_1("Hà Nội".into());
+    ui.set_q_option_2("Huế".into());
+    ui.set_q_option_3("Đà Nẵng".into());
+    ui.set_q_option_4("".into());
+    ui.set_q_correct(0);
+
+    assert!(!find(&ui, "questions-title").is_empty(), "phải có tiêu đề trang Câu hỏi");
+    for id in ["q-prompt-input", "q-option-1-input", "q-option-2-input", "q-option-3-input", "q-option-4-input", "q-save-btn", "q-back-btn", "correct-mark"] {
+        let element = single(&ui, id);
+        let position = element.absolute_position();
+        let dimensions = element.size();
+        assert!(dimensions.width > 0.0 && dimensions.height > 0.0, "'{id}' không có kích thước");
+        assert!(
+            position.x >= 0.0 && position.x + dimensions.width <= WINDOW_W + 0.5,
+            "'{id}' tràn phải: x={} w={}",
+            position.x,
+            dimensions.width
+        );
+        assert!(
+            position.y >= 0.0 && position.y + dimensions.height <= WINDOW_H + 0.5,
+            "'{id}' tràn dưới: y={} h={}",
+            position.y,
+            dimensions.height
+        );
+    }
+
+    // Bấm nút "3" bằng chuột thật: lựa chọn đáp án đúng phải đổi thành 2 (0-based).
+    let third = single(&ui, "correct-pill-3");
+    let position = third.absolute_position();
+    let dimensions = third.size();
+    click_at(&ui, position.x + dimensions.width / 2.0, position.y + dimensions.height / 2.0);
+    assert_eq!(ui.get_q_correct(), 2, "bấm nút 3 phải chọn đáp án thứ ba");
+
+    // Bấm "Lưu câu": sản phẩm nhận đúng nội dung form (kể cả ô phương án để trống).
+    let saved: std::rc::Rc<std::cell::RefCell<(String, Vec<String>, i32)>> =
+        std::rc::Rc::new(std::cell::RefCell::new((String::new(), Vec::new(), -1)));
+    let sink = saved.clone();
+    ui.on_save_question(move |prompt, o1, o2, o3, o4, correct| {
+        *sink.borrow_mut() = (
+            prompt.to_string(),
+            vec![o1.to_string(), o2.to_string(), o3.to_string(), o4.to_string()],
+            correct,
+        );
+    });
+    let save = single(&ui, "q-save-btn");
+    let spos = save.absolute_position();
+    let ssize = save.size();
+    click_at(&ui, spos.x + ssize.width / 2.0, spos.y + ssize.height / 2.0);
+    let (prompt, options, correct) = saved.borrow().clone();
+    assert_eq!(prompt, "Thủ đô Việt Nam là gì?");
+    assert_eq!(options, vec!["Hà Nội".to_string(), "Huế".to_string(), "Đà Nẵng".to_string(), String::new()]);
+    assert_eq!(correct, 2);
 }

@@ -12,11 +12,12 @@
 //!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
 
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
+use edugame_studio_tauri_lib::question_edit_model::{read_questions, save_question, QuestionView};
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game, stats_label};
 use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
 // Component sinh trong lib (một bản duy nhất, để cổng đo bố cục đo đúng thứ người dùng thấy).
-use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow};
+use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, QuestionRow};
 // `show()`/`run()`/`window()` là phương thức của trait này, không phải của struct sinh ra.
 use slint::ComponentHandle;
 
@@ -151,6 +152,109 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         });
     }
+    /* S5 — trang Câu hỏi: đọc câu hỏi THẬT của trò đang sửa, đổ vào form, và ghi thật MỘT câu khi bấm Lưu câu.
+       Danh sách câu giữ trong Rust để khi chọn câu khác không phải đọc lại đĩa. */
+    let question_cache: std::rc::Rc<std::cell::RefCell<Vec<QuestionView>>> =
+        std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+
+    fn fill_question_form(ui: &LibraryWindow, questions: &[QuestionView], index: usize) {
+        let Some(question) = questions.get(index) else { return };
+        ui.set_question_index(index as i32);
+        ui.set_q_prompt(question.prompt.clone().into());
+        let mut slots = vec![String::new(); 4];
+        for (position, text) in question.options.iter().take(4).enumerate() {
+            slots[position] = text.clone();
+        }
+        ui.set_q_option_1(slots[0].clone().into());
+        ui.set_q_option_2(slots[1].clone().into());
+        ui.set_q_option_3(slots[2].clone().into());
+        ui.set_q_option_4(slots[3].clone().into());
+        ui.set_q_correct(question.correct_index.max(0) as i32);
+    }
+
+    fn question_rows(questions: &[QuestionView]) -> Vec<QuestionRow> {
+        questions
+            .iter()
+            .map(|question| QuestionRow {
+                index: question.index as i32,
+                prompt: question.prompt.clone().into(),
+                meta: format!("Câu {} · {} phương án", question.index + 1, question.options.len()).into(),
+            })
+            .collect()
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_questions = db_path.clone();
+        let editing_for_questions = editing.clone();
+        let cache_for_open = question_cache.clone();
+        ui.on_open_questions(move |game_id| {
+            let id = game_id.to_string();
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match read_questions(&db_for_questions, &id) {
+                Ok(questions) if questions.is_empty() => {
+                    ui.set_q_message("Trò chơi này chưa có câu hỏi nào.".into());
+                }
+                Ok(questions) => {
+                    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(question_rows(&questions))).into());
+                    fill_question_form(&ui, &questions, 0);
+                    ui.set_q_message("".into());
+                    *cache_for_open.borrow_mut() = questions;
+                    *editing_for_questions.borrow_mut() = Some(id);
+                    ui.set_page(3);
+                }
+                Err(error) => ui.set_q_message(format!("Không đọc được câu hỏi: {error}").into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let cache_for_pick = question_cache.clone();
+        ui.on_pick_question(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let cache = cache_for_pick.borrow();
+            fill_question_form(&ui, &cache, index.max(0) as usize);
+            ui.set_q_message("".into());
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_save = db_path.clone();
+        let editing_for_save = editing.clone();
+        let cache_for_save = question_cache.clone();
+        ui.on_save_question(move |prompt, o1, o2, o3, o4, correct| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_save.borrow().clone() else {
+                ui.set_q_message("Chưa chọn trò chơi để sửa.".into());
+                return;
+            };
+            let index = ui.get_question_index().max(0) as usize;
+            // Ô phương án để trống nghĩa là "không dùng" — bỏ đi trước khi kiểm, để giáo viên không phải xoá trắng.
+            let options: Vec<String> = [o1, o2, o3, o4]
+                .iter()
+                .map(|value| value.to_string())
+                .filter(|value| !value.trim().is_empty())
+                .collect();
+            // `None`: trang này chưa sửa ô giải thích nên KHÔNG được xoá lời giải thích đã có.
+            match save_question(&db_for_save, &id, index, prompt.as_str(), &options, correct as i64, None) {
+                Ok(questions) => {
+                    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(question_rows(&questions))).into());
+                    fill_question_form(&ui, &questions, index);
+                    ui.set_q_message(format!("Đã lưu câu {} · {} câu giữ nguyên", index + 1, questions.len()).into());
+                    *cache_for_save.borrow_mut() = questions;
+                }
+                Err(error) => ui.set_q_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_back_to_questions(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_page(0);
+            }
+        });
+    }
     ui.on_set_density(move |value| {
         let _ = set_density(&settings_for_cb, value.as_str());
         let reread = read_view(&settings_for_cb);
@@ -160,6 +264,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     /* Chọn sẵn một thẻ khi chụp ảnh kiểm: `EDUGAME_SLINT_SELECT=1` mở khung chi tiết ngay, để ảnh chụp chứng
        minh được cả trạng thái đã chọn (bấm chuột thật thì cổng `slint_layout_gate` đã đo). */
+    /* Chụp ảnh kiểm trang Câu hỏi của MỘT trò thật: `EDUGAME_SLINT_GAME=<id>` (chỉ đọc, không ghi gì). */
+    if let Ok(id) = std::env::var("EDUGAME_SLINT_GAME") {
+        if !id.trim().is_empty() {
+            ui.invoke_open_questions(id.trim().into());
+        }
+    }
     /* Mở thẳng một trang khi chụp ảnh kiểm: `EDUGAME_SLINT_PAGE=1` (Cài đặt) hoặc `=2` (Sửa trò). */
     if let Ok(raw) = std::env::var("EDUGAME_SLINT_PAGE") {
         match raw.trim().parse::<i32>() {

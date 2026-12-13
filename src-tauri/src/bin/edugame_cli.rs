@@ -14,6 +14,7 @@
 
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
+use edugame_studio_tauri_lib::question_edit_model::{read_questions, save_question};
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game};
 use edugame_studio_tauri_lib::slint_model::read_library;
 use std::process::ExitCode;
@@ -23,7 +24,10 @@ const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edu
      edugame-cli sessions stats <id> [--data-dir <thư mục edugame-data>]
      edugame-cli lessons list [--data-dir <thư mục edugame-data>]
      edugame-cli games show <id> [--data-dir <thư mục edugame-data>]
-     edugame-cli games set-meta <id> --title <tiêu đề> [--subject <môn>] [--grade <lớp>] [--data-dir <dir>]";
+     edugame-cli games set-meta <id> --title <tiêu đề> [--subject <môn>] [--grade <lớp>] [--data-dir <dir>]
+     edugame-cli games questions <id> [--data-dir <dir>]
+     edugame-cli games set-question <id> --index <số> --prompt <câu hỏi> --option <a> --option <b> [--option …]
+                 --correct <vị trí đáp án đúng> [--explain <giải thích>] [--data-dir <dir>]";
 
 /// Thư mục dữ liệu mặc định của bản Tauri: `%APPDATA%\vn.edugame.studio.tauri\edugame-data`.
 fn default_data_dir() -> Result<std::path::PathBuf, String> {
@@ -56,6 +60,11 @@ fn main() -> ExitCode {
     let mut title_arg: Option<String> = None;
     let mut subject_arg: Option<String> = None;
     let mut grade_arg: Option<String> = None;
+    let mut index_arg: Option<String> = None;
+    let mut prompt_arg: Option<String> = None;
+    let mut option_args: Vec<String> = Vec::new();
+    let mut correct_arg: Option<String> = None;
+    let mut explain_arg: Option<String> = None;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -86,6 +95,56 @@ fn main() -> ExitCode {
                 }
                 None => {
                     eprintln!("--subject cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--index" => match args.get(index + 1) {
+                Some(value) => {
+                    index_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--index cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--prompt" => match args.get(index + 1) {
+                Some(value) => {
+                    prompt_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--prompt cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--option" => match args.get(index + 1) {
+                Some(value) => {
+                    option_args.push(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--option cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--correct" => match args.get(index + 1) {
+                Some(value) => {
+                    correct_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--correct cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--explain" => match args.get(index + 1) {
+                Some(value) => {
+                    explain_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--explain cần một giá trị");
                     return ExitCode::from(2);
                 }
             },
@@ -217,6 +276,54 @@ fn main() -> ExitCode {
                 }
             }
         }
+        ("games", "questions") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("games questions cần mã trò");
+                return ExitCode::from(2);
+            };
+            match read_questions(&db, &game_id) {
+                Ok(questions) => {
+                    print_questions(&questions);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ("games", "set-question") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("games set-question cần mã trò");
+                return ExitCode::from(2);
+            };
+            let (Some(index_text), Some(prompt)) = (index_arg.clone(), prompt_arg.clone()) else {
+                eprintln!("games set-question cần --index và --prompt");
+                return ExitCode::from(2);
+            };
+            let Ok(index) = index_text.trim().parse::<usize>() else {
+                eprintln!("--index phải là số thứ tự câu (bắt đầu từ 0)");
+                return ExitCode::from(2);
+            };
+            let Some(correct_text) = correct_arg.clone() else {
+                eprintln!("games set-question cần --correct");
+                return ExitCode::from(2);
+            };
+            let Ok(correct) = correct_text.trim().parse::<i64>() else {
+                eprintln!("--correct phải là vị trí đáp án đúng (bắt đầu từ 0)");
+                return ExitCode::from(2);
+            };
+            match save_question(&db, &game_id, index, &prompt, &option_args, correct, explain_arg.as_deref()) {
+                Ok(questions) => {
+                    print_questions(&questions);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
         ("lessons", "list") => match read_lessons(&db, now) {
             Ok(rows) => {
                 for row in rows {
@@ -260,5 +367,19 @@ fn main() -> ExitCode {
             eprintln!("{USAGE}");
             ExitCode::from(2)
         }
+    }
+}
+
+/// Một dòng một câu: thứ tự · câu hỏi · số phương án · vị trí đáp án đúng · giải thích (rỗng thì để trống).
+fn print_questions(questions: &[edugame_studio_tauri_lib::question_edit_model::QuestionView]) {
+    for question in questions {
+        println!(
+            "{}	{}	{}	{}	{}",
+            question.index,
+            question.prompt,
+            question.options.len(),
+            question.correct_index,
+            question.explain
+        );
     }
 }
