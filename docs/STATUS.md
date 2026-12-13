@@ -6,6 +6,37 @@ Quy ước: sau mỗi việc, chèn bàn giao mới ngay dưới tiêu đề "B�
 chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập nhật mục lục.
 
 ## Mục lục bàn giao
+### #422 — Rà soát kế hoạch tách Slint (app chính) và WebView player
+
+**Việc làm.** Chủ dự án gửi kế hoạch kiến trúc 6 giai đoạn (Slint cho giao diện quản lý, Tauri+WebView2 riêng
+cho phần chơi). Đã **đo lại chính kho mã này** rồi viết bản rà soát: `docs/PLAN_SLINT_PLAYER_SPLIT.md`. Không
+đổi một dòng mã sản phẩm nào.
+
+**Số đo (commit `5051ae2`).** 108 lệnh Tauri · Rust **40 846** dòng · renderer **82 tệp / 32 638** dòng +
+**96** thẻ `<script>` · engine **11 tệp / 6 543** dòng, đọc `state.` **388** lần, `escapeHtml(` 122, `toast(`
+21, `desktop.call(` 5 · nghiệp vụ dùng DOM **24/75** tệp · **88** cổng UI CDP · `deno_core 0.413` đã chạy
+`library-ops`/`lesson-ops`/`scene-ops`/`files-ops`.
+
+**Ba kết luận sửa lại kế hoạch.**
+1. **Đổi thứ tự**: làm **player trước** (S1) — nó không phụ thuộc Slint, giữ nguyên giá trị kể cả khi Slint
+   bị bỏ, và bộ cổng CDP hiện tại dùng lại được nguyên vẹn cho player. Prototype Slint (S2) chạy sau/song song.
+2. **"Tách backend khỏi Tauri" phần lớn đã xong**: lưu trữ và `.egame` đã nằm sau `deno_core` với một lớp tên
+   lệnh ổn định (`library:*`, `lesson:*`, `scene:*`). Cần đo phần còn dính Tauri (dialog chọn tệp, cửa sổ,
+   event), không tách lại từ đầu.
+3. **Hạng mục bị đếm thiếu lớn nhất: bộ kiểm thử.** 88 cổng UI chạy bằng CDP trên WebView2; Slint không có
+   CDP. Phải quyết cách kiểm (AccessKit / đẩy logic ra khỏi UI / so ảnh) **trong** Phase 1, không để tới Phase 4.
+
+**Đã ghi trong tài liệu**: ma trận 16 nhóm chức năng (màn hình · dữ liệu · lệnh · có cần DOM · đích) — chỉ
+**2 nhóm thật sự cần WebView** (chơi game, trình chiếu/LAN); hợp đồng IPC named pipe cụ thể (7 loại thông điệp,
+`sessionId` sinh ở app chính, `result` mang đúng payload `saveSession`, ba tầng timeout); danh sách quyền của
+player; **giấy phép Slint đã xác nhận**: Royalty-free 2.0 cho desktop proprietary **$0**, đổi lại phải ghi công
+(`AboutSlint` hoặc badge trên trang tải) — máy nhúng thì phải mua bản thương mại; và bảng 6 nhát cắt S1–S6 với
+tiêu chí dừng đo được.
+
+**Chưa làm.** Không có mã, không có prototype, không có đo hiệu năng Slint. Mọi ước lượng thời gian trong tài
+liệu là ước lượng thô, chưa đo. Chưa thêm dòng ghi công Slint vào `docs/THIRD_PARTY_NOTICES.md` (chỉ có nghĩa
+khi thật sự dùng Slint).
+
 ### #421 — Đầu trang "Bài học trò chơi" dùng đúng khuôn của "Thư viện trò chơi"
 
 **Bối cảnh.** Chủ dự án: "làm breadcrumb trang bài học trò chơi giống như thư viện trò chơi". Đo được nguyên nhân:
@@ -87,30 +118,3 @@ OK · trên binary mới (hồ sơ cổng sạch): `ui-lesson-games-check` **75/
 drag thật trong WebView2) · tệp .docx/.pdf/.pptx thật (cổng dùng tệp tổng hợp `.txt`; bộ đọc tệp là của
 trang Giáo án, không đổi) · kích thước chữ 125 % · nhãn nút khi đang nhập một tệp rất lớn (không có trạng thái
 "đang nhập" vì bước nhập tệp chạy trong tiến trình chính — đo được là nút vẫn bấm được trong lúc nhập).
-
-### Phát hành v0.5.9 — bản cài Windows 64-bit
-
-**Đã phát hành.** `https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.9` · tag `v0.5.9` → commit
-`2c67ac8` · asset **`EduGame-Studio-0.5.9-x64-setup.exe`** · **16 525 846 B** · trạng thái `uploaded`.
-Ghi chú phát hành: `docs/releases/v0.5.9.md` (gộp #403–#419).
-
-**Đã làm trong lượt phát hành.**
-1. Tăng phiên bản **0.5.8 → 0.5.9** ở sáu chỗ: `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`,
-   `src-tauri/Cargo.toml`, `server/index.ts` (`/health`), `worker/index.ts` (`DEFAULT_VERSION`), kèm
-   `tests/unit/worker-gateway.test.ts` (hai chuỗi 0.5.9).
-2. `npx tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** ·
-   `check:renderer-globals` 0 · `check:ui-test-syntax` 0 · `npm run build` + `npm run build:tauri` +
-   `cargo tauri build` OK (bộ cài 0.5.9, 15,76 MiB trên đĩa).
-3. Deploy gateway: `node --env-file=.env scripts/deploy-worker.js` — upload 200, bundle 817 175 B;
-   `https://ai-gateway.dovanan-bth2017.workers.dev/health` trả **`{"version":"0.5.9"}`**.
-4. Trang phát hành tạo bằng API GitHub, tải asset qua **`uploads.github.com`** (host `api.github.com` trả 404 cho
-   upload): `{"state":"uploaded","size":16525846}`. Tag `v0.5.9` do API tạo trỏ đúng commit phát hành
-   (`2c67ac82d369c36d8ed96587f124cec814a3d58d`).
-5. Cổng chạy lại trên **binary 0.5.9** (hồ sơ cổng sạch `EDUGAME_TAURI_GATE=1`): `ui-lesson-games-check`
-   **71/71** · `ui-lesson-chat-turn-check` **13/13** · `ui-lesson-docs-toggle-check` **18/18**.
-
-**Chưa kiểm.** Cài đặt thật từ bộ cài v0.5.9 trên một máy khác (bản 0.5.8 đã cài thử; bản này mới chỉ chạy từ
-`target/release`) · cài im lặng `/S` vẫn chưa một lần xác nhận (treo ba lần ở 0.5.7, nghi WebView2 bootstrapper)
-· nợ của #413/#419 giữ nguyên (ba dấu chấm ở giai đoạn sửa lỗi, hộp hỏi số câu ở theme tối, khối "Loại nội
-dung" ở ≤600px) · `ui-lesson-chat-attach-check` và `ui-classifier-outline-check` chỉ xanh trên hồ sơ **có cấu
-hình AI** (hồ sơ cổng sạch đỏ vì lớp semantic "unavailable", không phải vì mã).

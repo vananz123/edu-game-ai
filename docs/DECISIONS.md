@@ -6885,7 +6885,26 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #421 — hai trang cùng cấp phải có cùng một đầu trang, và đầu trang là thứ để SO SÁNH
+### #422 — player WebView tách ra TRƯỚC, Slint sau; và bộ kiểm thử là hạng mục phải quyết trong Phase 1
+
+Kế hoạch kiến trúc (Slint ở app chính, WebView riêng cho phần chơi) là hướng đúng, nhưng thứ tự và phạm vi
+phải theo số đo của kho mã này, không theo ước lượng.
+
+1. **Player tách rời là việc của hôm nay, không phải của sau Slint.** Nó là một executable Tauri thứ hai
+   nhận snapshot qua named pipe và trả kết quả theo schema `saveSession`. Giá trị của nó không phụ thuộc
+   quyết định UI: nếu Slint bị bỏ, player vẫn đúng. Ngược lại, làm Slint trước sẽ khiến IPC, snapshot và
+   vòng đời tiến trình bị trì hoãn bởi một cuộc viết lại 32,6k dòng UI.
+2. **Bộ cổng CDP dùng lại được cho player.** Player vẫn là WebView2 nên 88 cổng hiện có chạy nguyên trên nó;
+   chỉ giao diện quản lý mất CDP khi chuyển Slint. Vì thế "cách kiểm UI Slint" là hạng mục **bắt buộc của
+   Phase 1**, không phải việc phát hiện ở Phase 4 — nếu không, việc chuyển đổi sẽ không có lưới an toàn.
+3. **Kết quả ván chơi chỉ do app chính ghi.** Player trả một object đúng payload `saveSession`; `sessionId`
+   sinh ở app chính và trao qua pipe (không qua dòng lệnh, không qua đĩa). Không có đường nào để player mở
+   SQLite hay biết đường dẫn dữ liệu — đây là điều giữ tính chất "hai tiến trình, một chủ dữ liệu".
+4. **Giấy phép Slint đã có câu trả lời**: Royalty-free 2.0 cho desktop proprietary, $0, kèm nghĩa vụ ghi
+   công (`AboutSlint` hoặc badge trên trang tải); nhúng thì phải mua. Nghĩa vụ này phải được ghi vào
+   `THIRD_PARTY_NOTICES.md` **trước** dòng mã Slint đầu tiên, không phải sau.
+
+## #421 — hai trang cùng cấp phải có cùng một đầu trang, và đầu trang là thứ để SO SÁNH
 
 "Bài học trò chơi" vẫn là một `.panel` với `.section-head` + `<h3>` trong khi sáu trang cấp 1 còn lại mở bằng
 `page-head` + `<h1>`. Không ai đặt ra luật ấy — nó chỉ là trang được viết sau cùng. Hệ quả: hai mục cùng cấp
