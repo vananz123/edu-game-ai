@@ -45,6 +45,9 @@ pub mod game_edit_model;
 /// S5 (mở màn) — sửa CÂU HỎI (bản Rust): cập nhật một câu, giữ id phương án cũ, trộn, kiểm trước khi ghi.
 pub mod question_edit_model;
 
+/// S3 (mảnh cuối, phần 1) — `AiService` bằng Rust: dựng yêu cầu, kiểm phản hồi, che khoá. CHƯA gọi mạng.
+pub mod ai_service_model;
+
 // S2 — component Slint sinh ra Ở ĐÂY (không ở binary) để **cổng đo bố cục** dùng đúng component mà người
 // dùng thấy: đo một bản sao khác là đo thứ khác. Chỉ tồn tại khi bật feature `slint-preview`.
 #[cfg(feature = "slint-preview")]

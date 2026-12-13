@@ -7,6 +7,40 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #452 — S3 phần 1: `AiService` bằng Rust, kiểm được **không cần mạng**
+
+**Việc làm.** `ai_service_model.rs` — mảnh cuối của S3, nhưng nhát này **cố ý chưa gọi mạng**. Mọi thứ nguy hiểm
+của AI đều nằm quanh lời gọi mạng (prompt sai, phân tích JSON sai, **rò khoá vào log/lỗi**), và cả ba kiểm được
+offline. Nối HTTP là bước sau, khi ba chỗ ấy đã có test.
+
+**Bốn luật (đều có test):**
+1. **Cấu hình phải thật:** đọc `settings.json` (qua `settings_view_model::read_view`) và **từ chối** khi ngoại
+   tuyến · chưa có khoá · chưa chọn mô hình · tệp cài đặt hỏng · số câu ngoài 1–20 · chủ đề rỗng.
+2. **Khoá không bao giờ đi ra ngoài:** mọi lỗi và mọi dòng in đều qua `redact` — che khoá đã biết **và** che cả
+   mẫu `AIza…` (khoá Google) khi ta không biết khoá cụ thể.
+3. **Phản hồi của mô hình là DỮ LIỆU KHÔNG TIN ĐƯỢC:** đọc JSON (chịu được ```json fence và lời dẫn Việt), rồi
+   **loại** từng câu sai khuôn — nội dung rỗng, dưới 2 phương án, quá 6, đáp án ngoài danh sách, phương án trùng.
+   Không câu nào dùng được ⇒ lỗi nói rõ ("N câu bị loại vì sai khuôn"), **không** im lặng trả danh sách rỗng.
+4. **Nhận cả hai khuôn thật:** `options` dạng chuỗi hoặc `{id,text}`, và `correct_index` hoặc `correctOptionId`
+   (ánh xạ id → chỉ số). Trả nhiều hơn số đặt thì **cắt bớt**.
+
+**Cổng gọi mạng là một trait** (`AiTransport`) nên test dùng bản giả: `generate()` chạy trọn hai bước *chuẩn bị →
+phân tích* mà không mở socket nào. Đây cũng là cách kiểm "lỗi transport chứa khoá thì ra ngoài đã bị che".
+
+**CLI (đo được, không cần mạng):**
+`ai prepare --topic … [--subject --grade --count]` in mô hình + prompt + dòng "chưa gọi mạng";
+`ai parse --file <phản hồi đã lưu>` kiểm một phản hồi thật trên đĩa. Cả hai chạy trên `settings.json` thật của máy:
+`model gemini-3.5-flash-lite · mode online`.
+
+**Đã chạy.** `cargo test --lib` **250 → 258/258** (8 test mới cho `ai_service_model`) · `cli_library_gate`
+**9 → 10/10** (thêm test: prepare đúng mô hình, ngoại tuyến bị từ chối, thiếu khoá bị từ chối, parse phản hồi có
+fence, parse rác báo lỗi) · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm (và phải làm trước khi bật):** chưa có transport HTTP thật (Gemini/gateway) · chưa đếm/hạn mức theo tài
+khoản · chưa có nút "Sinh câu hỏi" trong giao diện Slint · chưa đo chi phí một lần sinh.
+
+
+
 ### #451 — S5c: ô GIẢI THÍCH trên giao diện + đổi THỨ TỰ câu; ba lần cổng bố cục bắt lỗi thật
 
 **Việc làm.** Trang Câu hỏi có thêm ô **Giải thích khi trả lời** (`q-explain-input`) và hai nút **Lên / Xuống**.
@@ -35,8 +69,6 @@ mặc định sạch. Ảnh `tests/ui/shots/slint-questions-move.png`: sáu nút
 gì bị cắt.
 
 **Chưa làm.** Chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust.
-
-
 
 ### #450 — S5b: THÊM và XOÁ CÂU HỎI, với luật "không xoá câu cuối cùng"
 
@@ -71,47 +103,3 @@ tới 1 câu rồi xoá tiếp ⇒ **từ chối**, byte tệp không đổi.
 
 **Chưa làm.** Ô **giải thích** chưa sửa được trên giao diện (model đã sẵn `Option<&str>`) · chưa đổi **thứ tự**
 câu · chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.
-
-### #449 — S5 mở màn: SỬA CÂU HỎI trong Slint, lưu thật, và một lỗi dữ liệu suýt gây ra
-
-**Việc làm.** Trang thứ tư của giao diện Rust: từ khung chi tiết bấm **Câu hỏi** ⇒ danh sách câu thật của trò ⇒
-chọn một câu ⇒ sửa **nội dung + tối đa 4 phương án + đáp án đúng** ⇒ **Lưu câu** ⇒ ghi thật vào `games.data_json`.
-Nhát cắt này chỉ **cập nhật câu đã có**; thêm/xoá câu để nhát sau (mỗi đường ghi mới cần luật riêng).
-
-**Bốn luật của `question_edit_model` (đều có test):**
-1. **Trộn:** chỉ câu thứ `index` đổi — câu khác, minh hoạ và mọi khoá khác nguyên vẹn.
-2. **Giữ id phương án cũ ở cùng vị trí** (`opt-hn` vẫn là `opt-hn`); chỉ phương án MỚI mới sinh `oN` — vì bộ tài
-   nguyên/minh hoạ có thể gắn theo id phương án.
-3. **Kiểm trước khi ghi:** câu rỗng · < 2 phương án · phương án rỗng · đáp án ngoài danh sách · câu không tồn tại ⇒
-   lỗi, **tệp không đổi** (test so byte tệp trước/sau).
-4. **`explain` phải phân biệt "không chạm" với "xoá":** tham số là `Option<&str>` — `None` giữ nguyên, `Some("")`
-   mới xoá khoá.
-
-**Lỗi dữ liệu bắt được trước khi phát hành.** Trang Câu hỏi chưa sửa được ô giải thích, nên nếu nó truyền
-`explain = ""` thì **mỗi lần giáo viên lưu một câu là xoá mất lời giải thích của câu đó** — mất dữ liệu im lặng,
-không báo gì. Đã sửa bằng luật 4 (có test `giao_diện_truyền_none_thì_lời_giải_thích_cũ_được_giữ_nguyên`), và
-trang Slint truyền `None`. Đây là dạng lỗi chỉ hiện ra khi ai đó thật sự bấm Lưu trên dữ liệu thật.
-
-**CLI:** `games questions <id>` (thứ tự · câu · số phương án · vị trí đáp án · giải thích) và
-`games set-question <id> --index N --prompt … --option … --option … --correct N [--explain …]`.
-Cổng `cli_library_gate` (5 → **7/7**) kiểm: sửa câu 0 ⇒ 3 phương án, id cũ giữ nguyên, `o3` mới, `correctOptionId`
-trỏ đúng, câu 1 không đụng; một phương án ⇒ từ chối, **byte tệp không đổi**.
-
-**Trang Slint:** danh sách câu bên trái (`Câu N · M phương án`, câu đang chọn tô xanh) + form bên phải (nội dung,
-4 ô phương án, **bốn nút đáp án đúng** ghi rõ từng nút, "Lưu câu"/"Xong"). Cổng `slint_layout_gate` (5 → **6/6**)
-kiểm thêm: mọi ô nằm trong khung; **bấm chuột thật** vào nút "3" ⇒ `q-correct` = 2; bấm "Lưu câu" ⇒ sản phẩm nhận
-đúng nội dung form (kể cả ô phương án để trống).
-
-**Hai vòng lặp binding lại gặp** (đúng loại đã gặp ở #439/#446): `Text { width: parent.width }` trong `ScrollView`
-⇒ `content-width → … → min-width` loop. Sửa bằng bề rộng **cố định** 264px + `overflow: elide`.
-
-**Đo trên dữ liệu thật** (ảnh `tests/ui/shots/slint-questions.png`, trò 8 câu): danh sách hiện đúng tiêu đề bị cắt
-bằng dấu ba chấm, form hiện câu 1 với 4 phương án và đáp án đang chọn. Phát hiện **một câu trong dữ liệu thật có 0
-phương án** (dữ liệu AI cũ): trang hiện "0 phương án" và khi lưu sẽ báo "Câu hỏi cần ít nhất 2 phương án." — đúng
-hành vi (không lưu rác, không im lặng).
-
-**Đã chạy.** `cargo test --lib` **237 → 244/244** · `cli_library_gate` **7/7** · `slint_layout_gate` **6/6** ·
-`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm.** Chưa thêm/xoá câu · chưa sửa ô giải thích trên giao diện (model đã sẵn) · chưa sửa phương án theo id
-cho trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.

@@ -450,3 +450,81 @@ fn cli_đổi_thứ_tự_câu() {
     assert_eq!(bad_delta.status.code(), Some(2));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S3 — `ai prepare` và `ai parse` chạy được KHÔNG cần mạng: dựng yêu cầu từ `settings.json` thật, kiểm phản hồi
+/// đã lưu, và từ chối rõ ràng khi ngoại tuyến / chưa có khoá.
+#[test]
+fn cli_ai_dựng_yêu_cầu_và_kiểm_phản_hồi_không_cần_mạng() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-ai-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let online = r#"{"ai":{"mode":"online","provider":"gemini","hasKey":true,
+        "providers":{"gemini":{"model":"gemini-test-model","apiKeyEncrypted":"không-đọc"}}}}"#;
+    std::fs::write(dir.join("settings.json"), online).unwrap();
+
+    let prepared = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("ai").arg("prepare").arg("--topic").arg("Giao thông đô thị").arg("--grade").arg("5")
+        .arg("--count").arg("2").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(prepared.status.success(), "{}", String::from_utf8_lossy(&prepared.stderr));
+    let text = String::from_utf8(prepared.stdout).expect("stdout UTF-8");
+    assert!(text.contains("model	gemini-test-model"), "phải dùng mô hình trong cài đặt: {text}");
+    assert!(text.contains("Chủ đề: Giao thông đô thị"));
+    assert!(text.contains("Số câu cần: 2"));
+    assert!(text.contains("chưa gọi mạng"), "phải nói rõ nhát này chưa gọi mạng");
+
+    // Ngoại tuyến ⇒ từ chối, mã thoát 1.
+    let offline = r#"{"ai":{"mode":"local","provider":"gemini","hasKey":true,
+        "providers":{"gemini":{"model":"m"}}}}"#;
+    std::fs::write(dir.join("settings.json"), offline).unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("ai").arg("prepare").arg("--topic").arg("x").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("ngoại tuyến"));
+
+    // Chưa có khoá ⇒ từ chối.
+    let no_key = r#"{"ai":{"mode":"online","provider":"gemini","hasKey":false,
+        "providers":{"gemini":{"model":"m"}}}}"#;
+    std::fs::write(dir.join("settings.json"), no_key).unwrap();
+    let no_key_run = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("ai").arg("prepare").arg("--topic").arg("x").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(no_key_run.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&no_key_run.stderr).contains("khoá API"));
+
+    // `ai parse`: phản hồi có lời dẫn + code fence vẫn kiểm được; câu sai khuôn bị loại.
+    let reply = dir.join("reply.txt");
+    std::fs::write(
+        &reply,
+        "Kết quả:
+```json
+{\"questions\":[
+         {\"prompt\":\"Xe buýt là gì?\",\"options\":[\"Phương tiện công cộng\",\"Xe cá nhân\"],\"correct_index\":0,\"explain\":\"Đi chung.\"},
+         {\"prompt\":\"\",\"options\":[\"A\",\"B\"],\"correct_index\":0}
+]}
+```",
+    )
+    .unwrap();
+    let parsed = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("ai").arg("parse").arg("--file").arg(&reply).arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(parsed.status.success(), "{}", String::from_utf8_lossy(&parsed.stderr));
+    assert_eq!(String::from_utf8(parsed.stdout).unwrap().trim_end(), "Xe buýt là gì?	2	0	Đi chung.");
+
+    // Phản hồi rác ⇒ lỗi rõ ràng, không im lặng trả về danh sách rỗng.
+    let junk = dir.join("junk.txt");
+    std::fs::write(&junk, "Xin chào, tôi không trả JSON.").unwrap();
+    let junk_run = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("ai").arg("parse").arg("--file").arg(&junk).arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(junk_run.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&junk_run.stderr).contains("không chứa JSON"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

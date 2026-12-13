@@ -1156,6 +1156,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#452 — S3 phần 1: `AiService` Rust (chưa gọi mạng)**: `prepare` từ `settings.json` thật (từ chối ngoại
+  tuyến / thiếu khoá / chưa chọn mô hình / số câu ngoài 1–20), `parse_questions` loại câu sai khuôn, `redact` che
+  khoá (kể cả mẫu `AIza…`), transport là **trait** để test offline. CLI `ai prepare` / `ai parse`. `cargo test --lib`
+  **258/258** · `cli_library_gate` **10/10**.
+- [ ] **S3 phần 2**: transport HTTP thật (Gemini qua gateway) + đếm/hạn mức + nút "Sinh câu hỏi" trong Slint.
 - [x] **#451 — S5c: ô giải thích + đổi thứ tự câu**: `move_question` (±1, không tự kẹp ở đầu/cuối), ô
   `explain` sửa được trên giao diện (`Some(..)`; để trống = chủ ý xoá). Cổng bố cục bắt ba lỗi thật (hàng nút quá
   rộng, form cao quá khung, và vòng lặp binding khi ép bề rộng thẻ). `cargo test --lib` **250/250** ·

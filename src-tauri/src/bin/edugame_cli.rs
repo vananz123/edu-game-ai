@@ -12,12 +12,14 @@
 //!
 //! Định dạng ra: TAB giữa các cột (máy đọc được). Cùng định dạng ấy là thứ `tests/cli_library_gate.rs` kiểm.
 
+use edugame_studio_tauri_lib::ai_service_model::{generate, parse_questions, prepare, redact, AiJob};
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
 use edugame_studio_tauri_lib::question_edit_model::{
     add_question, delete_question, move_question, read_questions, save_question,
 };
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game};
+use edugame_studio_tauri_lib::settings_view_model::read_view;
 use edugame_studio_tauri_lib::slint_model::read_library;
 use std::process::ExitCode;
 
@@ -32,7 +34,11 @@ const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edu
                  --correct <vị trí đáp án đúng> [--explain <giải thích>] [--data-dir <dir>]
      edugame-cli games add-question <id> [--after <số>] [--data-dir <dir>]
      edugame-cli games delete-question <id> --index <số> [--data-dir <dir>]
-     edugame-cli games move-question <id> --index <số> --delta <1|lên-xuống: -1 hoặc 1> [--data-dir <dir>]";
+     edugame-cli games move-question <id> --index <số> --delta <1|lên-xuống: -1 hoặc 1> [--data-dir <dir>]
+     edugame-cli ai prepare --topic <chủ đề> [--subject <môn>] [--grade <lớp>] [--count <số>] [--data-dir <dir>]
+     edugame-cli ai parse --file <tệp phản hồi JSON> [--count <số>] [--data-dir <dir>]
+
+`ai prepare` CHỈ dựng yêu cầu và in ra (chưa gọi mạng); `ai parse` kiểm một phản hồi đã lưu trên đĩa.";
 
 /// Thư mục dữ liệu mặc định của bản Tauri: `%APPDATA%\vn.edugame.studio.tauri\edugame-data`.
 fn default_data_dir() -> Result<std::path::PathBuf, String> {
@@ -71,6 +77,9 @@ fn main() -> ExitCode {
     let mut correct_arg: Option<String> = None;
     let mut explain_arg: Option<String> = None;
     let mut delta_arg: Option<String> = None;
+    let mut topic_arg: Option<String> = None;
+    let mut count_arg: Option<String> = None;
+    let mut file_arg: Option<String> = None;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -141,6 +150,36 @@ fn main() -> ExitCode {
                 }
                 None => {
                     eprintln!("--correct cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--topic" => match args.get(index + 1) {
+                Some(value) => {
+                    topic_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--topic cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--count" => match args.get(index + 1) {
+                Some(value) => {
+                    count_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--count cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--file" => match args.get(index + 1) {
+                Some(value) => {
+                    file_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--file cần một giá trị");
                     return ExitCode::from(2);
                 }
             },
@@ -216,6 +255,12 @@ fn main() -> ExitCode {
     };
     let db = data_dir.join("edugame.sqlite");
     let now = now_unix();
+
+    // `ai` không cần cơ sở dữ liệu thư viện — nó đọc `settings.json` trong thư mục dữ liệu.
+    if command == "ai" {
+        let settings_path = data_dir.join("settings.json");
+        return run_ai(Some(subcommand.as_str()), &settings_path, topic_arg, subject_arg, grade_arg, count_arg, file_arg);
+    }
 
     match (command.as_str(), subcommand.as_str()) {
         ("library", "list") => match read_library(&db, now) {
@@ -477,4 +522,85 @@ fn print_questions(questions: &[edugame_studio_tauri_lib::question_edit_model::Q
             question.explain
         );
     }
+}
+
+/// `ai prepare` / `ai parse` — chạy được **không cần mạng**: một lệnh dựng yêu cầu, một lệnh kiểm phản hồi đã lưu.
+fn run_ai(
+    action: Option<&str>,
+    settings_path: &std::path::Path,
+    topic: Option<String>,
+    subject: Option<String>,
+    grade: Option<String>,
+    count: Option<String>,
+    file: Option<String>,
+) -> ExitCode {
+    let view = read_view(settings_path);
+    let count_value = match count {
+        Some(text) => match text.trim().parse::<u32>() {
+            Ok(value) => value,
+            Err(_) => {
+                eprintln!("--count phải là số");
+                return ExitCode::from(2);
+            }
+        },
+        None => 5,
+    };
+
+    match action {
+        Some("prepare") => {
+            let job = AiJob {
+                topic: topic.unwrap_or_default(),
+                subject: subject.unwrap_or_default(),
+                grade: grade.unwrap_or_default(),
+                count: count_value,
+            };
+            match prepare(&job, &view) {
+                Ok(request) => {
+                    println!("model\t{}", request.model);
+                    println!("mode\t{}", if view.ai_mode.is_empty() { "(chưa đặt)" } else { &view.ai_mode });
+                    println!("--- prompt ---");
+                    println!("{}", redact(&request.prompt, ""));
+                    println!("--- hết ---");
+                    println!("chưa gọi mạng: bước nối HTTP là việc của nhát sau");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        Some("parse") => {
+            let Some(path) = file else {
+                eprintln!("ai parse cần --file");
+                return ExitCode::from(2);
+            };
+            let Ok(raw) = std::fs::read_to_string(&path) else {
+                eprintln!("edugame-cli: không đọc được tệp {path}");
+                return ExitCode::from(1);
+            };
+            match parse_questions(&raw, count_value) {
+                Ok(questions) => {
+                    for question in &questions {
+                        println!("{}\t{}\t{}\t{}", question.prompt, question.options.len(), question.correct_index, question.explain);
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        _ => {
+            eprintln!("dùng: edugame-cli ai prepare … | ai parse --file …");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// Đọc `--data-dir` mà không cần đến phần parse đầy đủ (nhánh `ai` chạy trước nhánh thư viện).
+fn data_dir_flag(args: &[String]) -> Option<std::path::PathBuf> {
+    let position = args.iter().position(|arg| arg == "--data-dir")?;
+    args.get(position + 1).map(std::path::PathBuf::from)
 }
