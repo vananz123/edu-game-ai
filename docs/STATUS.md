@@ -7,6 +7,37 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #451 — S5c: ô GIẢI THÍCH trên giao diện + đổi THỨ TỰ câu; ba lần cổng bố cục bắt lỗi thật
+
+**Việc làm.** Trang Câu hỏi có thêm ô **Giải thích khi trả lời** (`q-explain-input`) và hai nút **Lên / Xuống**.
+Với ô giải thích, giao diện **giờ** gửi `Some(explain)` — trước đó nó cố ý gửi `None` để không xoá mất lời giải
+thích (#449); nay để trống nghĩa là giáo viên **chủ ý** xoá, và model bỏ hẳn khoá đó.
+
+**Mô hình `move_question`:** `-1` lên, `+1` xuống, `swap` hai câu (mã câu đi theo câu, không theo vị trí), và
+**không tự kẹp** ở đầu/cuối — báo "Câu này đã ở đầu/cuối danh sách." để giáo viên biết nút không làm gì thay vì
+tưởng đã đổi. CLI: `games move-question <id> --index N --delta -1|1` (delta khác ±1 ⇒ mã thoát 2).
+
+**Cổng bắt ba lỗi bố cục, cùng một gốc:**
+1. **Nút Lên/Xuống lọt vào hàng 2** (Xoá + Lên + Xuống + Xong = 430px) ⇒ ô nhập tràn phải (`x=524 w=430` trên
+   cửa sổ 900). Sửa: hàng thứ ba riêng cho Lên/Xuống.
+2. **Form cao quá khung** ở 900×600 ⇒ hàng nút cuối bị cắt dưới (`q-up-btn` y=598). Sửa: bốn nhãn rời thành
+   `placeholder-text` + `padding`/`spacing` gọn lại (bớt ~80px chiều cao).
+3. **Vòng lặp binding** khi thử `width: q-page.width - 324px` / `root.width - 524px` cho thẻ form — mọi cách lấy bề
+   rộng từ layout đều lặp (lần thứ tư trong dự án). Cách đúng ở đây là **để layout tự chia** và bỏ hẳn bề rộng ép.
+
+**Bài học ghi lại:** "thẻ tràn" không phải lỗi của thẻ — nó là **một hàng con quá rộng** hoặc **một nhãn Text không
+có `min-width: 0`**. Cách tìm nhanh: đặt id cho thẻ và từng hàng con rồi in `absolute_position()/size()` của các
+phần tử đó trong cổng (đã làm ở lượt này), thay vì đoán.
+
+**Đã chạy.** `cargo test --lib` **248 → 250/250** · `cli_library_gate` **8 → 9/9** · `slint_layout_gate` **7 → 8/8**
+(lần lượt với chuột thật cho cả Lên và Xuống) · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check`
+mặc định sạch. Ảnh `tests/ui/shots/slint-questions-move.png`: sáu nút ba hàng, ô giải thích có placeholder, không
+gì bị cắt.
+
+**Chưa làm.** Chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust.
+
+
+
 ### #450 — S5b: THÊM và XOÁ CÂU HỎI, với luật "không xoá câu cuối cùng"
 
 **Việc làm.** Trang Câu hỏi có thêm **Thêm câu** và **Xoá câu**. Một giáo viên giờ dựng được bài từ đầu trong giao
@@ -40,8 +71,6 @@ tới 1 câu rồi xoá tiếp ⇒ **từ chối**, byte tệp không đổi.
 
 **Chưa làm.** Ô **giải thích** chưa sửa được trên giao diện (model đã sẵn `Option<&str>`) · chưa đổi **thứ tự**
 câu · chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.
-
-
 
 ### #449 — S5 mở màn: SỬA CÂU HỎI trong Slint, lưu thật, và một lỗi dữ liệu suýt gây ra
 
@@ -86,35 +115,3 @@ hành vi (không lưu rác, không im lặng).
 
 **Chưa làm.** Chưa thêm/xoá câu · chưa sửa ô giải thích trên giao diện (model đã sẵn) · chưa sửa phương án theo id
 cho trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.
-
-### #448 — S4 trang thứ ba: SỬA TRÒ bằng Slint và LƯU THẬT vào `games.data_json`
-
-**Việc làm.** Đây là mốc mà prototype từ "xem được" thành "làm việc thật": từ khung chi tiết bấm **Sửa trò** ⇒
-trang Sửa mở với dữ liệu thật của trò đó ⇒ sửa **tiêu đề / môn / lớp** ⇒ **Lưu** ⇒ ghi vào
-`edugame.sqlite` (`games.data_json` + ba cột `title/subject/grade` + `updated_at`), **trong một transaction**.
-
-**Ba luật an toàn của `game_edit_model` (đều có test):**
-1. **Trộn, không thay:** chỉ ba khoá được đặt; `questions`, hình minh hoạ và mọi khoá khác **nguyên vẹn** — test
-   đọc lại `data_json` từ đĩa và so số câu hỏi + `illustration.scene`.
-2. **Kiểm trước khi mở transaction:** tiêu đề rỗng hoặc dài quá 120 ký tự bị từ chối, tệp không đổi.
-3. **Không có trò ⇒ lỗi rõ ràng**, không `INSERT`: một lần gõ nhầm id không sinh ra trò rác (test đếm số dòng).
-
-**CLI (đo được, không cần giao diện):** `edugame-cli games show <id>` và
-`edugame-cli games set-meta <id> --title … [--subject …] [--grade …]`. Cổng `cli_library_gate` thêm test:
-sửa `g1` ⇒ in trạng thái sau khi lưu, cột `title` đổi, **2 câu hỏi còn nguyên**, trò `g2` không bị đụng, và tiêu đề
-rỗng bị từ chối (mã thoát 1).
-
-**Trang Slint:** `title-input`/`subject-input`/`grade-input` (`LineEdit`), nút **Lưu** gọi `save-meta(...)`, nút
-**Quay lại** đóng trang; trạng thái "đang sửa trò nào" giữ ở **Rust**, để giao diện không thành nguồn sự thật thứ
-hai. Cổng `slint_layout_gate` thêm test: bấm "Sửa trò" ⇒ callback mang **đúng mã trò** của thẻ đang chọn; các ô
-nằm trong khung; bấm "Lưu" ⇒ sản phẩm nhận đúng ba giá trị.
-
-**Đã chạy.** `cargo test --lib` **232 → 237/237** (thêm 5 test `game_edit_model`) · `cli_library_gate` **5 → 6/6** ·
-`slint_layout_gate` **4 → 5/5** · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-Ảnh chụp trang Sửa trò xác nhận đúng bố cục, không tràn.
-
-**Một báo động giả của công cụ:** mô hình đọc ảnh nói nhãn là "Lóp" thay vì "Lớp"; kiểm mã nguồn thì là **"Lớp"**
-đúng — sai do OCR, không phải lỗi sản phẩm. Ghi lại vì kết luận từ ảnh luôn phải đối chiếu nguồn.
-
-**Chưa làm.** Chưa sửa **câu hỏi** (S5, cần trình soạn đầy đủ) · chưa có thông báo khi ghi thất bại giữa phiên ·
-`AiService` bằng Rust chưa làm.

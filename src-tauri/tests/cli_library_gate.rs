@@ -399,3 +399,54 @@ fn cli_thêm_và_xoá_câu_hỏi_an_toàn() {
     assert_eq!(String::from_utf8(no_list.stdout).unwrap().trim_end(), "0	Câu hỏi mới	2	0");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S5c — `games move-question`: đổi thứ tự thật, và từ chối khi đã ở đầu/cuối (giáo viên phải biết nút không
+/// làm gì chứ không tưởng đã đổi).
+#[test]
+fn cli_đổi_thứ_tự_câu() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-qmove-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    for (index, prompt, correct) in [(0usize, "Câu một", "0"), (1usize, "Câu hai", "1")] {
+        let output = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+            .arg("games").arg("set-question").arg("g1").arg("--index").arg(index.to_string())
+            .arg("--prompt").arg(prompt).arg("--option").arg("A").arg("--option").arg("B")
+            .arg("--correct").arg(correct).arg("--data-dir").arg(&dir)
+            .output()
+            .expect("chạy được edugame-cli");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    }
+
+    // Đưa câu 0 xuống ⇒ đổi chỗ hai câu.
+    let moved = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("move-question").arg("g1").arg("--index").arg("0").arg("--delta").arg("1")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(moved.status.success(), "{}", String::from_utf8_lossy(&moved.stderr));
+    let text = String::from_utf8(moved.stdout).expect("stdout UTF-8");
+    let lines: Vec<&str> = text.lines().collect();
+    assert!(lines[0].contains("Câu hai"), "câu 2 phải lên trước: {text:?}");
+    assert!(lines[1].contains("Câu một"), "câu 1 phải xuống sau: {text:?}");
+
+    // Ở đầu rồi thì không lên được nữa ⇒ lỗi rõ ràng, tệp không đổi.
+    let before = std::fs::read(dir.join("edugame.sqlite")).unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("move-question").arg("g1").arg("--index").arg("0").arg("--delta").arg("-1")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("đầu danh sách"));
+    assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before);
+
+    // `--delta` chỉ nhận -1 hoặc 1.
+    let bad_delta = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("move-question").arg("g1").arg("--index").arg("0").arg("--delta").arg("5")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(bad_delta.status.code(), Some(2));
+    let _ = std::fs::remove_dir_all(&dir);
+}

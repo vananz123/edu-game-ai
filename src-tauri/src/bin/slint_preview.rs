@@ -12,7 +12,9 @@
 //!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
 
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
-use edugame_studio_tauri_lib::question_edit_model::{add_question, delete_question, read_questions, save_question, QuestionView};
+use edugame_studio_tauri_lib::question_edit_model::{
+    add_question, delete_question, move_question, read_questions, save_question, QuestionView,
+};
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game, stats_label};
 use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
@@ -170,6 +172,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.set_q_option_3(slots[2].clone().into());
         ui.set_q_option_4(slots[3].clone().into());
         ui.set_q_correct(question.correct_index.max(0) as i32);
+        ui.set_q_explain(question.explain.clone().into());
     }
 
     fn question_rows(questions: &[QuestionView]) -> Vec<QuestionRow> {
@@ -222,7 +225,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let db_for_save = db_path.clone();
         let editing_for_save = editing.clone();
         let cache_for_save = question_cache.clone();
-        ui.on_save_question(move |prompt, o1, o2, o3, o4, correct| {
+        ui.on_save_question(move |prompt, o1, o2, o3, o4, correct, explain| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let Some(id) = editing_for_save.borrow().clone() else {
                 ui.set_q_message("Chưa chọn trò chơi để sửa.".into());
@@ -235,8 +238,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(|value| value.to_string())
                 .filter(|value| !value.trim().is_empty())
                 .collect();
-            // `None`: trang này chưa sửa ô giải thích nên KHÔNG được xoá lời giải thích đã có.
-            match save_question(&db_for_save, &id, index, prompt.as_str(), &options, correct as i64, None) {
+            // Giao diện GIỜ đã sửa được ô giải thích, nên truyền `Some(..)`: để trống nghĩa là giáo viên chủ ý xoá.
+            match save_question(
+                &db_for_save,
+                &id,
+                index,
+                prompt.as_str(),
+                &options,
+                correct as i64,
+                Some(explain.as_str()),
+            ) {
                 Ok(questions) => {
                     ui.set_questions(std::rc::Rc::new(slint::VecModel::from(question_rows(&questions))).into());
                     fill_question_form(&ui, &questions, index);
@@ -265,6 +276,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     fill_question_form(&ui, &questions, position);
                     ui.set_q_message(format!("Đã thêm câu {} — hãy sửa nội dung", position + 1).into());
                     *cache_for_add.borrow_mut() = questions;
+                }
+                Err(error) => ui.set_q_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_move = db_path.clone();
+        let editing_for_move = editing.clone();
+        let cache_for_move = question_cache.clone();
+        ui.on_move_question(move |index, delta| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_move.borrow().clone() else {
+                ui.set_q_message("Chưa chọn trò chơi để sửa.".into());
+                return;
+            };
+            let from = index.max(0) as usize;
+            match move_question(&db_for_move, &id, from, delta as i64) {
+                Ok(questions) => {
+                    let position = (from as i64 + delta as i64).max(0) as usize;
+                    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(question_rows(&questions))).into());
+                    fill_question_form(&ui, &questions, position);
+                    ui.set_q_message(format!("Đã đưa câu lên vị trí {}", position + 1).into());
+                    *cache_for_move.borrow_mut() = questions;
                 }
                 Err(error) => ui.set_q_message(error.into()),
             }

@@ -14,7 +14,9 @@
 
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
-use edugame_studio_tauri_lib::question_edit_model::{add_question, delete_question, read_questions, save_question};
+use edugame_studio_tauri_lib::question_edit_model::{
+    add_question, delete_question, move_question, read_questions, save_question,
+};
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game};
 use edugame_studio_tauri_lib::slint_model::read_library;
 use std::process::ExitCode;
@@ -29,7 +31,8 @@ const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edu
      edugame-cli games set-question <id> --index <số> --prompt <câu hỏi> --option <a> --option <b> [--option …]
                  --correct <vị trí đáp án đúng> [--explain <giải thích>] [--data-dir <dir>]
      edugame-cli games add-question <id> [--after <số>] [--data-dir <dir>]
-     edugame-cli games delete-question <id> --index <số> [--data-dir <dir>]";
+     edugame-cli games delete-question <id> --index <số> [--data-dir <dir>]
+     edugame-cli games move-question <id> --index <số> --delta <1|lên-xuống: -1 hoặc 1> [--data-dir <dir>]";
 
 /// Thư mục dữ liệu mặc định của bản Tauri: `%APPDATA%\vn.edugame.studio.tauri\edugame-data`.
 fn default_data_dir() -> Result<std::path::PathBuf, String> {
@@ -67,6 +70,7 @@ fn main() -> ExitCode {
     let mut option_args: Vec<String> = Vec::new();
     let mut correct_arg: Option<String> = None;
     let mut explain_arg: Option<String> = None;
+    let mut delta_arg: Option<String> = None;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -137,6 +141,16 @@ fn main() -> ExitCode {
                 }
                 None => {
                     eprintln!("--correct cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--delta" => match args.get(index + 1) {
+                Some(value) => {
+                    delta_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--delta cần một giá trị (-1 = lên, 1 = xuống)");
                     return ExitCode::from(2);
                 }
             },
@@ -367,6 +381,34 @@ fn main() -> ExitCode {
                 return ExitCode::from(2);
             };
             match delete_question(&db, &game_id, index) {
+                Ok(questions) => {
+                    print_questions(&questions);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ("games", "move-question") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("games move-question cần mã trò");
+                return ExitCode::from(2);
+            };
+            let (Some(index_text), Some(delta_text)) = (index_arg.clone(), delta_arg.clone()) else {
+                eprintln!("games move-question cần --index và --delta");
+                return ExitCode::from(2);
+            };
+            let (Ok(index), Ok(delta)) = (index_text.trim().parse::<usize>(), delta_text.trim().parse::<i64>()) else {
+                eprintln!("--index phải là số thứ tự câu, --delta là -1 hoặc 1");
+                return ExitCode::from(2);
+            };
+            if delta != -1 && delta != 1 {
+                eprintln!("--delta chỉ nhận -1 (lên) hoặc 1 (xuống)");
+                return ExitCode::from(2);
+            }
+            match move_question(&db, &game_id, index, delta) {
                 Ok(questions) => {
                     print_questions(&questions);
                     ExitCode::SUCCESS

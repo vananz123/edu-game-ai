@@ -1156,6 +1156,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#451 — S5c: ô giải thích + đổi thứ tự câu**: `move_question` (±1, không tự kẹp ở đầu/cuối), ô
+  `explain` sửa được trên giao diện (`Some(..)`; để trống = chủ ý xoá). Cổng bố cục bắt ba lỗi thật (hàng nút quá
+  rộng, form cao quá khung, và vòng lặp binding khi ép bề rộng thẻ). `cargo test --lib` **250/250** ·
+  `cli_library_gate` **9/9** · `slint_layout_gate` **8/8**.
+- [ ] **S5d**: sửa được câu hỏi của trò ghép cặp / kho báu / đường đua (mỗi loại một khuôn dữ liệu).
 - [x] **#450 — S5b: thêm / xoá câu**: câu mới hợp lệ ngay, mã câu không trùng, **không xoá được câu cuối cùng**;
   giao diện xoá phải bấm **hai lần** (`delete-armed`), bốn nút chia hai hàng vì một hàng làm tràn cửa sổ 900px.
   `cargo test --lib` **248/248** · `cli_library_gate` **8/8** · `slint_layout_gate` **7/7**.

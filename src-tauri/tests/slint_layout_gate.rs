@@ -389,24 +389,39 @@ fn trang_câu_hỏi_chọn_được_đáp_án_và_lưu_đúng_nội_dung() {
     assert_eq!(ui.get_q_correct(), 2, "bấm nút 3 phải chọn đáp án thứ ba");
 
     // Bấm "Lưu câu": sản phẩm nhận đúng nội dung form (kể cả ô phương án để trống).
-    let saved: std::rc::Rc<std::cell::RefCell<(String, Vec<String>, i32)>> =
-        std::rc::Rc::new(std::cell::RefCell::new((String::new(), Vec::new(), -1)));
+    let saved: std::rc::Rc<std::cell::RefCell<(String, Vec<String>, i32, String)>> =
+        std::rc::Rc::new(std::cell::RefCell::new((String::new(), Vec::new(), -1, String::new())));
     let sink = saved.clone();
-    ui.on_save_question(move |prompt, o1, o2, o3, o4, correct| {
+    ui.on_save_question(move |prompt, o1, o2, o3, o4, correct, explain| {
         *sink.borrow_mut() = (
             prompt.to_string(),
             vec![o1.to_string(), o2.to_string(), o3.to_string(), o4.to_string()],
             correct,
+            explain.to_string(),
         );
     });
     let save = single(&ui, "q-save-btn");
     let spos = save.absolute_position();
     let ssize = save.size();
     click_at(&ui, spos.x + ssize.width / 2.0, spos.y + ssize.height / 2.0);
-    let (prompt, options, correct) = saved.borrow().clone();
+    let (prompt, options, correct, explain) = saved.borrow().clone();
     assert_eq!(prompt, "Thủ đô Việt Nam là gì?");
     assert_eq!(options, vec!["Hà Nội".to_string(), "Huế".to_string(), "Đà Nẵng".to_string(), String::new()]);
     assert_eq!(correct, 2);
+    assert_eq!(explain, "", "ô giải thích để trống thì gửi chuỗi rỗng (giáo viên chủ ý xoá)");
+
+    // Ô giải thích phải nằm trong khung và mang ĐÚNG chữ đang có.
+    ui.set_q_explain("Hà Nội là thủ đô từ 1945.".into());
+    let explain_input = single(&ui, "q-explain-input");
+    let epos = explain_input.absolute_position();
+    let esize = explain_input.size();
+    assert!(epos.x + esize.width <= WINDOW_W + 0.5, "ô giải thích tràn phải: x={} w={}", epos.x, esize.width);
+    assert!(epos.y + esize.height <= WINDOW_H + 0.5, "ô giải thích tràn dưới: y={} h={}", epos.y, esize.height);
+    let save_again = single(&ui, "q-save-btn");
+    let apos = save_again.absolute_position();
+    let asize = save_again.size();
+    click_at(&ui, apos.x + asize.width / 2.0, apos.y + asize.height / 2.0);
+    assert_eq!(saved.borrow().3, "Hà Nội là thủ đô từ 1945.");
 }
 
 /// S5b — THÊM / XOÁ CÂU: nút "Thêm câu" gọi sản phẩm với câu đang chọn; nút "Xoá câu" phải bấm HAI lần mới gọi
@@ -450,4 +465,34 @@ fn thêm_và_xoá_câu_phải_qua_đúng_đường_người_dùng() {
     click_at(&ui, dpos.x + dsize.width / 2.0, dpos.y + dsize.height / 2.0);
     assert_eq!(*deleted.borrow(), vec![1], "lần bấm thứ hai phải xoá đúng câu đang chọn");
     assert!(!ui.get_delete_armed(), "sau khi xoá phải tắt chế độ chờ");
+}
+
+/// S5c — LÊN / XUỐNG: bấm nút phải gọi sản phẩm với (câu đang chọn, -1/+1), và hai nút phải nằm trong khung.
+#[test]
+fn đổi_thứ_tự_câu_bằng_hai_nút_mũi_tên() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+
+    ui.set_page(3);
+    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(vec![
+        QuestionRow { index: 0, prompt: "Câu một".into(), meta: "Câu 1 · 2 phương án".into() },
+        QuestionRow { index: 1, prompt: "Câu hai".into(), meta: "Câu 2 · 2 phương án".into() },
+    ])).into());
+    ui.set_question_index(1);
+
+    let moves: std::rc::Rc<std::cell::RefCell<Vec<(i32, i32)>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = moves.clone();
+    ui.on_move_question(move |index, delta| { sink.borrow_mut().push((index, delta)); });
+
+    for (id, expected) in [("q-up-btn", (1, -1)), ("q-down-btn", (1, 1))] {
+        let button = single(&ui, id);
+        let position = button.absolute_position();
+        let dimensions = button.size();
+        assert!(dimensions.width > 0.0 && dimensions.height > 0.0, "'{id}' không có kích thước");
+        assert!(position.x + dimensions.width <= WINDOW_W + 0.5, "'{id}' tràn phải: x={}", position.x);
+        assert!(position.y + dimensions.height <= WINDOW_H + 0.5, "'{id}' tràn dưới: y={}", position.y);
+        click_at(&ui, position.x + dimensions.width / 2.0, position.y + dimensions.height / 2.0);
+        assert_eq!(*moves.borrow().last().unwrap(), expected, "'{id}' phải gửi đúng (câu, hướng)");
+    }
+    assert_eq!(moves.borrow().len(), 2, "mỗi lần bấm đúng một lệnh");
 }

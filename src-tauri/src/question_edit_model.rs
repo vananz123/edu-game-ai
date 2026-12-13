@@ -238,6 +238,31 @@ pub fn delete_question(db_path: &Path, game_id: &str, index: usize) -> Result<Ve
     read_questions(db_path, game_id)
 }
 
+/// Đổi thứ tự câu: `delta` = -1 lên một bậc, +1 xuống một bậc. **Không tự kẹp** ở đầu/cuối — giáo viên cần biết
+/// mình bấm vào nút không làm gì, thay vì tưởng đã đổi mà thật ra không.
+pub fn move_question(db_path: &Path, game_id: &str, index: usize, delta: i64) -> Result<Vec<QuestionView>, String> {
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(rows) = game.get_mut("questions").and_then(Value::as_array_mut) else {
+        return Err("Trò chơi này không có danh sách câu hỏi.".to_string());
+    };
+    if index >= rows.len() {
+        return Err(format!("Không có câu hỏi số {}.", index + 1));
+    }
+    let target = index as i64 + delta;
+    if target < 0 {
+        return Err("Câu này đã ở đầu danh sách.".to_string());
+    }
+    if target as usize >= rows.len() {
+        return Err("Câu này đã ở cuối danh sách.".to_string());
+    }
+    rows.swap(index, target as usize);
+    write_back(&transaction, db_path, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_questions(db_path, game_id)
+}
+
 /// Mã câu mới không trùng mã đã có (`q1`, `q2`, …). Mã cũ được giữ nguyên, chỉ cấp mã cho câu mới.
 fn next_question_id(rows: &[Value]) -> String {
     let mut used: Vec<&str> = rows.iter().filter_map(|row| row.get("id").and_then(Value::as_str)).collect();
@@ -473,6 +498,36 @@ mod tests {
         assert!(error.contains("câu cuối cùng"), "{error}");
         assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
         assert!(delete_question(&path, "g1", 5).is_err(), "câu không tồn tại");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn đổi_thứ_tự_câu_hoán_vị_hai_câu_và_giữ_nguyên_nội_dung() {
+        let (dir, path) = temp_db("move");
+        let moved = move_question(&path, "g1", 0, 1).expect("đổi được");
+        assert_eq!(moved[0].prompt, "2+3?", "câu 2 lên trước");
+        assert_eq!(moved[1].prompt, "Thủ đô Việt Nam?", "câu 1 xuống sau");
+        assert_eq!(moved[0].correct_index, 1, "nội dung đi theo câu, không đổi");
+        assert_eq!(moved[1].explain, "Hà Nội.");
+
+        // Mã câu đi theo câu, không theo vị trí.
+        let connection = Connection::open(&path).unwrap();
+        let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='g1'", [], |row| row.get(0)).unwrap();
+        let value: Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(value["questions"][0]["id"], "q2");
+        assert_eq!(value["questions"][1]["id"], "q1");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn đổi_thứ_tự_ra_ngoài_danh_sách_bị_từ_chối_và_tệp_không_đổi() {
+        let (dir, path) = temp_db("move-edge");
+        let before = std::fs::read(&path).unwrap();
+        let up = move_question(&path, "g1", 0, -1).expect_err("đã ở đầu rồi");
+        assert!(up.contains("đầu danh sách"), "{up}");
+        let down = move_question(&path, "g1", 1, 1).expect_err("đã ở cuối rồi");
+        assert!(down.contains("cuối danh sách"), "{down}");
+        assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
