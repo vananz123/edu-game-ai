@@ -182,10 +182,13 @@ lớn** và chỉ nên bắt đầu sau khi S2 trả lời được câu hỏi v
 | Thời gian mở cửa sổ chơi | ✅ **~4,0 s** khi mở nguội từ thẻ thư viện (#431: 338 ms là nạp trang, phần còn lại là WebView2 khởi động) · **~1,4 s** mỗi chặng trong một phiên dạy (#434) |
 | **Tỉa tài nguyên + `.exe` riêng** | ❌ chưa làm — và #431 đã chứng minh tỉa **không** giúp tốc độ; nó chỉ có giá trị ranh giới |
 
-### S2 — Prototype Slint: **chưa bắt đầu (0 dòng)**
+### S2 — Prototype Slint: **ĐANG CHẠY (một trang, có cổng tự động)**
 
-`slint` không có trong `src-tauri/Cargo.toml` lẫn `Cargo.lock`. Toàn bộ giao diện vẫn là WebView2 + classic scripts.
-Đây là câu trả lời trung thực cho câu "đã chuyển sang Rust thuần tới đâu": **phần UI: 0 %**.
+`slint 1.19` đã vào build sau feature `slint-preview`; prototype `slint-preview` hiện **trang Thư viện** đọc
+thật `edugame.sqlite` (25 trò trên máy này), tiếng Việt đúng, 125/150 % đọc được. Đo: đọc DB **10–22 ms**, tạo
+cửa sổ **64–96 ms**. Cổng tự động đầu tiên: `cargo test --features slint-preview --test slint_preview_gate`
+**2/2** (+ `cargo test --lib slint_model` **7/7**). Chưa có tương tác, chưa có so ảnh/AccessKit, và bản phát hành
+vẫn **100 % WebView** — nên "UI bằng Rust" vẫn chưa phải đường chạy thật của giáo viên.
 
 ### S3 — Dịch vụ ra khỏi Tauri: **một phần, theo cách khác bản kế hoạch**
 

@@ -1147,6 +1147,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#433 — chặng bài học qua player (S1.3b, phần 1)**: `player_launch` nhận snapshot `{ gameId, game }`
   qua cùng `validate_snapshot`; chặng gửi snapshot khi cờ bật; `player_bootstrap` có hạn + thử lại (hết cửa sổ
   chơi trắng). Cổng: `ui-player-flag-check` **4/4**, `ui-player-process-check` **13/13**, unit **132/132**.
+- [x] **#440 — S2b: cổng tự động đầu tiên cho giao diện Rust**: `cargo test --features slint-preview --test
+  slint_preview_gate` **2/2** — gieo 5 trò vào SQLite tạm ⇒ `rows=5`; máy chưa có DB vẫn mở cửa sổ với danh
+  sách rỗng; chặn `db=`/`window=` dưới 3 000 ms. Đo **dữ liệu + khởi động**, chưa đo bố cục.
+- [ ] **S2c — đo bố cục**: so ảnh chụp (pixel diff) hoặc AccessKit; phải chốt trước S4.
 - [x] **#439 — S2: prototype Slint đọc THẬT thư viện** (`slint-preview`, feature riêng, binary riêng): 25 trò
   từ `edugame.sqlite`, tiếng Việt đúng, 125/150 % đọc được; đọc DB 10–22 ms, tạo cửa sổ 64–96 ms; `cargo test
   --lib slint_model` **7/7**. Ba lỗi thật (ScrollView import, vòng lặp ràng buộc khi ghim bề rộng, preferred

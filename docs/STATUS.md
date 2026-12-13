@@ -7,6 +7,29 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #440 — S2b: cổng tự động ĐẦU TIÊN cho giao diện Rust (không cần CDP, không cần mắt người)
+
+**Vì sao là mốc chặn.** Kế hoạch chốt: **S3 không được bắt đầu khi S2 chưa có một cổng chạy được**. Slint không có
+CDP như WebView2, nên câu hỏi thật là *"đo giao diện Rust bằng gì?"*. Trả lời một phần ngay hôm nay, bằng thứ đo
+được mà không cần ảnh:
+
+`src-tauri/tests/slint_preview_gate.rs` (integration test, chỉ biên dịch khi bật `slint-preview`) — **2/2**:
+
+1. **Đọc đúng dữ liệu thật:** gieo 5 trò (mỗi loại một trò) vào một `edugame.sqlite` **tạm**, chạy binary
+   prototype với `--data-dir`, đọc stdout, đòi `rows=5`. Đổi nhãn/đơn vị đếm/thứ tự trong `slint_model` ⇒ cổng
+   này đỏ, tức nó là lưới an toàn cho S3 (không phụ thuộc ảnh).
+2. **Máy vừa cài (chưa có DB):** cửa sổ **vẫn phải mở** với danh sách rỗng (`rows=0`), không phải màn hình lỗi.
+3. Cổng còn đọc `db=<ms>` / `window=<ms>` và chặn ngưỡng 3 000 ms — đủ rộng cho máy CI chậm, đủ chặt để bắt hồi
+   quy kiểu "chậm như WebView". Cửa sổ được **kill ngay sau khi đo** ⇒ không để tiến trình treo trong CI.
+
+**Đã chạy.** `cargo test --features slint-preview --test slint_preview_gate` **2/2** (thêm script
+`npm run check:slint-gate`) · `cargo check` mặc định (không feature) vẫn sạch.
+
+**Còn lại của S2b (chưa quyết):** so ảnh chụp (pixel diff) cho **bố cục** và AccessKit cho **ngữ nghĩa** — cổng
+hôm nay đo **dữ liệu + khởi động**, không đo "trông có đúng không". Đó là giới hạn đã ghi, không phải đã xong.
+
+
+
 ### #439 — S2 bắt đầu: prototype Slint đọc THẬT thư viện của giáo viên (25 trò) và chịu được 125/150 %
 
 **Đã dựng (nhát cắt S2 của `docs/PLAN_SLINT_PLAYER_SPLIT.md`).** Một cửa sổ **Slint 1.19** hiển thị trang Thư
@@ -50,8 +73,6 @@ dựng dòng rác, mốc ISO-8601 → "Hôm nay/Hôm qua/N ngày trước", và 
 **Chưa làm.** Chưa có **cổng tự động nhìn được giao diện Slint** (đó là quyết định treo S3) · prototype mới có
 trang Thư viện, chưa có nút/tương tác · chưa ghi công Slint vào `docs/THIRD_PARTY_NOTICES.md`.
 
-
-
 ### #438 — Trả lời "đã chuyển sang Rust thuần tới đâu": UI **0 %**, backend đã ra khỏi WebView
 
 **Số đo lại toàn kho (không phải ước lượng):**
@@ -86,20 +107,3 @@ chuyển sang Rust khi cần.
 
 **Chưa làm.** Chưa thêm `slint` vào build · chưa có cổng test nào cho Slint · chưa ghi công Slint vào
 `docs/THIRD_PARTY_NOTICES.md` (chỉ có nghĩa khi Slint thực sự được dùng).
-
-### #437 — "Chạy cả bài" trong player: chặng tự nối, giáo viên không phải bấm gì (cổng 10/10)
-
-**Câu hỏi.** Chế độ "Chạy cả bài" là chế độ giáo viên **ngồi dạy** — không bấm gì giữa các chặng. Nó có còn
-đúng khi chặng chạy trong tiến trình player không?
-
-**Phép đo.** Cổng bấm nút `#lessonGameAutoRunBtn`, chơi hết chặng 1 trong player (chọn đáp án → đi tiếp), rồi
-**không bấm gì nữa** và chờ: chặng 2 phải **tự mở** trong tiến trình player.
-
-**Kết quả `10/10`:** sau khi chặng 1 xong, player tự mở **"Chặng 2 — Tình huống"** (`engine:true`), không có cú
-bấm nào của cổng. Tức `lessonStageFinished` → `lessonGameScheduleNextStage` (nhịp 2,2 s) vẫn hoạt động qua
-đường đối soát #435, không cần kênh mới.
-
-**Đã chạy.** `check:ui-test-syntax` 0 · cổng **10/10** trên binary #435 (cờ bật).
-
-**Chưa làm.** "Tiếp tục" (resume câu đã dừng) trong player · chưa chạy trọn **cả năm chặng** bằng chế độ tự
-chuyển (cổng dừng sau chặng 2 để giữ thời gian chạy) · cờ vẫn mặc định TẮT.
