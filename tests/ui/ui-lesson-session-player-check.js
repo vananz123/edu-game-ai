@@ -339,6 +339,41 @@ async function main() {
     Boolean(notice && notice.panel && notice.status === 'completed'),
     JSON.stringify(notice));
 
+  /* #436 — MẠCH DẠY: từ khung "Hoàn thành Chặng 1", bấm đúng nút chuyển chặng của sản phẩm và đòi chặng 2 mở
+     ra trong tiến trình player. Đây là đường giáo viên thật đi giữa hai tiết của một bài. */
+  const advanced = await c.evaluate(`(async () => {
+    const btn = document.querySelector('[data-lesson-complete-next]');
+    if (!btn) return { ok: false, why: 'không thấy nút chuyển chặng trong khung hoàn thành' };
+    const label = (btn.textContent || '').trim();
+    btn.click();
+    return { ok: true, label };
+  })()`);
+  let nextPlayer = null;
+  for (let i = 0; i < 40 && !nextPlayer; i += 1) {
+    await sleep(300);
+    try { nextPlayer = await connectPort(PLAYER_PORT); } catch (error) { nextPlayer = null; }
+  }
+  let nextSeen = null;
+  if (nextPlayer) {
+    for (let i = 0; i < 30 && !(nextSeen && nextSeen.engine === true); i += 1) {
+      try {
+        nextSeen = await nextPlayer.evaluate(`(() => {
+          const modal = document.querySelector('#modalRoot .modal');
+          return { engine: Boolean(modal), fallback: Boolean(document.querySelector('.player-fallback')),
+            title: (document.querySelector('#modalRoot .play-head h2') || {}).textContent || '' };
+        })()`);
+      } catch (error) { nextSeen = { error: String(error && error.message) }; }
+      if (!(nextSeen && nextSeen.engine === true)) await sleep(300);
+    }
+    nextPlayer.close();
+  }
+  await c.evaluate(`(async () => { try { await desktop.call('playerStop'); } catch (error) {} return 1; })()`).catch(() => {});
+  for (let i = 0; i < 30 && processCount() !== before; i += 1) await sleep(250);
+  check('#436 bấm "Sang Chặng 2" trong khung hoàn thành ⇒ chặng kế mở ra trong tiến trình player',
+    Boolean(advanced && advanced.ok && nextSeen && nextSeen.engine === true && nextSeen.fallback === false &&
+      String(nextSeen.title).includes('Chặng 2')),
+    JSON.stringify({ button: advanced && advanced.label, seen: nextSeen }));
+
   check('#434 sau phiên dạy, không còn tiến trình chơi mồ côi', processCount() === before,
     'tiến trình=' + processCount() + ' (mốc ' + before + ')');
 

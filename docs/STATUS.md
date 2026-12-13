@@ -7,6 +7,28 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #436 — Mạch dạy khép kín: "Sang Chặng 2" mở đúng chặng kế trong tiến trình player (cổng 9/9)
+
+**Việc làm.** Cổng `ui-lesson-session-player-check` thêm một phép đo cuối: từ khung *"🎉 Hoàn thành Chặng 1"*
+bấm **đúng nút `[data-lesson-complete-next]` của sản phẩm** ("Sang Chặng 2 →") và đòi **chặng 2** mở ra trong
+tiến trình player — engine thật, không khung dự phòng, tiêu đề đúng chặng kế.
+
+**Kết quả `9/9`:**
+- chơi hết chặng 1 trong player ⇒ phiên được app chính ghi (**120/120 điểm**), chặng `completed`;
+- khung chuyển chặng hiện trong cửa sổ chính với đúng câu *"Tiếp theo: Chặng 2 · Thử thách tình huống"*;
+- bấm "Sang Chặng 2 →" ⇒ player mở **"Chặng 2 — Tình huống"** (`engine:true, fallback:false`);
+- không tiến trình mồ côi, cổng dọn sạch bài học.
+
+Nghĩa là đường dạy thật — *vào bài → chạy chặng → xem kết quả → sang chặng kế* — đã đi trọn một vòng **giữa
+hai cửa sổ**, không cần thao tác nào ngoài những nút sản phẩm đang có.
+
+**Đã chạy.** `check:ui-test-syntax` 0 · cổng **9/9** trên binary #435 (cờ bật).
+
+**Chưa làm.** "Tiếp tục" (resume đúng câu đã dừng) khi chặng chạy trong player — cần kênh tiến trình hai chiều
+· chưa đo đường "Chạy cả bài" tự chuyển chặng khi chặng chạy trong player · cờ vẫn mặc định TẮT.
+
+
+
 ### #435 — Chơi hết một chặng trong player: ghi kết quả + mời "Sang Chặng 2" (và hai lỗi thật của lớp chặn)
 
 **Việc làm.** Khi chặng chạy trong tiến trình player, không có `wireResultSession` nào chạy trong cửa sổ chính,
@@ -36,8 +58,6 @@ phiên (giáo viên đóng giữa ván) ⇒ ghi `interrupted`. Một nguồn s�
 **Chưa làm.** Chưa đo "Tiếp tục" (resume câu đã dừng) khi chặng chạy trong player · chưa thử bấm "Sang Chặng 2"
 để đi tiếp cả bài trong một mạch · cờ vẫn mặc định TẮT.
 
-
-
 ### #434 — Phiên dạy 5 chặng trong player: cổng live `ui-lesson-session-player-check` 7/7
 
 **Câu hỏi của một giáo viên.** Đi hết cả bài — năm chặng, năm loại trò — với player thì sao? Cổng #433b chỉ
@@ -64,25 +84,3 @@ tức tiến trình chơi đóng sạch sau mỗi chặng, không rò tài nguy�
 
 **Chưa làm.** Cổng bấm "chạy chặng" rồi **dừng tiến trình chơi** (`playerStop`) chứ chưa chơi hết câu để đi qua
 hộp "chuyển chặng" của sản phẩm · chưa đo "Tiếp tục" đúng câu đã dừng · cờ vẫn mặc định TẮT.
-
-### #433b — Xác minh LIVE: chặng bài học mở đúng trò trong tiến trình player
-
-**Cổng mới `ui-lesson-stage-player-check` — 5/5.** Cổng tự dựng một bài học thật (2 chặng, hai loại trò khác
-nhau: `quiz` + `matching`) qua chính kênh `saveGameLesson`, rồi bấm **đúng nút của sản phẩm**: "Mở bài học" →
-nút chạy chặng `[data-lesson-stage]`. Mỗi chặng phải mở cửa sổ chơi với **engine thật** và tiêu đề đúng của
-chặng ấy; sau mỗi chặng tiến trình chơi phải đóng; cuối cùng cổng xoá bài học của lượt đo và kiểm còn 0.
-
-**Một lỗi thật, chỉ lộ ra khi đo LIVE.** Cờ được đọc **lười ở lần bấm "Chơi" đầu tiên của THƯ VIỆN** — nên
-giáo viên vào thẳng trang bài học (đúng đường dạy học) có `window.egPlayerUi === undefined`, và chặng **lặng
-lẽ chạy trong cửa sổ chính** dù cờ bật. Không có cổng nào báo: cổng đọc mã nguồn vẫn thấy `playerLaunch` trong
-tệp, còn cổng #430 chỉ đi qua thẻ thư viện. Vá: chặng đọc cờ lười + nhớ, cùng nguồn `app:info` như thư viện.
-
-**Khuôn dữ liệu cũng là một cái bẫy đã ghi lại:** bài học kiểm câu hỏi theo khuôn **sân chơi** (`prompt` +
-`options[{id,text}]` + `correctOptionId`); dùng khuôn cũ (`question` + mảng chuỗi) thì `saveGameLesson` từ chối
-ngay với "Chặng 1, câu 1 chưa có câu hỏi" — cổng đầu tiên đã chết đúng như vậy.
-
-**Đã chạy trên binary mới (`cargo tauri build`)**: `ui-lesson-stage-player-check` **5/5** ·
-`ui-player-flag-check` **4/4** · `ui-player-process-check` **13/13** · unit **132/132**.
-
-**Chưa làm.** Chưa đo "Tiếp tục" đúng câu đã dừng khi chặng chạy trong player (tiến trình chặng vẫn do app
-chính ghi lúc bấm chặng) · chưa thử bài học nhiều chặng liên tiếp trong một phiên dạy dài · cờ vẫn mặc định TẮT.

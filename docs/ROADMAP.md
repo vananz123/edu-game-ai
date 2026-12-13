@@ -1147,6 +1147,8 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#433 — chặng bài học qua player (S1.3b, phần 1)**: `player_launch` nhận snapshot `{ gameId, game }`
   qua cùng `validate_snapshot`; chặng gửi snapshot khi cờ bật; `player_bootstrap` có hạn + thử lại (hết cửa sổ
   chơi trắng). Cổng: `ui-player-flag-check` **4/4**, `ui-player-process-check` **13/13**, unit **132/132**.
+- [x] **#436 — mạch dạy khép kín**: cổng session thêm phép đo bấm "Sang Chặng 2 →" trong khung hoàn thành
+  ⇒ chặng 2 mở trong player (engine thật, đúng tiêu đề). Cổng **9/9**.
 - [x] **#435 — chơi hết một chặng trong player**: theo dõi `playerStatus` rồi đối soát phiên ⇒ chặng
   `completed` + khung "Sang Chặng 2" trong cửa sổ chính (120/120 điểm). Vá hai lỗi thật: `__TAURI__.core` đóng
   băng (thay cả `core` + đọc `invoke` lúc gọi + chờ `__TAURI__`), và cổng đỏ oan vì danh sách chỉ đọc kho một
