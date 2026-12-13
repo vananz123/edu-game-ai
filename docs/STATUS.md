@@ -7,6 +7,35 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #447 — S4 trang thứ hai: CÀI ĐẶT bằng Slint, đọc `settings.json` thật, ghi DUY NHẤT khoá của prototype
+
+**Việc làm.** Prototype có thanh điều hướng hai mục (Thư viện · Cài đặt). Trang Cài đặt hiện **đúng những gì app
+thật đang dùng**, đọc trực tiếp `settings.json`: `ai.mode`, `ai.provider`, `ai.providers.<provider>.model`,
+`ai.hasKey` (chỉ CÓ/KHÔNG — nội dung khoá không bao giờ được đọc ra giao diện), cộng một lựa chọn mật độ của
+riêng bản thử nghiệm.
+
+**Ranh giới ghi — điểm quan trọng nhất.** `settings.json` là tệp thật của giáo viên, có `ai.apiKeyEncrypted`
+(mã hoá DPAPI). Vì vậy `settings_view_model::set_density` **trộn** chứ không thay tệp: đọc object hiện có, chỉ đặt
+`slintPreview.density`, ghi tệp tạm rồi đổi tên (nguyên tử). Kèm ba luật phòng thủ:
+- giá trị lạ bị **từ chối**, không đụng tới tệp;
+- tệp **hỏng** ⇒ **không ghi đè**, sao lưu `settings.json.corrupt` rồi báo lỗi (mất cấu hình giáo viên là hỏng
+  nặng hơn mọi tính năng của prototype);
+- khoá lạ (kể cả khoá đã mã hoá) phải **nguyên vẹn từng byte** sau khi ghi — có test riêng khẳng định việc này.
+
+**Đã chạy.** `cargo test --lib` **225 → 232/232** (thêm 7 test settings: thiếu tệp, JSON hỏng, đọc đúng giá trị
+thật, trộn giữ nguyên khoá bí mật, từ chối giá trị lạ, sao lưu tệp hỏng, mật độ rác → mặc định) ·
+`slint_layout_gate` **3 → 4/4** (thêm test bấm "Cài đặt": đổi trang, mọi dòng nằm trong cửa sổ, bấm "Gọn" ⇒
+callback của sản phẩm nhận đúng `compact`) · `cli_library_gate` **5/5** · `slint_preview_gate` **2/2** · unit TS
+**132/132** · `cargo check` mặc định sạch.
+
+**Ảnh chụp xác nhận (dữ liệu thật của máy):** sidebar có "Thư viện"/"Cài đặt" (Cài đặt được tô), card "Trợ lý AI"
+hiện `online · gemini · gemini-3.5-flash-lite · đã lưu (đã mã hoá)`, card "Hiển thị (thử nghiệm)" có hai nút; không
+chữ nào bị cắt.
+
+**Chưa làm.** Chưa có ô nhập liệu (mới có lựa chọn), chưa có trang Editor/Wizard · `AiService` bằng Rust chưa làm.
+
+
+
 ### #446 — S4: prototype có TƯƠNG TÁC (bấm thẻ → khung chi tiết) và cổng đo bằng chuột THẬT
 
 **Việc làm.** Prototype Slint từ "chỉ đọc" thành "dùng được": bấm một thẻ trong danh sách để chọn, khung **chi
@@ -45,8 +74,6 @@ khung neo phải, nút "Đóng" hiện, thẻ chọn có viền xanh.
 
 **Còn lại:** `AiService` bằng Rust · trang Cài đặt · editor/wizard.
 
-
-
 ### #445 — Thẻ thư viện của prototype Slint nói được "đã chơi mấy lượt · cao nhất bao nhiêu"
 
 **Việc làm.** Thẻ trong bản WebView có câu ấy từ lâu; prototype Rust mới chỉ có tên + loại + số câu. Nay mỗi thẻ
@@ -70,26 +97,3 @@ phải nằm trong khung, ở cả 900×600 và 620×420) · ảnh chụp xác n
 
 **Còn lại:** `AiService` bằng Rust (S3 nốt) · tương tác trong prototype (chọn thẻ, mở chi tiết) · các trang còn
 lại của S4 (Cài đặt, Editor, Wizard).
-
-### #444 — S3d: `LessonService` bằng Rust (bài học + tiến trình chặng) và 5 test riêng
-
-**Việc làm.** Dịch vụ thứ ba của S3, thứ mà trang "Bài học trò chơi" (S4) cần cho mỗi thẻ: *bài gồm mấy chặng,
-đã xong mấy chặng, tổng bao nhiêu phút*. `src-tauri/src/lesson_ro_model.rs` đọc **hai bảng thật** — nội dung ở
-`game_lessons`, tiến trình ở `game_lesson_progress` — đúng ranh giới #385 (nội dung ≠ tiến trình), **chỉ đọc**.
-
-- Tiến trình đọc **một lượt** thành bản đồ rồi ghép theo `lesson_id` (không N+1 cho mỗi bài).
-- `completed_stages` đếm chặng `status = "completed"`; dữ liệu lạ (thiếu `stages`, sai kiểu, rỗng) trả **0** —
-  mục lục hiện "chưa chạy chặng nào" thay vì bịa tiến trình.
-- `progress_label` là một hàm thuần có test: `chưa chạy chặng nào · 3 chặng` / `đã xong 2/3 chặng` /
-  `đã xong 3/3 chặng`, và **rỗng** khi bài không có chặng.
-- Bảng tiến trình **chưa tồn tại** (máy vừa cài) vẫn đọc được bài học, chỉ là 0 chặng xong.
-
-**Đo trên dữ liệu thật.** `edugame-cli lessons list` chạy trên máy này không lỗi (hiện 0 dòng sau lượt dọn của
-cổng — đúng, vì các bài học của cổng đã bị xoá).
-
-**Đã chạy.** `cargo test --lib` **224/224** (thêm 5 test của `lesson_ro_model`) ·
-`cargo test --test cli_library_gate` **5/5** (thêm 1: `lessons list` ghép đúng tiến trình, cột đúng thứ tự,
-"đã xong 2/3 chặng").
-
-**Còn lại của S3:** `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần và rủi ro cao hơn ba
-dịch vụ đã làm, vì nó chạm mạng + khoá + hạn mức.

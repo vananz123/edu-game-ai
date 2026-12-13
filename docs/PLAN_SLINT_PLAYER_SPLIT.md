@@ -184,11 +184,17 @@ lớn** và chỉ nên bắt đầu sau khi S2 trả lời được câu hỏi v
 
 ### S2 — Prototype Slint: **ĐANG CHẠY (một trang, có cổng tự động)**
 
-`slint 1.19` đã vào build sau feature `slint-preview`; prototype `slint-preview` hiện **trang Thư viện** đọc
-thật `edugame.sqlite` (25 trò trên máy này), tiếng Việt đúng, 125/150 % đọc được. Đo: đọc DB **10–22 ms**, tạo
-cửa sổ **64–96 ms**. Cổng tự động đầu tiên: `cargo test --features slint-preview --test slint_preview_gate`
-**2/2** (+ `cargo test --lib slint_model` **7/7**). Chưa có tương tác, chưa có so ảnh/AccessKit, và bản phát hành
-vẫn **100 % WebView** — nên "UI bằng Rust" vẫn chưa phải đường chạy thật của giáo viên.
+`slint 1.19` đã vào build sau feature `slint-preview`. Prototype hiện có **HAI TRANG** với dữ liệu thật:
+
+- **Thư viện**: đọc `edugame.sqlite` (25 trò trên máy này), mỗi thẻ có nhãn loại + đơn vị đếm + *"đã chơi N lượt ·
+  cao nhất X/Y"* (từ `SessionService`); bấm thẻ ⇒ khung chi tiết neo bên phải; tiếng Việt đúng; 125/150 % đọc được.
+- **Cài đặt**: đọc `settings.json` thật (mode/provider/model/hasKey — không bao giờ đọc nội dung khoá), ghi **duy
+  nhất** `slintPreview.density` theo kiểu trộn + đổi tên nguyên tử; tệp hỏng được sao lưu chứ không ghi đè.
+
+Đo (lượt ấm): đọc DB **10–23 ms**, tạo cửa sổ **64–195 ms** (lượt nguội sau khi dựng lại exe: tới 1,2 s / 6,5 s).
+Cổng tự động: `slint_preview_gate` **2/2** · `slint_layout_gate` **4/4** (gồm click thật + bố cục + trang Cài đặt) ·
+`cli_library_gate` **5/5** (dịch vụ không cần WebView) · `cargo test --lib` **232/232**. Bản phát hành vẫn
+**100 % WebView** — "UI bằng Rust" chưa phải đường chạy thật của giáo viên.
 
 ### S3 — Dịch vụ ra khỏi Tauri: **một phần, theo cách khác bản kế hoạch**
 

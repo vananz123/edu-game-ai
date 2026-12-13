@@ -216,3 +216,60 @@ fn bấm_một_thẻ_thì_chọn_thẻ_ấy_và_khung_chi_tiết_hiện_đúng_d
     click_at(&ui, close_pos.x + close_size.width / 2.0, close_pos.y + close_size.height / 2.0);
     assert_eq!(ui.get_selected(), -1, "bấm Đóng phải bỏ chọn");
 }
+
+/// S4 — TRANG THỨ HAI: bấm "Cài đặt" trên thanh điều hướng ⇒ trang đổi, các dòng cài đặt nằm trong khung, và
+/// bấm một mật độ thì callback của SẢN PHẨM được gọi với đúng giá trị (Rust mới là nơi ghi tệp).
+#[test]
+fn bấm_cài_đặt_thì_đổi_trang_và_chọn_được_mật_độ_hiển_thị() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+    // Dữ liệu Cài đặt lấy từ `settings.json` thật khi chạy app; trong test gán giá trị mẫu để phép đo không phụ
+    // thuộc máy đang chạy.
+    ui.set_ai_mode("online".into());
+    ui.set_provider("gemini".into());
+    ui.set_model("gemini-3.5-flash-lite".into());
+    ui.set_has_key(true);
+    ui.set_settings_readable(true);
+
+    // Ban đầu: trang Thư viện.
+    assert_eq!(ui.get_page(), 0, "mặc định phải mở trang Thư viện");
+    assert!(find(&ui, "settings-title").is_empty(), "chưa bấm thì không được có tiêu đề trang Cài đặt");
+
+    let nav = single(&ui, "settings-nav");
+    let nav_pos = nav.absolute_position();
+    let nav_size = nav.size();
+    click_at(&ui, nav_pos.x + nav_size.width / 2.0, nav_pos.y + nav_size.height / 2.0);
+    assert_eq!(ui.get_page(), 1, "bấm 'Cài đặt' phải mở trang Cài đặt");
+    assert!(!find(&ui, "settings-title").is_empty(), "trang Cài đặt phải có tiêu đề");
+    assert_eq!(find(&ui, "card").len(), 0, "sang trang Cài đặt thì danh sách thẻ không còn");
+
+    // Tất cả các dòng của trang Cài đặt phải nằm trong cửa sổ.
+    for id in ["settings-title", "ai-mode-row", "provider-row", "model-row", "key-row", "dense-comfortable", "dense-compact"] {
+        let element = single(&ui, id);
+        let pos = element.absolute_position();
+        let size = element.size();
+        assert!(size.width > 0.0 && size.height > 0.0, "'{id}' không có kích thước");
+        assert!(
+            pos.x >= 0.0 && pos.x + size.width <= WINDOW_W + 0.5,
+            "'{id}' tràn phải: x={} w={}",
+            pos.x,
+            size.width
+        );
+        assert!(
+            pos.y >= 0.0 && pos.y + size.height <= WINDOW_H + 0.5,
+            "'{id}' tràn dưới: y={} h={}",
+            pos.y,
+            size.height
+        );
+    }
+
+    // Bấm "Gọn": callback của sản phẩm phải nhận đúng "compact" (Rust là nơi ghi tệp, không phải giao diện).
+    let received = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+    let sink = received.clone();
+    ui.on_set_density(move |value| { *sink.borrow_mut() = value.to_string(); });
+    let compact = single(&ui, "dense-compact");
+    let cpos = compact.absolute_position();
+    let csize = compact.size();
+    click_at(&ui, cpos.x + csize.width / 2.0, cpos.y + csize.height / 2.0);
+    assert_eq!(*received.borrow(), "compact", "bấm 'Gọn' phải gọi set-density(\"compact\")");
+}

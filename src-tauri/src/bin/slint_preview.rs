@@ -12,6 +12,7 @@
 //!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
 
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game, stats_label};
+use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
 // Component sinh trong lib (một bản duy nhất, để cổng đo bố cục đo đúng thứ người dùng thấy).
 use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow};
@@ -76,12 +77,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .collect();
 
+    // Trang Cài đặt: đọc `settings.json` THẬT của app. Chỉ hiển thị; khoá API không bao giờ được đọc ra.
+    let settings_path = data_dir.join("settings.json");
+    let view = read_view(&settings_path);
+
     let ui = LibraryWindow::new()?;
     let total = model.len();
     ui.set_rows(slint::ModelRc::new(slint::VecModel::from(model)));
     ui.set_subtitle(format!("{total} trò chơi · dữ liệu đọc trực tiếp từ edugame.sqlite").into());
+    ui.set_ai_mode(view.ai_mode.clone().into());
+    ui.set_provider(view.provider.clone().into());
+    ui.set_model(view.model.clone().into());
+    ui.set_has_key(view.has_key);
+    ui.set_settings_readable(view.readable);
+    ui.set_density(view.density.clone().into());
+    /* Ghi mật độ: Rust ghi tệp rồi ĐỌC LẠI để giao diện luôn hiện đúng thứ đã nằm trên đĩa — nếu lần ghi hỏng,
+       giao diện quay về giá trị cũ thay vì hiện một lựa chọn không tồn tại. */
+    let ui_weak = ui.as_weak();
+    let settings_for_cb = settings_path.clone();
+    ui.on_set_density(move |value| {
+        let _ = set_density(&settings_for_cb, value.as_str());
+        let reread = read_view(&settings_for_cb);
+        if let Some(ui) = ui_weak.upgrade() {
+            ui.set_density(reread.density.into());
+        }
+    });
     /* Chọn sẵn một thẻ khi chụp ảnh kiểm: `EDUGAME_SLINT_SELECT=1` mở khung chi tiết ngay, để ảnh chụp chứng
        minh được cả trạng thái đã chọn (bấm chuột thật thì cổng `slint_layout_gate` đã đo). */
+    /* Mở thẳng trang Cài đặt khi chụp ảnh kiểm: `EDUGAME_SLINT_PAGE=1`. */
+    if std::env::var("EDUGAME_SLINT_PAGE").ok().as_deref() == Some("1") {
+        ui.set_page(1);
+    }
     if let Ok(raw) = std::env::var("EDUGAME_SLINT_SELECT") {
         if let Ok(index) = raw.trim().parse::<i32>() {
             if index >= 0 && (index as usize) < total {

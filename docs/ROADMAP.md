@@ -1156,6 +1156,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#447 — S4 trang Cài đặt bằng Slint**: sidebar hai mục; đọc `settings.json` thật (mode/provider/model/
+  hasKey), ghi **duy nhất** `slintPreview.density` theo kiểu trộn + đổi tên nguyên tử; giá trị lạ bị từ chối, tệp
+  hỏng được sao lưu chứ không ghi đè. `cargo test --lib` **232/232** · `slint_layout_gate` **4/4**.
 - [x] **#446 — S4: tương tác trong prototype**: bấm thẻ ⇒ chọn + khung chi tiết neo phải + nút Đóng; cổng dùng
   **chuột thật** (`Window::dispatch_event`) và kiểm khung nằm bên phải danh sách, tiêu đề đúng thẻ, Đóng bỏ chọn.
   `slint_layout_gate` **3/3** · lib **225/225** · cli **5/5**.
