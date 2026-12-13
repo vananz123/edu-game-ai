@@ -7,6 +7,32 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #445 — Thẻ thư viện của prototype Slint nói được "đã chơi mấy lượt · cao nhất bao nhiêu"
+
+**Việc làm.** Thẻ trong bản WebView có câu ấy từ lâu; prototype Rust mới chỉ có tên + loại + số câu. Nay mỗi thẻ
+Slint có **dòng thứ ba** lấy từ `SessionService` (module của #443, không đọc SQL tại chỗ):
+
+| Dữ liệu thật trên máy | Câu hiện ra |
+| --- | --- |
+| trò đã chơi 1 lượt, 100/100 | `đã chơi 1 lượt · cao nhất 100/100` |
+| trò chưa có phiên | `chưa có lượt chơi nào` |
+
+`stats_label` là hàm thuần, có test cho **bốn trạng thái dễ sai**: chưa chơi · đúng **1 lượt** (số ít, không
+"1 lượt chơi") · nhiều lượt kèm mẫu số · mẫu số 0 của dữ liệu cũ (không được hiện "cao nhất 0/0").
+
+**Đã chạy.** `cargo test --lib session_model` **8/8** · cổng bố cục
+`cargo test --features slint-preview --test slint_layout_gate` **2/2** (thêm `stats-text` vào danh sách phần tử
+phải nằm trong khung, ở cả 900×600 và 620×420) · ảnh chụp xác nhận dòng xanh hiện đúng, không bị cắt.
+
+**Quan sát chưa xử lý.** Trong ảnh chụp có một **vệt dọc mảnh ở mép phải thẻ đầu** (nghi là track cuộn của
+`ScrollView`). Nó không cắt chữ và không làm cổng đỏ, nhưng là thứ người dùng sẽ thấy — ghi lại để xử lý khi làm
+đẹp S4, không phải bỏ qua.
+
+**Còn lại:** `AiService` bằng Rust (S3 nốt) · tương tác trong prototype (chọn thẻ, mở chi tiết) · các trang còn
+lại của S4 (Cài đặt, Editor, Wizard).
+
+
+
 ### #444 — S3d: `LessonService` bằng Rust (bài học + tiến trình chặng) và 5 test riêng
 
 **Việc làm.** Dịch vụ thứ ba của S3, thứ mà trang "Bài học trò chơi" (S4) cần cho mỗi thẻ: *bài gồm mấy chặng,
@@ -29,8 +55,6 @@ cổng — đúng, vì các bài học của cổng đã bị xoá).
 
 **Còn lại của S3:** `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần và rủi ro cao hơn ba
 dịch vụ đã làm, vì nó chạm mạng + khoá + hạn mức.
-
-
 
 ### #443 — S3c: `SessionService` bằng Rust (đọc bảng phiên) + CLI và 7 test riêng
 
@@ -57,25 +81,3 @@ số lượt/điểm cao nhất, kể cả trò chưa chơi) · unit TS **132/13
 
 **Còn lại của S3:** `LessonService` và `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần;
 sau đó S4 mới là giao diện.
-
-### #442 — S3 bắt đầu: dịch vụ thư viện gọi được **không cần WebView** (và có cổng chứng minh)
-
-**Tiêu chí dừng của S3** là "service gọi được mà không cần WebView". Bước nhỏ nhất chứng minh được điều đó mà
-không cần viết lại 17 134 dòng service: một **CLI** dùng đúng module dữ liệu với prototype Slint, không Tauri,
-không Slint, không cửa sổ.
-
-- `src-tauri/src/bin/edugame_cli.rs` — `edugame-cli library list [--data-dir …]`, mỗi dòng một trò, cột ngăn
-  bằng TAB: `id · title · meta · updated`.
-- `LibraryRowData` nay mang **`id`** (`games.id`): mọi thao tác tiếp theo (mở/sửa/xoá) cần nó, nên nó thuộc
-  model chứ không để tầng giao diện đọc lại lần nữa.
-- Cổng `src-tauri/tests/cli_library_gate.rs` — **2/2**: (1) gieo 2 trò vào SQLite tạm ⇒ CLI in đúng 2 dòng, có
-  mã trò, meta đúng đơn vị đếm ("Trắc nghiệm · 2 câu", "Ghép cặp · 2 **cặp**"); (2) máy chưa có thư viện ⇒ thoát
-  **mã 1** với câu "chưa có cơ sở dữ liệu", không im lặng trả 0.
-
-**Đo trên dữ liệu thật:** `edugame-cli library list` in **25 trò** của máy này, không mở cửa sổ nào.
-
-**Ba cổng của giao diện Rust nay đủ bộ:** dữ liệu (`slint_model` **8/8**) · khởi động (`slint_preview_gate`
-**2/2**) · bố cục (`slint_layout_gate` **2/2**, có đối chứng âm) · cộng cổng dịch vụ này **2/2**.
-
-**Còn lại của S3 (chưa làm, cỡ tuần):** `LessonService`, `AiService`, `SessionService` bằng Rust — hiện chúng
-vẫn là TypeScript trong `deno_core`; sau đó S4–S6 mới là viết lại UI.

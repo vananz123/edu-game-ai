@@ -153,6 +153,22 @@ pub fn rows_from_connection(
     Ok(rows)
 }
 
+/// Câu thống kê của một thẻ thư viện: *"đã chơi 3 lượt · cao nhất 9/12"*.
+///
+/// Vì sao là hàm thuần có test: đây là câu giáo viên đọc để quyết định có cho lớp chơi lại hay không, và nó có
+/// bốn trạng thái dễ sai (chưa chơi, cao nhất 0 điểm, chơi 1 lượt, mẫu số 0 của dữ liệu cũ).
+pub fn stats_label(stats: &GameSessionStats) -> String {
+    if stats.plays == 0 {
+        return "chưa có lượt chơi nào".to_string();
+    }
+    let plays = if stats.plays == 1 { "1 lượt".to_string() } else { format!("{} lượt", stats.plays) };
+    if stats.best_max > 0 {
+        format!("đã chơi {plays} · cao nhất {}/{}", stats.best_points, stats.best_max)
+    } else {
+        format!("đã chơi {plays}")
+    }
+}
+
 /// Tổng hợp cho một trò. `best_points` đi kèm `best_max` để câu "cao nhất 8/10" luôn đọc được.
 pub fn stats_for_game(rows: &[SessionRowData]) -> GameSessionStats {
     let mut stats = GameSessionStats::default();
@@ -233,6 +249,17 @@ mod tests {
         assert_eq!((stats.best_points, stats.best_max), (9, 12));
         assert_eq!(stats.last_day, "Hôm nay");
         assert_eq!(stats_for_game(&[]), GameSessionStats::default());
+    }
+
+    #[test]
+    fn câu_thống_kê_của_thẻ_đọc_được_ở_bốn_trạng_thái() {
+        assert_eq!(stats_label(&GameSessionStats::default()), "chưa có lượt chơi nào");
+        let one = GameSessionStats { plays: 1, best_points: 8, best_max: 10, last_day: "Hôm nay".into() };
+        assert_eq!(stats_label(&one), "đã chơi 1 lượt · cao nhất 8/10", "một lượt phải nói 'lượt', không 'lượt chơi'");
+        let many = GameSessionStats { plays: 3, best_points: 9, best_max: 12, last_day: String::new() };
+        assert_eq!(stats_label(&many), "đã chơi 3 lượt · cao nhất 9/12");
+        let no_max = GameSessionStats { plays: 2, best_points: 0, best_max: 0, last_day: String::new() };
+        assert_eq!(stats_label(&no_max), "đã chơi 2 lượt", "mẫu số 0 thì không được hiện 'cao nhất 0/0'");
     }
 
     #[test]

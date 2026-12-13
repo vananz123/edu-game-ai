@@ -11,6 +11,7 @@
 //!   `window=<ms>`  tạo cửa sổ Slint (chưa vẽ)
 //!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
 
+use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game, stats_label};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
 // Component sinh trong lib (một bản duy nhất, để cổng đo bố cục đo đúng thứ người dùng thấy).
 use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow};
@@ -59,12 +60,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     println!("db={} rows={} dir={}", started.elapsed().as_millis(), rows.len(), data_dir.display());
 
+    /* S4 (bước đầu) — thẻ phải nói được "đã chơi mấy lượt, cao nhất bao nhiêu": đó là câu giáo viên dùng để
+       quyết định cho lớp chơi lại. Số liệu lấy từ `SessionService` (cùng module với CLI), không tự đọc SQL ở đây. */
+    let sessions = read_sessions(&db_path, None, 1000, now).unwrap_or_default();
     let model: Vec<LibraryRow> = rows
         .iter()
-        .map(|row: &LibraryRowData| LibraryRow {
-            title: row.title.clone().into(),
-            meta: row.meta.clone().into(),
-            updated: row.updated.clone().into(),
+        .map(|row: &LibraryRowData| {
+            let mine: Vec<_> = sessions.iter().filter(|session| session.game_id == row.id).cloned().collect();
+            LibraryRow {
+                title: row.title.clone().into(),
+                meta: row.meta.clone().into(),
+                updated: row.updated.clone().into(),
+                stats: stats_label(&stats_for_game(&mine)).into(),
+            }
         })
         .collect();
 

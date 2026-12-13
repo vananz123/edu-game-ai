@@ -17,6 +17,8 @@ export struct LibraryRow {
     title: string,
     meta: string,
     updated: string,
+    /// "đã chơi 3 lượt · cao nhất 9/12" — cùng câu với bản WebView, để giáo viên quyết định cho lớp chơi lại.
+    stats: string,
 }
 
 export component LibraryWindow inherits Window {
@@ -134,6 +136,13 @@ export component LibraryWindow inherits Window {
                                 text: row.meta;
                                 font-size: 12px;
                                 color: #6b7280;
+                                overflow: elide;
+                            }
+                            stats-text := Text {
+                                width: root.width - 220px;
+                                text: row.stats;
+                                font-size: 12px;
+                                color: #3b5bdb;
                                 overflow: elide;
                             }
                         }

@@ -25,11 +25,13 @@ fn sample_rows() -> Vec<LibraryRow> {
             title: "Ôn tập Thủ đô — một tiêu đề rất dài để chắc chắn rằng nó phải bị cắt bằng dấu ba chấm chứ không đẩy cả trang ra ngoài cửa sổ".into(),
             meta: "Trắc nghiệm · 8 câu".into(),
             updated: "Hôm nay".into(),
+            stats: "đã chơi 3 lượt · cao nhất 9/12".into(),
         },
         LibraryRow {
             title: "Ghép cặp Mặt trời".into(),
             meta: "Ghép cặp · 2 cặp".into(),
             updated: "3 ngày trước".into(),
+            stats: "chưa có lượt chơi nào".into(),
         },
     ]
 }
@@ -135,7 +137,7 @@ fn cửa_sổ_hẹp_620px_vẫn_giữ_mọi_thứ_trong_khung() {
     // 620×420 là `min-width`/`min-height` khai trong `ui/library.slint` — máy nhỏ nhất mà giáo viên có thể gặp.
     i_slint_backend_testing::init_no_event_loop();
     let ui = build(620.0, 420.0);
-    for id in ["pill-box", "card", "title-text"] {
+    for id in ["pill-box", "card", "title-text", "stats-text"] {
         for (index, element) in find(&ui, id).into_iter().enumerate() {
             let pos = element.absolute_position();
             let size = element.size();
