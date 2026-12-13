@@ -1144,6 +1144,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#427 — 3 engine còn lại trong player**: fixture theo đúng luật kiểm định (treasure `question.prompt`
   + `options[{id,text}]` + `correctOptionId`; race `teams[{id,name}]` + `trackLength` + `maxRounds` + `cells`),
   cổng **13/13**, cổng tự dựng lại trạng thái giữa các nhóm phép đo.
+- [ ] **#432 — chặng bài học qua player (S1.3b)**: cần `player_launch` nhận **snapshot** + kênh `progress`;
+  hiện được giữ bằng `tests/unit/lesson-stage-player-gap.test.ts` (3 khẳng định: chặng gọi `playGame`, không
+  gọi `playerLaunch`, chữ ký `player_launch(game_id)` còn nguyên). Unit **132/132**.
 - [x] **#431 — đo đường chi phí mở player**: mở ~4 000 ms nhưng trang tự tải chỉ **338 ms**, 50 script cộng dồn
   1 595 ms ⇒ ~8 % là nạp trang, phần lớn là khởi động WebView2. Quyết định: **không** tỉa bundle vì tốc độ; tỉa
   vì ranh giới bảo mật, và nếu cần nhanh hơn thì làm **tiến trình ấm**.

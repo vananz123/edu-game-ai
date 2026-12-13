@@ -6885,7 +6885,18 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #431 — không tỉa bundle để làm player mở nhanh: 4 s là WebView2, không phải script
+### #432 — chặng của bài học chưa qua player, và điều đó phải là một TEST chứ không phải một TODO
+
+Cờ player mở được trò của **thư viện**. Chặng của **bài học** thì không, vì `player_launch` nhận **id** và đọc
+trò từ thư viện, còn trò của chặng chỉ nằm trong `game_lessons`; đồng thời chặng cần kênh **tiến trình**
+(`started`/`resume`) mà IPC chưa có.
+
+Một dòng TODO sẽ bị "vá nửa vời" bởi người sau: đổi `playGame(stage.game)` → `playerLaunch(stage.id)` là code
+**biên dịch được**, chạy qua review, và hỏng đúng giữa giờ dạy (cửa sổ chơi mở ra "Không tìm thấy trò chơi").
+Nên khoảng trống được giữ bằng test đọc mã nguồn: chặng phải gọi `playGame`, phải **không** gọi `playerLaunch`,
+và chữ ký `player_launch(game_id)` phải còn nguyên — chữ ký đổi là dấu hiệu đợt vá đã bắt đầu.
+
+## #431 — không tỉa bundle để làm player mở nhanh: 4 s là WebView2, không phải script
 
 Đo trên cửa sổ chơi thật: mở hết **~4 000 ms**, nhưng `loadEventEnd` của chính trang chỉ **338 ms**; 50 tệp
 `.js` cộng dồn **1 595 ms** (chồng lấn, không phải thời gian chờ). Tức việc nạp trang — kể cả toàn bộ script —

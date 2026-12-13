@@ -7,6 +7,31 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #432 — Khoảng trống đã biết: chặng của Bài học trò chơi CHƯA chạy qua player
+
+**Phát hiện khi chuẩn bị "phiên dạy 15 phút".** Cờ `EDUGAME_PLAYER_UI` mở player cho **thẻ thư viện**, nhưng
+**chặng của Bài học trò chơi** vẫn chạy `playGame(stage.game)` trong cửa sổ chính (`lesson-games/controller.ts`).
+Không thể chỉ đổi sang `playerLaunch` được, vì hai ràng buộc thật:
+
+1. `player_launch(app, game_id: String)` đọc trò **từ thư viện theo id**; trò của chặng chỉ sống trong bảng
+   `game_lessons` (id `lesson-stage-N`) ⇒ cửa sổ chơi sẽ mở ra lỗi "Không tìm thấy trò chơi".
+2. Chặng cần **tiến trình** (`game_lesson_progress`: `started` / `resume` / điểm từng chặng). IPC hiện chỉ có
+   một chiều vào (snapshot) và một chiều ra (`result`) — **không có kênh `progress`**.
+
+Vì vậy lượt này **giữ nguyên** hành vi và ghi khoảng trống thành test thay vì một dòng TODO:
+`tests/unit/lesson-stage-player-gap.test.ts` (**3 khẳng định**) đọc mã nguồn và chốt ba điều — chặng vẫn gọi
+`playGame`; chặng **không** gọi `playerLaunch` (một lần "vá nửa vời" sẽ hỏng âm thầm giữa giờ dạy); và
+`player_launch` **vẫn nhận id** (nếu chữ ký đổi sang snapshot thì test này phải được cập nhật — đó chính là
+lúc khoảng trống được vá).
+
+**Đã chạy.** `tsc` sạch · unit **131 → 132/132** · `check` sạch. Không đổi mã sản phẩm.
+
+**Còn lại để vá khoảng trống (một đợt riêng, S1.3b):** `player_launch` nhận **snapshot** (giữ `gameId` làm
+nhãn) · thêm kênh `progress` hai chiều cho player (hoặc app chính tự suy tiến trình từ `result` như đường
+lesson hiện tại) · và một phép đo: chặng 3 chơi qua player rồi "Tiếp tục" vẫn đúng câu đã dừng.
+
+
+
 ### #431 — Đo đường chi phí mở player: 4 s là WebView2 khởi động, KHÔNG phải nạp script
 
 **Câu hỏi.** Có nên tỉa `player.html` (48 script) để mở cửa sổ chơi nhanh hơn? Đo trước, sửa sau.
@@ -54,31 +79,3 @@ tiến trình về đúng **1** sau mỗi ván, và cổng dọn sạch năm tr�
 **Chưa làm.** Chưa chạy cổng này trong một **phiên dạy dài** (nhiều vòng vào/ra, mở bài học nhiều chặng) · cờ
 vẫn mặc định TẮT nên máy giáo viên chưa thấy đường mới · chưa tỉa tài nguyên player (vẫn 48 script, mở 4 035 ms)
 · trình chiếu/LAN trong player chưa có backend.
-
-### #429 — Chốt danh sách script của `player.html` bằng unit test + đo lại thời gian mở
-
-**Việc làm.** `player.html` được dựng bằng cách nạp lại sân chơi của sản phẩm (48/94 script), nên nó là một
-tệp **có thể trôi**: một lần thêm script vào `index.html` là một lần ai đó phải tự nhớ thêm/bỏ ở player. Thêm
-`tests/unit/player-page.test.ts` để biến việc "nhớ" thành phép đo, và **không** phải một test trang trí:
-
-1. `player-shim.js` phải nạp **đầu**, `player-app.js` phải nạp **cuối** — sai thứ tự thì lớp chặn không kịp
-   chặn, hoặc điểm vào chạy trước khi có `#modalRoot`.
-2. Mỗi script của player phải **có trong `index.html`** (trừ hai tệp của chính player) ⇒ không có script lạ
-   chỉ tồn tại ở player.
-3. **Thứ tự** các script chung phải trùng thứ tự trong `index.html` — renderer chia nhau một phạm vi toàn cục,
-   nên thứ tự nạp là hợp đồng (cùng luật với `renderer-load-order.test.ts`).
-4. **Không** script nào của giao diện quản lý: `pages/`, `features/wizard/`, `features/editor/`,
-   `account/settings/ai-status/cloud-generation/setup-wizard/about-panel/page-trail/sidebar-*`, và vỏ
-   (`controller`, `bootstrap`, `render`).
-5. Có đúng hai gốc DOM (`#modalRoot`, `#toastRoot`), **không** `<script>` nội tuyến (CSP `script-src 'self'`
-   chặn nó), và không tài nguyên ngoài gói (không CDN, không `http://`).
-
-**Đo lại thời gian mở trên binary hiện tại: 4 035 ms** (trước #428 là 4 111 ms) — tức cờ và các thay đổi của
-#427/#428 **không** làm chậm việc mở cửa sổ chơi; con số này là mốc để so khi tỉa tài nguyên.
-
-**Đã chạy.** `tsc` sạch · unit **130 → 131/131** (suite mới) · `check` sạch · `verify:css` **66/66** ·
-`ui-player-process-check` **13/13** trên binary mới, kèm phép đo thời gian **4 035 ms**.
-
-**Chưa làm.** Chưa **tỉa** player (vẫn 48 script; test chỉ giữ cho danh sách không trôi) · chưa đo thời gian
-mở sau khi tỉa · nút "Chơi" mới đo trên một trò quiz + 3 fixture, chưa qua một phiên dạy nhiều trò với cờ bật ·
-trình chiếu/LAN trong player vẫn chưa có backend.
