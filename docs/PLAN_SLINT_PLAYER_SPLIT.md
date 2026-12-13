@@ -178,9 +178,9 @@ Nhát cắt **S1.1** đã xong và được đo bằng cổng `tests/ui/ui-playe
 | Kill giữa ván ⇒ app chính sống, không mất dữ liệu | ✅ |
 | Một cửa sổ chơi | ✅ ván thứ hai bị từ chối |
 | **Năm engine chạy trong player** | 🟡 S1.2a xong cho `quiz` (engine thật, #424); 4 loại còn lại chưa đo |
-| **Nút "Chơi" của sản phẩm dùng player** | ❌ S1.3 (cần kênh façade `player:launch`) |
+| **Nút "Chơi" của sản phẩm dùng player** | 🟡 #425: kênh façade đã có; **nút chưa đổi** (S1.3) |
 | **Tỉa tài nguyên + `.exe` riêng** | ❌ S1.3 |
-| **Đo thời gian mở cửa sổ chơi** | ❌ chưa đo |
+| **Đo thời gian mở cửa sổ chơi** | ✅ #425: **4 111 ms** (façade → engine hiện câu hỏi đầu) |
 
 Hai quyết định thực thi khác bản kế hoạch, có ghi trong `DECISIONS #423`: IPC dùng **stdio của tiến trình con**
 thay cho named pipe (chặt hơn, không cần crate WinAPI), và player hiện là **cùng một `.exe` ở chế độ `--player`**

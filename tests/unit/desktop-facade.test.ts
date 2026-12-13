@@ -161,15 +161,16 @@ function fakeManualAdapter(overrides = {}) {
 // (`account:billing` đọc giá, `account:checkout` mở trang thanh toán). Số đếm này là
 // nguồn sự thật của hợp đồng, nên nó được sửa kèm lý do chứ không được nới ra.
 // #385: nhóm `data` thêm 5 lời gọi của "Bài học trò chơi" (save/list/get/delete/save-progress).
-const GROUP_COUNTS = { app: 19, data: 24, files: 8, ai: 33, diagnostics: 4, presentation: 9, lan: 7, update: 8 };
+// #425: nhóm `app` thêm 3 lời gọi điều khiển tiến trình chơi (launch/status/stop) ⇒ 112 → 115 lời gọi.
+const GROUP_COUNTS = { app: 22, data: 24, files: 8, ai: 33, diagnostics: 4, presentation: 9, lan: 7, update: 8 };
 
 (async function main() {
   // ── 1. Hợp đồng: schema đủ 112 lời gọi ───────────────────────────────────
-  await it('façade có đủ 112 lời gọi theo schema', () => {
+  await it('façade có đủ 115 lời gọi theo schema', () => {
     const { schema } = boot();
     const calls = schema.calls;
-    assert.equal(Object.keys(calls).length, 112, 'façade phải có đúng 112 lời gọi');
-    assert.equal(schema.callCount, 112);
+    assert.equal(Object.keys(calls).length, 115, 'façade phải có đúng 115 lời gọi');
+    assert.equal(schema.callCount, 115);
     // Mỗi lời gọi phải có channel, group, kind
     for (const [key, spec] of Object.entries(calls)) {
       assert.ok(spec.channel, `${key} thiếu channel`);

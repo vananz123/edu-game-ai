@@ -7,6 +7,37 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #425 — Ba kênh façade cho cửa sổ chơi + đo thời gian mở player
+
+**Việc làm.** Mở đường sản phẩm tới player (façade `desktop.call`), và đo chi phí mở cửa sổ chơi — hạng mục
+"rủi ro cần theo dõi" số 2 của `docs/PLAN_SLINT_PLAYER_SPLIT.md`.
+
+1. `src/renderer/core/desktop-facade-schema.ts` — ba lời gọi mới nhóm `app`:
+   `playerLaunch` (`player:launch`, 1 đối số), `playerStatus` (`player:status`), `playerStop` (`player:stop`).
+   Hợp đồng **112 → 115 lời gọi**; `tests/unit/desktop-facade.test.ts` cập nhật số đếm kèm lý do (đúng luật
+   "số đếm là nguồn sự thật, sửa kèm lý do").
+2. `src-tauri/src/api.rs` — ba kênh vào `INVOKE_CHANNELS`, ba nhánh `dispatch`, và **ba lệnh mỏng**
+   `player_launch`/`player_status`/`player_stop` (thân thật ở `player.rs`) + ba dòng trong bảng
+   `hand_written()`. Lý do đặt lệnh ở `api.rs`: `tests/unit/tauri-contract.test.ts` đòi **đúng một hàm
+   `pub fn` cho mỗi kênh** trong `api.rs`; `player.rs` giữ vòng đời tiến trình, `api.rs` giữ hợp đồng.
+   `lib.rs` đăng ký `api::player_*` (không đăng ký trùng).
+3. `tests/ui/ui-player-process-check.js` — mở player bằng **`desktop.call('playerLaunch', …)`** (đường mà nút
+   "Chơi" sẽ dùng) thay vì lệnh Tauri trần, và thêm phép đo **thời gian mở**: từ lời gọi façade tới khi
+   `.modal` của engine xuất hiện, ngưỡng 6 s.
+
+**Đo được: mở cửa sổ chơi mất 4 111 ms** (WebView2 khởi động + nạp 48 script + engine dựng câu hỏi đầu). Đây là
+con số phải theo dõi khi tỉa tài nguyên; 4 s là chấp nhận được cho một lần bấm "Chơi", nhưng không được tăng.
+
+**Đã chạy.** `tsc` sạch · unit **130/130** (sau khi sửa số đếm hợp đồng và bảng `hand_written`) ·
+`check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 · `check:ui-test-syntax` 0 ·
+`npm run build` + `build:tauri` + `cargo tauri build` OK · trên binary mới: `ui-player-process-check` **12/12**.
+
+**Chưa làm.** **Nút "Chơi" của sản phẩm vẫn chưa gọi kênh mới** (kênh đã có, đường UI chưa đổi — cần quyết
+cờ bật/tắt để còn đường quay lại) · `matching`/`treasure-hunt`/`race` **chưa đo trong player**: ba bộ dữ liệu
+thử tự dựng đều bị `saveGame` từ chối ("Dữ liệu trò chơi không hợp lệ") vì luật kiểm định của mỗi template
+đòi nhiều trường hơn bản tối thiểu — cần fixture sinh từ chính trình soạn thảo, không phải tự đoán hình dạng ·
+chưa tỉa tài nguyên.
+
 ### #424 — Player chạy SÂN CHƠI THẬT của sản phẩm (S1.2a: engine quiz trong tiến trình chơi)
 
 **Việc làm.** S1.1 mới chứng minh đường ống; cửa sổ chơi còn là khung đọc snapshot. Nay cửa sổ chơi nạp
@@ -39,49 +70,3 @@ title khớp"*, và *"kết quả do app chính ghi — nguồn=player-engine"*.
 `desktop-contract` nên `npm run check` không kiểm hợp đồng kênh đó · trình chiếu/LAN trong player mới chỉ là
 nút không có backend · chưa tỉa tài nguyên (player vẫn mang 48 script) · chưa đo thời gian mở cửa sổ chơi và
 thời gian nạp engine.
-
-### #423 — S1: tiến trình player tách khỏi cửa sổ chính (cùng binary, chế độ `--player`)
-
-**Việc làm.** Nhát cắt S1 của `docs/PLAN_SLINT_PLAYER_SPLIT.md`: dựng **ranh giới tiến trình** trước khi đụng
-tới Slint. Ứng dụng chính mở ra **một** tiến trình, không tạo WebView nào cho việc chơi; `player_launch` mở
-**một** tiến trình thứ hai ở chế độ `--player`, chỉ nạp `player.html`, nhận snapshot đã xác thực, và trả kết quả
-về cho ứng dụng chính ghi.
-
-1. `src-tauri/src/player.rs` (mới) — hai nửa của một tiến trình:
-   - **Ứng dụng chính**: `player_launch(gameId)` đọc trò chơi từ thư viện, `validate_snapshot` (đủ dữ liệu theo
-     từng template; thiếu thì báo ngay, không mở cửa sổ rỗng), mở tiến trình con, gửi `{"type":"open",…}` qua
-     **stdin của tiến trình con**, rồi đọc stdout từng dòng (`ready` / `result` / `error`). `result` được ghi
-     bằng **đúng kênh đang dùng** `library:save-session` — ứng dụng chính là nơi DUY NHẤT chạm SQLite.
-     Kèm `player_status`, `player_stop`, và luật **một ván** (ván thứ hai bị từ chối kèm lý do).
-   - **Player**: `player_bootstrap` (đọc đúng một dòng snapshot, chặn tối đa 5 s), `player_finish` (gửi
-     `result` rồi `exit(0)`), `player_abort` (đóng không lưu).
-2. `src-tauri/src/lib.rs` — `run()` đọc chế độ từ dòng lệnh **trước khi dựng bất cứ thứ gì**;
-   `run_main(context)` giữ nguyên chuỗi cũ + 3 lệnh player; `run_player(context)` là vỏ riêng: **không**
-   `library::install`, **không** SQLite, **không** AI, **không** `invoke_channel`, chỉ 3 lệnh. Cửa sổ `player`
-   tạo trong `setup` (không khai trong `tauri.conf.json`); cửa sổ `main` do config dựng bị đóng ngay.
-3. `src-tauri/capabilities/player.json` (mới) — cửa sổ chơi chỉ `core:default`; **không** `dialog:`, **không**
-   `fs:` (`tauri-contract.test.ts` vẫn xanh).
-4. `src/player.html` + `src/renderer/player/player-app.ts` (mới) — trang của player: tiêu đề, số câu, danh sách
-   câu (S1 **chưa** phải sân chơi cuối), nút "Kết thúc và gửi kết quả" gửi đúng payload
-   `resultSessionPayload` rồi để Rust thoát. Không `desktop.call`, không `library:*`, không sidebar. Toàn bộ
-   tệp nằm trong một IIFE (tsconfig biên dịch không theo module ⇒ tên toàn cục sẽ đụng renderer).
-5. `package.json` + `scripts/build-tauri-frontend.js` — `player.html` được chép vào `dist-tauri`.
-   `player_launch` chỉ đặt cổng gỡ lỗi riêng cho tiến trình con khi có `EDUGAME_PLAYER_DEBUG_PORT` (bản phát
-   hành không mở cổng nào).
-
-**Cổng mới `tests/ui/ui-player-process-check.js` — 11/11 trên binary mới:** mở app ⇒ **1** tiến trình ·
-`player_launch` ⇒ **đúng 1** tiến trình thứ hai có `--player` trong dòng lệnh · cửa sổ chơi hiện **đúng tiêu đề
-+ 2 câu** của trò vừa gửi · cửa sổ chơi **không** có sidebar/trang thư viện · ván thứ hai **bị từ chối** ("Một
-ván chơi đang mở…") · bấm "Kết thúc" ⇒ tiến trình **thoát hẳn** và **app chính** ghi đúng **1** phiên
-(`total=2`, `durationSeconds=4`) · app chính vẫn sống sau đó · **kill player giữa ván** ⇒ tiến trình biến mất,
-`player_status.running=false`, **không** có phiên rác · cổng tự dọn phiên + trò chơi của lượt đo.
-
-**Đã chạy.** `tsc` sạch · unit **130/130** · `check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 ·
-`check:ui-test-syntax` 0 (89 tệp) · `npm run build` + `build:tauri` + `cargo tauri build` OK · trên binary mới:
-`ui-player-process-check` **11/11**, `ui-lesson-games-check` **77/77**, `ui-page-trail-check` **45/45**.
-
-**Chưa làm (S1.2+).** Player **chưa chạy năm engine thật** — sân chơi trong `player.html` mới là khung đọc
-snapshot (danh sách câu), điểm luôn 0; chưa có nút "Chơi" trong sản phẩm (façade `desktop.call` chưa mở kênh
-`player:launch`); player **vẫn là cùng một `.exe`** nên bộ tài nguyên chứa cả mã quản lý (chưa tỉa); chưa đo
-thời gian mở cửa sổ chơi; chưa xử lý fullscreen/âm thanh/mất focus; IPC là **stdio của tiến trình con**, không
-phải named pipe như kế hoạch (lý do ghi trong DECISIONS #423).

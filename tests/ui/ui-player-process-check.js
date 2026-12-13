@@ -116,9 +116,12 @@ async function main() {
   // Lệnh Tauri gọi thẳng: façade `desktop.call` có hợp đồng chặt (schema + số đối số + test ba phía)
   // và S1 *chưa* mở đường "Chơi" trong sản phẩm — đó là S1.2. Cổng này đo RANH GIỚI TIẾN TRÌNH, nên
   // nó gọi đúng cửa mà sau này nút "Chơi" sẽ gọi.
+  // #425 — mở player qua FAÇADE của sản phẩm (`desktop.call`), không phải lệnh Tauri trần: đây là đường
+  // mà nút "Chơi" sẽ dùng, nên cổng phải đo đúng đường ấy.
+  const launchStartedMs = Date.now();
   const launch = await c.evaluate(`(async () => {
     try {
-      return { ok: true, value: await window.__TAURI__.core.invoke('player_launch', { gameId: ${JSON.stringify(created.id)} }) };
+      return { ok: true, value: await desktop.call('playerLaunch', ${JSON.stringify(created.id)}) };
     } catch (error) {
       return { ok: false, error: String((error && error.message) || error) };
     }
@@ -138,7 +141,9 @@ async function main() {
     try { player = await connectPort(PLAYER_PORT); } catch { player = null; }
   }
   let seen = null;
+  let openMs = 0;
   if (player) {
+    openMs = Date.now() - launchStartedMs;
     try {
       // #424 — cửa sổ chơi phải chạy SÂN CHƠI THẬT (engine của sản phẩm), không phải khung dự phòng.
       seen = await player.evaluate(`(() => {
@@ -159,6 +164,10 @@ async function main() {
       seen = { error: String((error && error.message) || error) };
     }
   }
+  check('#425 thời gian mở cửa sổ chơi (façade → engine hiện câu hỏi đầu) trong ngưỡng 6 s',
+    Boolean(seen) && seen.engine === true && openMs > 0 && openMs <= 6000,
+    'mở mất ' + openMs + ' ms (từ desktop.call playerLaunch tới khi .modal xuất hiện)');
+
   check('#424 cửa sổ chơi chạy SÂN CHƠI THẬT của sản phẩm (engine quiz, không phải khung dự phòng)',
     Boolean(seen) && seen.engine === true && seen.fallback === false && seen.answers >= 2 &&
       String(seen.title).includes(String(created.title || '')),

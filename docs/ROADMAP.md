@@ -1141,6 +1141,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#385b — trình soạn bài học** (yêu cầu §9): sửa tên/mô tả/mục tiêu + từng chặng (đổi loại trò,
   đổi thứ tự, thêm/xoá), "Huỷ" trả lại nguyên trạng, "Lưu" chạy `validateGameLesson` trước và **không
   ghi gì** khi còn lỗi (chặn được chặng ghép cặp rỗng). Cổng `ui-lesson-games-check` **20/20**. Chưa
+- [x] **#425 — ba kênh façade cho cửa sổ chơi + đo thời gian mở**: `playerLaunch`/`playerStatus`/`playerStop`
+  (`player:launch|status|stop`), hợp đồng **115 lời gọi**, lệnh mỏng ở `api.rs`; cổng mở player bằng chính
+  `desktop.call` và đo **4 111 ms** từ bấm tới câu hỏi đầu (ngưỡng 6 s). **Còn lại**: đổi nút "Chơi" của sản
+  phẩm sang đường player (có cờ quay lại), fixture thật cho 3 engine còn lại, tỉa tài nguyên.
 - [x] **#424 — player chạy sân chơi thật (S1.2a)**: `player.html` = tập con 48/94 script của `index.html`,
   `player-shim.ts` chuyển `library:save-session` → `player_finish`, `player-app.ts` gọi `playGame(game)` với
   khung dự phòng; cổng **`ui-player-process-check` 11/11** (có phép đo "engine thật, không phải khung dự phòng").

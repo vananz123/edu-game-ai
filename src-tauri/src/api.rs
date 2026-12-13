@@ -171,6 +171,10 @@ pub fn hand_written(command: &str) -> Option<(&'static str, &'static str)> {
         "stop_presentation" => ("presentation:stop", "stop_presentation"),
         "toggle_presentation" => ("presentation:toggle", "toggle_presentation"),
         "get_displays" => ("presentation:displays", "get_displays"),
+        // #425 — ba kênh điều khiển tiến trình chơi.
+        "player_launch" => ("player:launch", "player_launch"),
+        "player_status" => ("player:status", "player_status"),
+        "player_stop" => ("player:stop", "player_stop"),
         "invoke_channel" => ("channel:invoke", "invoke_channel"),
         "send_channel" => ("channel:send", "send_channel"),
         _ => return None,
@@ -187,6 +191,10 @@ pub fn hand_written(command: &str) -> Option<(&'static str, &'static str)> {
 const INVOKE_CHANNELS: &[&str] = &[
     "app:info",
     "window:set-fullscreen",
+    // #425 — ba kênh điều khiển tiến trình chơi (không đọc/ghi dữ liệu).
+    "player:launch",
+    "player:status",
+    "player:stop",
     "library:get",
     "library:save-game",
     "library:delete-game",
@@ -315,6 +323,25 @@ const SEND_CHANNELS: &[&str] = &[
 async fn dispatch(app: &AppHandle, channel: &str, args: &[Value]) -> Result<Value, String> {
     match channel {
         "app:info" => json(app_info(app.clone())),
+        // #425 — cửa sổ chơi: mở / hỏi / dừng. Thân thật ở `player.rs`; ở đây chỉ đổi hình dạng tham số.
+        "player:launch" => {
+            let game_id = args
+                .first()
+                .and_then(|value| {
+                    value
+                        .as_str()
+                        .map(|text| text.to_string())
+                        .or_else(|| value.get("gameId").and_then(|id| id.as_str()).map(|text| text.to_string()))
+                })
+                .unwrap_or_default();
+            if game_id.is_empty() {
+                Err("PLAYER: thiếu gameId".to_string())
+            } else {
+                crate::player::player_launch(app.clone(), game_id).await
+            }
+        }
+        "player:status" => Ok(crate::player::player_status(app.clone())),
+        "player:stop" => Ok(crate::player::player_stop(app.clone())),
         "shell:info" => json(shell_info(app.clone())),
         "library:get" => json(get_library(app.clone())),
         "settings:get" => json(get_settings(app.clone())),
@@ -594,6 +621,24 @@ pub fn app_info(app: AppHandle) -> Result<AppInfo, String> {
 /// của Electron trả về. Câu đọc chạy trong V8 nhúng trên kết nối đang mở
 /// (`library.rs`), nên hình dạng dữ liệu đến từ đúng `library-ops.ts` mà
 /// Electron dùng — không phải một bản viết lại bằng Rust.
+/// #425 — ba kênh điều khiển tiến trình chơi. Lệnh mỏng đặt ở đây để **hợp đồng kênh** (`INVOKE_CHANNELS`
+/// ↔ `tauri-contract.test.ts`) có đúng một hàm cho mỗi kênh; thân thật nằm ở `player.rs`, nơi biết
+/// vòng đời tiến trình con.
+#[tauri::command]
+pub async fn player_launch(app: AppHandle, game_id: String) -> Result<serde_json::Value, String> {
+    crate::player::player_launch(app, game_id).await
+}
+
+#[tauri::command]
+pub fn player_status(app: AppHandle) -> serde_json::Value {
+    crate::player::player_status(app)
+}
+
+#[tauri::command]
+pub fn player_stop(app: AppHandle) -> serde_json::Value {
+    crate::player::player_stop(app)
+}
+
 #[tauri::command]
 pub fn get_library(app: AppHandle) -> Result<serde_json::Value, String> {
     crate::library::run(&app, "library:get", &[])

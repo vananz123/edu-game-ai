@@ -215,10 +215,10 @@ fn run_main(context: tauri::Context<tauri::Wry>) {
             auth::auth_start_oauth,
             auth::auth_refresh_session,
             auth::auth_logout,
-            // #423 — cửa duy nhất mở tiến trình chơi.
-            player::player_launch,
-            player::player_status,
-            player::player_stop,
+            // #423/#425 — cửa duy nhất mở tiến trình chơi (lệnh ở `api.rs`, thân ở `player.rs`).
+            api::player_launch,
+            api::player_status,
+            api::player_stop,
         ])
         .run(context)
         .expect("không khởi động được vỏ Tauri");

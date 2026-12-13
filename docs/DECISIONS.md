@@ -6885,7 +6885,23 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #424 — player nạp LẠI sân chơi của sản phẩm, không viết sân chơi thứ hai
+### #425 — lệnh cho kênh façade đặt ở `api.rs`, vòng đời tiến trình ở `player.rs`
+
+Façade có ba lời gọi mới (`playerLaunch`/`playerStatus`/`playerStop`). Chỗ đặt lệnh Tauri không phải chuyện
+thẩm mỹ: `tests/unit/tauri-contract.test.ts` đòi **mỗi kênh có đúng một hàm `pub fn` trong `api.rs`** và mỗi
+lệnh được đăng ký đúng một lần. Vì thế `api.rs` giữ ba lệnh mỏng (hợp đồng), `player.rs` giữ thân thật (đọc trò,
+xác thực, mở tiến trình, đọc kết quả) và **không** mang `#[tauri::command]` cho ba hàm ấy — nếu mang, macro sinh
+hai bộ tên cho cùng một lệnh và `cargo` báo trùng.
+
+Hai điều đáng ghi:
+
+1. **Mở player mất ~4,1 s** (đo từ `desktop.call('playerLaunch')` tới khi engine hiện câu hỏi đầu). Đây là
+   "thời gian tạo WebView" mà kế hoạch cảnh báo; phải giữ nguyên hoặc giảm khi tỉa tài nguyên, không được tăng.
+2. **Không tự đoán dữ liệu thử của engine.** Ba fixture tự dựng cho `matching`/`treasure-hunt`/`race` đều bị
+   `saveGame` từ chối vì luật kiểm định mỗi template đòi nhiều trường hơn bản tối thiểu. Bài học: fixture của
+   cổng phải sinh ra từ chính trình soạn thảo (hoặc từ một trò thật đã lưu), không phải từ trí nhớ về schema.
+
+## #424 — player nạp LẠI sân chơi của sản phẩm, không viết sân chơi thứ hai
 
 Cửa sổ chơi có hai cách để "chạy được game": viết một bộ hiển thị riêng cho player, hoặc nạp chính sân chơi
 của sản phẩm. Chọn cách thứ hai, vì:

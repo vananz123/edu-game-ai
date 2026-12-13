@@ -122,7 +122,7 @@ fn validate_snapshot(game: &Value) -> Result<(), String> {
 }
 
 /// Câu lệnh "Chơi": đọc trò chơi, xác thực, mở đúng MỘT tiến trình player, gửi snapshot qua stdin.
-#[tauri::command]
+/// (Lệnh Tauri tương ứng nằm ở `api.rs` — hợp đồng kênh cần đúng một hàm cho mỗi kênh.)
 pub async fn player_launch(app: AppHandle, game_id: String) -> Result<Value, String> {
     {
         let state = app.state::<PlayerState>();
@@ -246,7 +246,6 @@ pub async fn player_launch(app: AppHandle, game_id: String) -> Result<Value, Str
 }
 
 /// Trạng thái phiên player cho cửa sổ chính (nút "Chơi" cần biết để không mở hai ván).
-#[tauri::command]
 pub fn player_status(app: AppHandle) -> Value {
     let running = app
         .try_state::<PlayerState>()
@@ -256,7 +255,6 @@ pub fn player_status(app: AppHandle) -> Value {
 }
 
 /// Đóng player từ cửa sổ chính ("Dừng ván chơi").
-#[tauri::command]
 pub fn player_stop(app: AppHandle) -> Value {
     if let Some(slot) = app.try_state::<PlayerSlot>() {
         if let Ok(mut guard) = slot.0.lock() {

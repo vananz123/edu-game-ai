@@ -67,6 +67,11 @@ const DESKTOP_CALLS = Object.freeze({
   // #364: giá + trạng thái gói Pro (đọc), và mở đường link thanh toán (ghi: mở trình duyệt).
   accountBilling: { channel: 'account:billing', group: 'app', kind: 'value', optional: false },
   accountCheckout: { channel: 'account:checkout', group: 'app', kind: 'value', optional: false },
+  // #425 — cửa sổ chơi là một TIẾN TRÌNH riêng: mở, hỏi trạng thái, dừng. Ba kênh này không đọc/ghi
+  // dữ liệu nào — chúng chỉ điều khiển vòng đời tiến trình, nên nằm ở nhóm `app`.
+  playerLaunch: { channel: 'player:launch', group: 'app', kind: 'value', optional: false },
+  playerStatus: { channel: 'player:status', group: 'app', kind: 'value', optional: false },
+  playerStop: { channel: 'player:stop', group: 'app', kind: 'value', optional: false },
 
   // ── data: thư viện trò chơi, lịch sử, giáo án, dự án ─────────────────────
   getLibrary: { channel: 'library:get', group: 'data', kind: 'value', optional: false },
@@ -208,6 +213,7 @@ const DESKTOP_ARGC = Object.freeze({
   getLessonChat: 1,
   getProject: 1,
   saveGame: 1,
+  playerLaunch: 1,
   saveSession: 1,
   saveLessonDocument: 1,
   saveLessonAnalysis: 1,
