@@ -21,6 +21,11 @@ tauri-build = { version = "2", features = [] }
 slint-build = "1"
 
 # S2 — prototype giao diện Rust: một binary riêng, feature riêng, không đụng đường phát hành.
+# S3 — chứng minh dịch vụ gọi được KHÔNG cần WebView: cùng module dữ liệu, không Tauri, không Slint.
+[[bin]]
+name = "edugame-cli"
+path = "src/bin/edugame_cli.rs"
+
 [[bin]]
 name = "slint-preview"
 path = "src/bin/slint_preview.rs"

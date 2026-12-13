@@ -14,6 +14,9 @@ use std::path::Path;
 /// Một dòng của danh sách thư viện, đã sẵn sàng để đưa vào giao diện (không còn JSON, không còn Option).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LibraryRowData {
+    /// Mã trò trong `games.id` — cần cho mọi thao tác tiếp theo (mở, sửa, xoá), nên nó phải nằm trong model
+    /// chứ không phải bị đọc lại lần nữa ở tầng giao diện.
+    pub id: String,
     pub title: String,
     /// "Trắc nghiệm · 8 câu" — loại trò và đơn vị đếm của chính loại ấy.
     pub meta: String,
@@ -77,6 +80,7 @@ pub fn row_from_game(game: &Value, now: i64) -> Option<LibraryRowData> {
     if !game.is_object() {
         return None;
     }
+    let id = game.get("id").and_then(Value::as_str).unwrap_or("").trim().to_string();
     let title = game.get("title").and_then(Value::as_str).unwrap_or("").trim().to_string();
     let title = if title.is_empty() { "Trò chơi chưa đặt tên".to_string() } else { title };
     let template = game.get("template").and_then(Value::as_str).unwrap_or("");
@@ -91,7 +95,7 @@ pub fn row_from_game(game: &Value, now: i64) -> Option<LibraryRowData> {
         .and_then(Value::as_str)
         .map(str::to_string)
         .unwrap_or_default();
-    Some(LibraryRowData { title, meta, updated: relative_day(&updated_source, now) })
+    Some(LibraryRowData { id, title, meta, updated: relative_day(&updated_source, now) })
 }
 
 /// "Hôm nay" / "Hôm qua" / "N ngày trước" từ mốc ISO-8601 (RFC 3339).
@@ -216,6 +220,12 @@ mod tests {
     fn tiêu_đề_trống_được_thay_bằng_câu_đọc_được_chứ_không_để_trắng_thẻ() {
         let untitled = json!({ "template": "quiz", "questions": [] });
         assert_eq!(row_from_game(&untitled, NOW).unwrap().title, "Trò chơi chưa đặt tên");
+    }
+
+    #[test]
+    fn mã_trò_được_giữ_trong_model_vì_mọi_thao_tác_sau_đó_cần_nó() {
+        let quiz = json!({ "id": "game_abc", "title": "Ôn tập", "template": "quiz", "questions": [] });
+        assert_eq!(row_from_game(&quiz, NOW).unwrap().id, "game_abc");
     }
 
     #[test]
