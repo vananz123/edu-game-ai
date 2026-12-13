@@ -80,6 +80,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let total = model.len();
     ui.set_rows(slint::ModelRc::new(slint::VecModel::from(model)));
     ui.set_subtitle(format!("{total} trò chơi · dữ liệu đọc trực tiếp từ edugame.sqlite").into());
+    /* Chọn sẵn một thẻ khi chụp ảnh kiểm: `EDUGAME_SLINT_SELECT=1` mở khung chi tiết ngay, để ảnh chụp chứng
+       minh được cả trạng thái đã chọn (bấm chuột thật thì cổng `slint_layout_gate` đã đo). */
+    if let Ok(raw) = std::env::var("EDUGAME_SLINT_SELECT") {
+        if let Ok(index) = raw.trim().parse::<i32>() {
+            if index >= 0 && (index as usize) < total {
+                ui.set_selected(index);
+            }
+        }
+    }
     println!("window={} title={}", started.elapsed().as_millis(), ui.window().is_visible());
 
     ui.run()?;

@@ -59,6 +59,21 @@ fn find(ui: &LibraryWindow, id: &str) -> Vec<ElementHandle> {
     found
 }
 
+/// Bấm chuột THẬT vào toạ độ logic: ba sự kiện pointer đi qua đúng đường xử lý của Slint (không gọi thẳng
+/// callback), nên phép đo chứng minh được cả `TouchArea` lẫn vị trí đặt nó.
+///
+/// Vì sao không dùng `i_slint_backend_testing::send_mouse_click`: hàm đó nằm sau feature `internal`, và feature
+/// ấy **không dựng được** từ crate trên crates.io (nó `include_bytes!` các font test không có trong gói). Đây
+/// là lần thứ hai trong nhát S2 một API "tiện" hoá ra không dùng được — nên đường nào cũng phải kiểm bằng build.
+fn click_at(ui: &LibraryWindow, x: f32, y: f32) {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let window = ui.window();
+    let position = slint::LogicalPosition::new(x, y);
+    window.dispatch_event(WindowEvent::PointerMoved { position });
+    window.dispatch_event(WindowEvent::PointerPressed { position, button: PointerEventButton::Left });
+    window.dispatch_event(WindowEvent::PointerReleased { position, button: PointerEventButton::Left });
+}
+
 fn single(ui: &LibraryWindow, id: &str) -> ElementHandle {
     let found = find(ui, id);
     assert!(
@@ -149,4 +164,42 @@ fn cửa_sổ_hẹp_620px_vẫn_giữ_mọi_thứ_trong_khung() {
             );
         }
     }
+}
+
+/// S4 — TƯƠNG TÁC: bấm thật vào một thẻ (chuột thật trong backend đo) ⇒ thẻ ấy được chọn và khung chi tiết hiện
+/// đúng dữ liệu của nó; bấm "Đóng" ⇒ bỏ chọn, khung biến mất.
+#[test]
+fn bấm_một_thẻ_thì_chọn_thẻ_ấy_và_khung_chi_tiết_hiện_đúng_dữ_liệu() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+    assert_eq!(ui.get_selected(), -1, "ban đầu phải không chọn thẻ nào");
+    assert!(find(&ui, "detail-panel").is_empty(), "chưa chọn thì không được có khung chi tiết");
+
+    // Bấm vào TÂM của thẻ thứ hai — toạ độ đọc từ chính cây phần tử, không phải số đoán.
+    let cards = find(&ui, "card");
+    assert_eq!(cards.len(), 2, "phải có 2 thẻ để bấm");
+    let pos = cards[1].absolute_position();
+    let size = cards[1].size();
+    click_at(&ui, pos.x + size.width / 2.0, pos.y + size.height / 2.0);
+
+    assert_eq!(ui.get_selected(), 1, "bấm thẻ thứ hai phải chọn thẻ thứ hai");
+    let panel = single(&ui, "detail-panel");
+    let panel_pos = panel.absolute_position();
+    let panel_size = panel.size();
+    assert!(
+        panel_pos.x + panel_size.width <= WINDOW_W + 0.5,
+        "khung chi tiết tràn phải: x={} w={}",
+        panel_pos.x,
+        panel_size.width
+    );
+    // Nội dung khung đọc qua CHÍNH biểu thức mà khung vẽ (`selected-title`), không qua một bản sao dựng cho test.
+    let shown = ui.get_selected_title().to_string();
+    assert!(shown.contains("Ghép cặp Mặt trời"), "khung chi tiết phải hiện đúng tên thẻ đã chọn: {shown:?}");
+
+    // Bấm "Đóng": khung biến mất, trạng thái về -1.
+    let close = single(&ui, "close-btn");
+    let close_pos = close.absolute_position();
+    let close_size = close.size();
+    click_at(&ui, close_pos.x + close_size.width / 2.0, close_pos.y + close_size.height / 2.0);
+    assert_eq!(ui.get_selected(), -1, "bấm Đóng phải bỏ chọn");
 }

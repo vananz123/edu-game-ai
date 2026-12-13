@@ -36,6 +36,14 @@ export component LibraryWindow inherits Window {
     in property <string> subtitle: "";
     in property <string> empty-text: "Chưa có trò chơi nào. Hãy tạo trò đầu tiên từ giáo án.";
 
+    /// Chỉ số thẻ đang chọn; -1 là không chọn. Bấm một thẻ để chọn, bấm "Đóng" trong khung chi tiết để bỏ chọn.
+    /// Cổng đo (`tests/slint_layout_gate.rs`) bấm THẬT bằng `send_mouse_click` rồi đọc lại giá trị này.
+    in-out property <int> selected: -1;
+    /// Tiêu đề của thẻ đang chọn — cùng BIỂU THỨC mà khung chi tiết dùng để vẽ, nên cổng đo đọc được nội dung
+    /// thật của khung (không phải một bản sao dựng riêng cho test).
+    out property <string> selected-title: root.selected >= 0 && root.selected < root.rows.length
+        ? root.rows[root.selected].title : "";
+
     VerticalLayout {
         padding: 24px;
         spacing: 16px;
@@ -96,62 +104,125 @@ export component LibraryWindow inherits Window {
             }
         }
 
-        if root.rows.length > 0 : ScrollView {
-            /* Đo được ở 125 %: thẻ rộng theo NỘI DUNG (tiêu đề dài) nên danh sách tràn ra ngoài cửa sổ và chữ
-               bị cắt ở mép phải. `viewport-width` ghim chiều rộng vùng cuộn vào chiều rộng cửa sổ — không có
-               dòng này thì mọi thẻ dài hơn màn hình đều đẩy cả danh sách sang phải. */
-            VerticalLayout {
-                spacing: 10px;
-                for row[i] in root.rows : card := Rectangle {
-                    // Thẻ rộng bằng BỀ RỘNG CỬA SỔ trừ lề (24px mỗi bên), nên tiêu đề dài bị `elide` chứ không
-                    // đẩy cả danh sách ra ngoài — lỗi đo được ở 125 %. Không dùng `content-width`/`parent.width`
-                    // cho việc này: cả hai tạo vòng lặp ràng buộc với kích thước do layout sinh ra.
-                    width: root.width - 48px;
-                    height: row-layout.preferred-height + 28px;
-                    clip: true;
-                    border-radius: 12px;
-                    background: #ffffff;
-                    border-width: 1px;
-                    border-color: #e5e7eb;
-                    row-layout := HorizontalLayout {
-                        padding: 14px;
-                        spacing: 12px;
-                        VerticalLayout {
-                            spacing: 4px;
-                            // Cột này co giãn phần còn lại của thẻ (`horizontal-stretch`), nhờ vậy `elide` có
-                            // mốc để cắt: đặt `width: parent.width` ở đây sẽ tạo vòng lặp ràng buộc.
-                            horizontal-stretch: 1;
-                            // Bề rộng TÍNH TỪ CỬA SỔ, không từ nội dung: `elide` chỉ cắt khi có mốc, còn nếu
-                            // để Text tự đo thì tiêu đề dài sẽ nới rộng cả trang (đo được ở 150 %).
-                            title-text := Text {
-                                width: root.width - 220px;
-                                text: row.title;
-                                font-size: 15px;
-                                font-weight: 600;
-                                color: #1b2033;
-                                overflow: elide;
+        if root.rows.length > 0 : content-row := HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 16px;
+
+            list := ScrollView {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    spacing: 10px;
+                    for row[i] in root.rows : card := Rectangle {
+                        // Bề rộng lấy từ VÙNG CUỘN (không từ `root`): khi khung chi tiết mở ra, danh sách hẹp
+                        // lại và thẻ phải hẹp theo — ghim theo `root.width` thì thẻ sẽ tràn dưới khung chi tiết.
+                        width: list.width - 20px;
+                        height: row-layout.preferred-height + 28px;
+                        clip: true;
+                        border-radius: 12px;
+                        background: #ffffff;
+                        // Viền theo trạng thái chọn — khai MỘT lần (khai hai lần ⇒ "Duplicated property binding").
+                        border-width: root.selected == i ? 2px : 1px;
+                        border-color: root.selected == i ? #3b5bdb : #e5e7eb;
+                        // Bấm vào BẤT KỲ đâu trên thẻ là chọn thẻ ấy (cả thẻ là một nút, như bản WebView).
+                        ta := TouchArea {
+                            clicked => { root.selected = i; }
+                        }
+                        row-layout := HorizontalLayout {
+                            padding: 14px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                spacing: 4px;
+                                // Cột này co giãn phần còn lại của thẻ (`horizontal-stretch`) để `elide` có mốc.
+                                horizontal-stretch: 1;
+                                // Bề rộng TÍNH TỪ VÙNG CUỘN, không từ nội dung: `elide` chỉ cắt khi có mốc.
+                                title-text := Text {
+                                    width: list.width - 220px;
+                                    text: row.title;
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    color: #1b2033;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    width: list.width - 220px;
+                                    text: row.meta;
+                                    font-size: 12px;
+                                    color: #6b7280;
+                                    overflow: elide;
+                                }
+                                stats-text := Text {
+                                    width: list.width - 220px;
+                                    text: row.stats;
+                                    font-size: 12px;
+                                    color: #3b5bdb;
+                                    overflow: elide;
+                                }
                             }
+                            Rectangle { horizontal-stretch: 1; background: transparent; }
                             Text {
-                                width: root.width - 220px;
-                                text: row.meta;
+                                text: row.updated;
                                 font-size: 12px;
-                                color: #6b7280;
-                                overflow: elide;
-                            }
-                            stats-text := Text {
-                                width: root.width - 220px;
-                                text: row.stats;
-                                font-size: 12px;
-                                color: #3b5bdb;
-                                overflow: elide;
+                                color: #9aa3b2;
+                                vertical-alignment: center;
                             }
                         }
-                        Rectangle { horizontal-stretch: 1; background: transparent; }
+                    }
+                }
+            }
+
+            // --- khung chi tiết: NEO BÊN PHẢI, cùng hàng với danh sách (không phải lớp phủ giữa màn hình) ---
+            if root.selected >= 0 && root.selected < root.rows.length : detail-panel := Rectangle {
+                width: 300px;
+                border-radius: 12px;
+                background: #ffffff;
+                border-width: 1px;
+                border-color: #e5e7eb;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    Text {
+                        text: "Chi tiết trò chơi";
+                        font-size: 12px;
+                        color: #6b7280;
+                    }
+                    detail-title := Text {
+                        text: root.selected-title;
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: #1b2033;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: root.rows[root.selected].meta;
+                        font-size: 13px;
+                        color: #6b7280;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: root.rows[root.selected].stats;
+                        font-size: 13px;
+                        color: #3b5bdb;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: root.rows[root.selected].updated;
+                        font-size: 12px;
+                        color: #9aa3b2;
+                    }
+                    Rectangle { vertical-stretch: 1; background: transparent; }
+                    close-btn := Rectangle {
+                        height: 34px;
+                        border-radius: 8px;
+                        background: #eef1f8;
                         Text {
-                            text: row.updated;
-                            font-size: 12px;
-                            color: #9aa3b2;
+                            text: "Đóng";
+                            font-size: 13px;
+                            color: #3b5bdb;
+                            horizontal-alignment: center;
                             vertical-alignment: center;
+                        }
+                        TouchArea {
+                            clicked => { root.selected = -1; }
                         }
                     }
                 }

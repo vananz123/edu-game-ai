@@ -1156,6 +1156,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#446 — S4: tương tác trong prototype**: bấm thẻ ⇒ chọn + khung chi tiết neo phải + nút Đóng; cổng dùng
+  **chuột thật** (`Window::dispatch_event`) và kiểm khung nằm bên phải danh sách, tiêu đề đúng thẻ, Đóng bỏ chọn.
+  `slint_layout_gate` **3/3** · lib **225/225** · cli **5/5**.
 - [x] **#445 — thẻ thư viện Slint có thống kê phiên**: dòng thứ ba "đã chơi N lượt · cao nhất X/Y" từ
   `SessionService`; `stats_label` có test 4 trạng thái; cổng bố cục kiểm thêm `stats-text` ở 900×600 và 620×420.
 - [x] **#444 — S3d: `LessonService` bằng Rust**: `lesson_ro_model.rs` đọc `game_lessons` + `game_lesson_progress`

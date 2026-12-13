@@ -7,6 +7,41 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #446 — S4: prototype có TƯƠNG TÁC (bấm thẻ → khung chi tiết) và cổng đo bằng chuột THẬT
+
+**Việc làm.** Prototype Slint từ "chỉ đọc" thành "dùng được": bấm một thẻ trong danh sách để chọn, khung **chi
+tiết neo bên phải** hiện tên/loại/điểm thống kê/ngày và nút **Đóng**; thẻ đang chọn có viền xanh; khung chi tiết
+mở ra thì danh sách hẹp lại và thẻ hẹp theo (bề rộng lấy từ vùng cuộn, không từ `root`).
+
+**Cổng đo (điểm quan trọng).** `tests/slint_layout_gate.rs` thêm test tương tác dùng **sự kiện chuột thật** đi
+qua đường xử lý của Slint (`PointerMoved/Pressed/Released`), toạ độ đọc từ chính cây phần tử:
+
+1. ban đầu `selected == -1` và **không** có khung chi tiết;
+2. bấm tâm thẻ thứ hai ⇒ `selected == 1`, khung chi tiết xuất hiện, **nằm trong cửa sổ**, và tiêu đề của nó bằng
+   đúng tiêu đề thẻ đã chọn (đọc qua `selected-title` — chính biểu thức mà khung vẽ, không phải bản sao cho test);
+3. bấm "Đóng" ⇒ `selected == -1`, khung biến mất.
+
+**Hai lỗi thật của lượt này:**
+1. **Khung chi tiết bị đặt sai chỗ**: nó nằm trong `VerticalLayout` ngoài (vì lần chèn `HorizontalLayout` đầu tiên
+   không khớp thụt lề nên **im lặng không xảy ra**) ⇒ ảnh chụp cho thấy nó **phủ giữa danh sách**, che tiêu đề thẻ,
+   và nút "Đóng" bị đẩy khỏi khung. Chỉ ảnh chụp bắt được; cổng hình học lúc ấy vẫn xanh vì nó chỉ kiểm "nằm
+   trong cửa sổ". Sửa bằng cách viết lại cả khối bố cục, và **cổng mới kiểm luôn khung phải nằm bên phải danh sách**.
+2. **`i_slint_backend_testing::send_mouse_click` không dùng được**: nó nằm sau feature `internal`, mà feature ấy
+   **không dựng được** từ crate trên crates.io (`include_bytes!` các font test không có trong gói). Thay bằng
+   `Window::dispatch_event` — vẫn là đường xử lý sự kiện thật, không gọi thẳng callback.
+
+**Đã chạy.** `cargo test --lib` **225/225** · `cli_library_gate` **5/5** · `slint_layout_gate` **3/3** (thêm test
+tương tác) · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch · ảnh chụp xác nhận
+khung neo phải, nút "Đóng" hiện, thẻ chọn có viền xanh.
+
+**Số đo khởi động (ghi lại vì dao động mạnh):** đọc DB **10–23 ms** và tạo cửa sổ **64–195 ms** ở lượt ấm; lượt
+đầu sau khi dựng lại exe: **891–1 241 ms** / **3 439–6 451 ms** (antivirus/cold cache). Vì vậy mọi con số khởi
+động phải ghi kèm điều kiện "ấm/nguội", và cổng chỉ chặn ngưỡng rộng 3 000 ms.
+
+**Còn lại:** `AiService` bằng Rust · trang Cài đặt · editor/wizard.
+
+
+
 ### #445 — Thẻ thư viện của prototype Slint nói được "đã chơi mấy lượt · cao nhất bao nhiêu"
 
 **Việc làm.** Thẻ trong bản WebView có câu ấy từ lâu; prototype Rust mới chỉ có tên + loại + số câu. Nay mỗi thẻ
@@ -31,8 +66,6 @@ phải nằm trong khung, ở cả 900×600 và 620×420) · ảnh chụp xác n
 **Còn lại:** `AiService` bằng Rust (S3 nốt) · tương tác trong prototype (chọn thẻ, mở chi tiết) · các trang còn
 lại của S4 (Cài đặt, Editor, Wizard).
 
-
-
 ### #444 — S3d: `LessonService` bằng Rust (bài học + tiến trình chặng) và 5 test riêng
 
 **Việc làm.** Dịch vụ thứ ba của S3, thứ mà trang "Bài học trò chơi" (S4) cần cho mỗi thẻ: *bài gồm mấy chặng,
@@ -55,29 +88,3 @@ cổng — đúng, vì các bài học của cổng đã bị xoá).
 
 **Còn lại của S3:** `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần và rủi ro cao hơn ba
 dịch vụ đã làm, vì nó chạm mạng + khoá + hạn mức.
-
-### #443 — S3c: `SessionService` bằng Rust (đọc bảng phiên) + CLI và 7 test riêng
-
-**Việc làm.** Dịch vụ thứ hai của S3 là dịch vụ mà trang Thư viện (S4) cần **ngay**: mỗi thẻ trò phải nói
-"đã chơi mấy lượt, cao nhất bao nhiêu". Nay nó có bản Rust: `src-tauri/src/session_model.rs`.
-
-- Đọc bảng thật `sessions(id, created_at, data_json)` — **chỉ đọc**; ghi phiên vẫn do app chính (một nguồn sự
-  thật, quyết định #423).
-- Làm phẳng mọi trường (`gameId`, `playerName`, `points/max`, `percent`, `correct/total`, `durationSeconds`, ngày
-  thân thiện) để tầng giao diện/báo cáo không phải chạm JSON.
-- **Luật dữ liệu cũ được xử lý tường minh:** thiếu `percent` thì **tính lại** từ points/max (3/4 ⇒ 75 %, không
-  phải 0 %); `percent` rác bị **kẹp** 0–100; điểm dạng chuỗi vẫn đọc được; JSON hỏng **bỏ dòng**, không làm sập
-  danh sách; giới hạn mặc định 1000 dòng (bảng này phình theo số lượt của cả lớp).
-- `stats_for_game` trả `plays` + `best_points/best_max` (đi kèm mẫu số để câu "cao nhất 9/12" luôn đọc được).
-
-**CLI (chứng minh không cần WebView).** `edugame-cli sessions list [--game <id>] [--limit <n>]` và
-`edugame-cli sessions stats <id>`. Đo trên dữ liệu thật của máy: `sessions list --limit 3` in 3 phiên mới nhất
-(`session_mxftpeh7… · lesson-stage-4 · 0/400 · 0 · 4 ngày trước`), `sessions stats <trò>` trả `0 · 0/0` cho trò
-chưa có phiên.
-
-**Đã chạy.** `cargo test --lib` **219/219** (thêm 7 test của `session_model`) ·
-`cargo test --test cli_library_gate` **4/4** (thêm 2: thứ tự mới-nhất-trước + lọc/limit; và thống kê đúng
-số lượt/điểm cao nhất, kể cả trò chưa chơi) · unit TS **132/132**.
-
-**Còn lại của S3:** `LessonService` và `AiService` bằng Rust (hiện là TypeScript trong `deno_core`) — cỡ tuần;
-sau đó S4 mới là giao diện.

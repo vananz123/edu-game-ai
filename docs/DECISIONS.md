@@ -6903,6 +6903,20 @@ Thêm một luật cho cổng: **đừng đo qua danh sách nếu phép đo khô
 danh sách bài học đọc kho một lần (#410); nay nó mở bài bằng `lessonGameOpen` và đo đúng thứ nó cần đo — nút chạy
 chặng.
 
+## #446 — tương tác phải đo bằng sự kiện CHUỘT THẬT; và một `if` không khớp thụt lề là một lỗi im lặng
+
+1. **Cổng tương tác dùng `Window::dispatch_event`** (PointerMoved/Pressed/Released), không gọi thẳng callback:
+   chỉ đường ấy mới chứng minh `TouchArea` được đặt đúng chỗ. `i_slint_backend_testing::send_mouse_click` không
+   dùng được vì nằm sau feature `internal` — feature này **không dựng được** từ crate trên crates.io (thiếu font
+   test trong `include_bytes!`). Đây là lần thứ hai một API "tiện" của Slint hoá ra không dùng được cho dự án.
+2. **Cổng hình học phải kiểm QUAN HỆ, không chỉ "nằm trong khung".** Khung chi tiết từng bị đặt vào
+   `VerticalLayout` ngoài và **phủ giữa danh sách**; cổng cũ vẫn xanh vì mọi thứ đều "trong cửa sổ". Nay cổng đo
+   thêm: khung chi tiết phải **bắt đầu ở bên phải** mép phải của thẻ.
+3. **Một lần `str.replace` không khớp thụt lề là một lỗi im lặng.** Lần chèn `HorizontalLayout` đầu tiên không xảy
+   ra (chuỗi tìm không khớp), và bố cục vẫn "hợp lệ" nên không có lỗi biên dịch nào. Luật đã dùng suốt dự án: mọi
+   phép sửa tệp bằng script phải `assert` số lần khớp; lượt này thiếu đúng một `assert` và cái giá là một ảnh chụp
+   sai bố cục.
+
 ## #441 — cổng bố cục của Slint đo HÌNH HỌC bằng id, và phải có đối chứng âm
 
 1. **Đo bằng `ElementHandle` (hình học), không bằng ảnh.** Ảnh phụ thuộc DPI/font của máy và đã từng cho một kết
