@@ -1147,6 +1147,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#433 — chặng bài học qua player (S1.3b, phần 1)**: `player_launch` nhận snapshot `{ gameId, game }`
   qua cùng `validate_snapshot`; chặng gửi snapshot khi cờ bật; `player_bootstrap` có hạn + thử lại (hết cửa sổ
   chơi trắng). Cổng: `ui-player-flag-check` **4/4**, `ui-player-process-check` **13/13**, unit **132/132**.
+- [x] **#434 — phiên dạy 5 chặng trong player**: `ui-lesson-session-player-check` **7/7** — năm loại trò qua
+  chặng, `plays` từng chặng ≥ 1, không rò tiến trình, mở ~1,4 s/chặng (không chậm dần). Chưa chơi hết câu để
+  đi qua hộp "chuyển chặng"; chưa đo "Tiếp tục".
 - [x] **#433b — xác minh LIVE chặng-qua-player**: `ui-lesson-stage-player-check` **5/5** — dựng bài học
   2 chặng (quiz + matching) qua `saveGameLesson`, bấm "Mở bài học" → nút chạy chặng, đòi cửa sổ chơi mở đúng
   engine + tiêu đề từng chặng, đóng tiến trình sau mỗi chặng, dọn bài học. Vá lỗi cờ chỉ đọc ở thư viện.

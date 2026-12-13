@@ -7,6 +7,35 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #434 — Phiên dạy 5 chặng trong player: cổng live `ui-lesson-session-player-check` 7/7
+
+**Câu hỏi của một giáo viên.** Đi hết cả bài — năm chặng, năm loại trò — với player thì sao? Cổng #433b chỉ
+chứng minh MỘT chặng. Cổng mới dựng bài học **5 chặng** (quiz · scenario · matching · treasure-hunt · race) qua
+`saveGameLesson`, mở bài học, rồi bấm nút chạy **từng chặng một**, đo ba thứ mỗi lượt: sân chơi có mở không,
+**tiến trình chặng có được app chính ghi lại** không (`plays ≥ 1`), và tiến trình chơi đã đóng chưa.
+
+| Chặng | Loại | Thời gian mở |
+| --- | --- | --- |
+| stage-01 | quiz | 1 502 ms |
+| stage-02 | scenario | 1 395 ms |
+| stage-03 | matching | 1 354 ms |
+| stage-04 | treasure-hunt | 1 388 ms |
+| stage-05 | race | 1 361 ms |
+
+**Kết quả 7/7.** Cả năm chặng mở đúng trò (engine thật, đúng tiêu đề chặng), `plays` của từng chặng đều ≥ 1,
+không tiến trình mồ côi, cổng dọn sạch bài học.
+
+**Điều đáng ghi:** trong một phiên dạy, chặng mở **~1,4 s** — nhanh hơn nhiều so với **~4,0 s** khi mở từ thẻ
+thư viện (#431), vì WebView2 đã ấm. Thời gian cũng **không chậm dần** qua năm chặng (chênh lệch dưới 150 ms),
+tức tiến trình chơi đóng sạch sau mỗi chặng, không rò tài nguyên.
+
+**Đã chạy.** `check:ui-test-syntax` 0 · cổng mới **7/7** trên binary #433b (cờ bật).
+
+**Chưa làm.** Cổng bấm "chạy chặng" rồi **dừng tiến trình chơi** (`playerStop`) chứ chưa chơi hết câu để đi qua
+hộp "chuyển chặng" của sản phẩm · chưa đo "Tiếp tục" đúng câu đã dừng · cờ vẫn mặc định TẮT.
+
+
+
 ### #433b — Xác minh LIVE: chặng bài học mở đúng trò trong tiến trình player
 
 **Cổng mới `ui-lesson-stage-player-check` — 5/5.** Cổng tự dựng một bài học thật (2 chặng, hai loại trò khác
@@ -28,8 +57,6 @@ ngay với "Chặng 1, câu 1 chưa có câu hỏi" — cổng đầu tiên đã
 
 **Chưa làm.** Chưa đo "Tiếp tục" đúng câu đã dừng khi chặng chạy trong player (tiến trình chặng vẫn do app
 chính ghi lúc bấm chặng) · chưa thử bài học nhiều chặng liên tiếp trong một phiên dạy dài · cờ vẫn mặc định TẮT.
-
-
 
 ### #433 — Chặng của Bài học trò chơi chạy trong TIẾN TRÌNH player (vá khoảng trống #432)
 
@@ -59,26 +86,3 @@ chính ghi lúc bấm chặng) · chưa thử bài học nhiều chặng liên t
 **Chưa kiểm được.** Đường chặng-bài-học-qua-player mới chỉ có **test đọc mã nguồn**; chưa có fixture bài học
 (seed bài học cần AI/gọi giáo án), nên **chưa chạy live** — ghi rõ là chưa xác minh. Chưa đo "Tiếp tục" đúng câu
 đã dừng khi chặng chạy trong player (kênh tiến trình vẫn do app chính ghi lúc bấm chặng).
-
-### #432 — Khoảng trống đã biết: chặng của Bài học trò chơi CHƯA chạy qua player
-
-**Phát hiện khi chuẩn bị "phiên dạy 15 phút".** Cờ `EDUGAME_PLAYER_UI` mở player cho **thẻ thư viện**, nhưng
-**chặng của Bài học trò chơi** vẫn chạy `playGame(stage.game)` trong cửa sổ chính (`lesson-games/controller.ts`).
-Không thể chỉ đổi sang `playerLaunch` được, vì hai ràng buộc thật:
-
-1. `player_launch(app, game_id: String)` đọc trò **từ thư viện theo id**; trò của chặng chỉ sống trong bảng
-   `game_lessons` (id `lesson-stage-N`) ⇒ cửa sổ chơi sẽ mở ra lỗi "Không tìm thấy trò chơi".
-2. Chặng cần **tiến trình** (`game_lesson_progress`: `started` / `resume` / điểm từng chặng). IPC hiện chỉ có
-   một chiều vào (snapshot) và một chiều ra (`result`) — **không có kênh `progress`**.
-
-Vì vậy lượt này **giữ nguyên** hành vi và ghi khoảng trống thành test thay vì một dòng TODO:
-`tests/unit/lesson-stage-player-gap.test.ts` (**3 khẳng định**) đọc mã nguồn và chốt ba điều — chặng vẫn gọi
-`playGame`; chặng **không** gọi `playerLaunch` (một lần "vá nửa vời" sẽ hỏng âm thầm giữa giờ dạy); và
-`player_launch` **vẫn nhận id** (nếu chữ ký đổi sang snapshot thì test này phải được cập nhật — đó chính là
-lúc khoảng trống được vá).
-
-**Đã chạy.** `tsc` sạch · unit **131 → 132/132** · `check` sạch. Không đổi mã sản phẩm.
-
-**Còn lại để vá khoảng trống (một đợt riêng, S1.3b):** `player_launch` nhận **snapshot** (giữ `gameId` làm
-nhãn) · thêm kênh `progress` hai chiều cho player (hoặc app chính tự suy tiến trình từ `result` như đường
-lesson hiện tại) · và một phép đo: chặng 3 chơi qua player rồi "Tiếp tục" vẫn đúng câu đã dừng.

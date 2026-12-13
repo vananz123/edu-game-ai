@@ -6885,7 +6885,17 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #433b — cờ phải đọc được ở MỌI cửa vào, không phải cửa đầu tiên mà tôi nghĩ tới
+### #434 — phiên dạy nhiều chặng phải được ĐO như một chuỗi, không phải từng chặng rời
+
+Một cổng đo một chặng sẽ không bao giờ thấy ba kiểu hỏng của phiên dài: tiến trình chặng không được ghi, tiến
+trình chơi rò sau mỗi lượt, và thời gian mở chậm dần. Vì vậy #434 đo **chuỗi năm chặng liền nhau** trong một
+cửa sổ ứng dụng (năm loại trò khác nhau), và kiểm cả ba thứ sau mỗi chặng.
+
+Số đo đáng nhớ: chặng mở **~1,4 s** (trung bình 1 400 ms, chênh < 150 ms giữa các chặng) so với **~4,0 s** khi
+mở từ thẻ thư viện (#431). Nghĩa là phần lớn 4 s của lần mở đầu là **WebView2 khởi động nguội**, không phải
+công việc của sản phẩm — cùng kết luận với #431, nay có thêm bằng chứng từ phía "đã ấm".
+
+## #433b — cờ phải đọc được ở MỌI cửa vào, không phải cửa đầu tiên mà tôi nghĩ tới
 
 `window.egPlayerUi` được đọc lười ở lần bấm "Chơi" của THƯ VIỆN. Giáo viên dạy học vào thẳng trang **bài học**
 và bấm chạy chặng: cờ vẫn `undefined` ⇒ chặng lặng lẽ chạy trong cửa sổ chính, dù `EDUGAME_PLAYER_UI=1`.
