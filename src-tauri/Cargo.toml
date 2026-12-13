@@ -1,12 +1,15 @@
 [package]
 name = "edugame-studio-tauri"
 # Phiên bản theo dõi app Electron đang có; bump cùng lúc với package.json khi phát hành.
-version = "0.5.9"
+version = "0.5.10"
 description = "EduGame Studio - vỏ Tauri (thử nghiệm giai đoạn 1)"
 authors = ["EduGame Studio"]
 edition = "2021"
 rust-version = "1.99"
 publish = false
+# Có thêm `edugame-cli` (và `slint-preview`) trong crate này, nên phải nói rõ binary chính — nếu không
+# `cargo tauri build` báo "failed to find main binary" và bản phát hành không dựng được (#454).
+default-run = "edugame-studio-tauri"
 
 [lib]
 # Windows cần một lib rlib cho binary gọi vào, chuẩn của Tauri v2.

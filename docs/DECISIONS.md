@@ -7196,3 +7196,11 @@ Kèm theo: ô kéo-thả và nút phải **cùng một hàng, cùng chiều cao*
 - **Không có `--url` thì từ chối**, để một lệnh thử không vô tình gọi ra Internet.
 - **Chưa làm TLS** và nói thẳng trong thông báo lỗi. Gọi gateway `https://` phải chờ quyết định dùng `reqwest`
   (đang có trong cây phụ thuộc) thay vì `std::net`.
+
+## #454 — Bản phát hành phải được dựng bằng `cargo tauri build`, không phải `cargo build`
+
+- **Quyết định:** lần kiểm cuối trước khi phát hành **bắt buộc** gồm `cargo tauri build` (bundle). Lý do: thêm
+  `[[bin]]` phụ (#439/#442) làm Tauri báo `failed to find main binary`; `cargo check`/`cargo build` đều xanh nên lỗi
+  chỉ lộ ra đúng hôm phát hành. Nay đã thêm `default-run` và ghi lại ở đây.
+- **Quyết định:** release notes nói rõ phần nào **giáo viên dùng được** và phần nào chỉ là nền móng **chưa bật** —
+  để bản phát hành không ngụ ý nhiều hơn những gì nó làm.

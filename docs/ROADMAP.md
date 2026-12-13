@@ -1156,6 +1156,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#454 — Phát hành v0.5.10**: tăng phiên bản sáu chỗ, đẩy gateway (`/health` = 0.5.10), bộ cài **26,71 MiB**,
+  release notes `docs/releases/v0.5.10.md`. Sửa lỗi **chặn phát hành** do #439/#442 gây ra (`cargo tauri build` không
+  tìm thấy binary chính vì có thêm `[[bin]]`) bằng `default-run`.
 - [x] **#453 — S3 phần 2: transport HTTP thật**: POST + `Authorization` + đọc `Content-Length`/`chunked` + đo độ
   trễ + ánh xạ lỗi; token qua `--token-file` (không qua argv), không có `--url` thì từ chối; cổng `ai live` chạy trọn
   đường mạng trên **máy chủ giả loopback**. `cargo test --lib` **263/263** · `cli_library_gate` **11/11**.

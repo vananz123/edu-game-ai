@@ -7,6 +7,33 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #454 — Phát hành v0.5.10 (và một lỗi chặn phát hành do chính các nhát trước tạo ra)
+
+**Việc làm.** Chốt mốc #420–#453: tăng phiên bản ở **sáu chỗ** (`package.json`, `package-lock.json`,
+`src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `/health` của `server/index.ts`, `DEFAULT_VERSION` của worker +
+test canh nó), chạy lại toàn bộ cổng, dựng bộ cài, viết `docs/releases/v0.5.10.md`, đẩy gateway và tạo release.
+
+**Lỗi chặn phát hành (quan trọng):** `cargo tauri build` **thất bại** với
+`failed to find main binary, make sure you have a package > default-run`. Nguyên nhân: các nhát #442/#439 thêm
+`[[bin]] edugame-cli` và `[[bin]] slint-preview` vào cùng crate, nên Tauri không biết đâu là binary chính. Sửa:
+`default-run = "edugame-studio-tauri"` trong `[package]`. **Nếu không chạy đúng lệnh dựng bản phát hành thì lỗi này
+chỉ hiện ra đúng hôm phát hành** — nên `cargo tauri build` (không chỉ `cargo build`) phải nằm trong lần kiểm cuối.
+
+**Đo được.** Gateway `/health` = **0.5.10** sau khi đẩy worker · bộ cài
+`EduGame Studio (Tauri)_0.5.10_x64-setup.exe` · **26,71 MiB** · binary phát hành khởi động được với thư mục dữ liệu
+mới (chạy 10 giây, không lỗi, rồi tắt).
+
+**Cổng trước khi phát hành.** `tsc` sạch · unit TS **132/132** · `verify:css` **66/66** · `check:renderer-globals`
+**0 hàm chưa khai báo** (92/94 tệp, 11212 lời gọi) · `check:ui-test-syntax` 92 tệp không lỗi · `cargo test --lib`
+**263/263** · `cli_library_gate` **11/11** · `slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** ·
+`cargo check` mặc định sạch · `build:tauri` **214 tệp** · `cargo tauri build` OK.
+
+**Nói rõ bản phát hành này CÓ gì và KHÔNG có gì.** Có: trình chơi tách tiến trình (bật bằng biến môi trường) và ba
+lỗi thật đã sửa. **Không** có: giao diện Rust/Slint (prototype dựng riêng, feature tắt), sinh câu hỏi bằng AI trong
+ứng dụng, thanh toán.
+
+
+
 ### #453 — S3 phần 2: transport HTTP THẬT, đo được trên máy chủ giả (không tốn một đồng nào)
 
 **Việc làm.** `ai_http_transport.rs` — mã mạng thật cho `AiService`: dựng POST JSON, gắn `Authorization: Bearer`,
@@ -40,8 +67,6 @@ dựng trò từ bài giảng), gọi thật cần **token đăng nhập** của
 **chưa có lần gọi thật nào** và **chưa đo chi phí thật** của một lần sinh câu hỏi. Nút "Sinh câu hỏi" trong Slint
 chưa có.
 
-
-
 ### #452 — S3 phần 1: `AiService` bằng Rust, kiểm được **không cần mạng**
 
 **Việc làm.** `ai_service_model.rs` — mảnh cuối của S3, nhưng nhát này **cố ý chưa gọi mạng**. Mọi thứ nguy hiểm
@@ -73,32 +98,3 @@ fence, parse rác báo lỗi) · unit TS **132/132** · `cargo check` mặc đ�
 
 **Chưa làm (và phải làm trước khi bật):** chưa có transport HTTP thật (Gemini/gateway) · chưa đếm/hạn mức theo tài
 khoản · chưa có nút "Sinh câu hỏi" trong giao diện Slint · chưa đo chi phí một lần sinh.
-
-### #451 — S5c: ô GIẢI THÍCH trên giao diện + đổi THỨ TỰ câu; ba lần cổng bố cục bắt lỗi thật
-
-**Việc làm.** Trang Câu hỏi có thêm ô **Giải thích khi trả lời** (`q-explain-input`) và hai nút **Lên / Xuống**.
-Với ô giải thích, giao diện **giờ** gửi `Some(explain)` — trước đó nó cố ý gửi `None` để không xoá mất lời giải
-thích (#449); nay để trống nghĩa là giáo viên **chủ ý** xoá, và model bỏ hẳn khoá đó.
-
-**Mô hình `move_question`:** `-1` lên, `+1` xuống, `swap` hai câu (mã câu đi theo câu, không theo vị trí), và
-**không tự kẹp** ở đầu/cuối — báo "Câu này đã ở đầu/cuối danh sách." để giáo viên biết nút không làm gì thay vì
-tưởng đã đổi. CLI: `games move-question <id> --index N --delta -1|1` (delta khác ±1 ⇒ mã thoát 2).
-
-**Cổng bắt ba lỗi bố cục, cùng một gốc:**
-1. **Nút Lên/Xuống lọt vào hàng 2** (Xoá + Lên + Xuống + Xong = 430px) ⇒ ô nhập tràn phải (`x=524 w=430` trên
-   cửa sổ 900). Sửa: hàng thứ ba riêng cho Lên/Xuống.
-2. **Form cao quá khung** ở 900×600 ⇒ hàng nút cuối bị cắt dưới (`q-up-btn` y=598). Sửa: bốn nhãn rời thành
-   `placeholder-text` + `padding`/`spacing` gọn lại (bớt ~80px chiều cao).
-3. **Vòng lặp binding** khi thử `width: q-page.width - 324px` / `root.width - 524px` cho thẻ form — mọi cách lấy bề
-   rộng từ layout đều lặp (lần thứ tư trong dự án). Cách đúng ở đây là **để layout tự chia** và bỏ hẳn bề rộng ép.
-
-**Bài học ghi lại:** "thẻ tràn" không phải lỗi của thẻ — nó là **một hàng con quá rộng** hoặc **một nhãn Text không
-có `min-width: 0`**. Cách tìm nhanh: đặt id cho thẻ và từng hàng con rồi in `absolute_position()/size()` của các
-phần tử đó trong cổng (đã làm ở lượt này), thay vì đoán.
-
-**Đã chạy.** `cargo test --lib` **248 → 250/250** · `cli_library_gate` **8 → 9/9** · `slint_layout_gate` **7 → 8/8**
-(lần lượt với chuột thật cho cả Lên và Xuống) · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check`
-mặc định sạch. Ảnh `tests/ui/shots/slint-questions-move.png`: sáu nút ba hàng, ô giải thích có placeholder, không
-gì bị cắt.
-
-**Chưa làm.** Chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust.
