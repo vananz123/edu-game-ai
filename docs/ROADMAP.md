@@ -1144,6 +1144,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
 - [x] **#427 — 3 engine còn lại trong player**: fixture theo đúng luật kiểm định (treasure `question.prompt`
   + `options[{id,text}]` + `correctOptionId`; race `teams[{id,name}]` + `trackLength` + `maxRounds` + `cells`),
   cổng **13/13**, cổng tự dựng lại trạng thái giữa các nhóm phép đo.
+- [x] **#430 — cổng đường sản phẩm cho cờ**: `ui-player-flag-check` bấm "Chơi ngay" của thẻ thư viện cho
+  **năm loại trò** (quiz/scenario/matching/treasure-hunt/race), đòi engine thật, đóng tiến trình sau mỗi ván,
+  dọn dữ liệu; từ chối chạy (exit 3) khi cờ tắt. **4/4**.
 - [x] **#429 — chốt `player.html` bằng unit test** (`tests/unit/player-page.test.ts`, 6 khẳng định): tập con
   của `index.html` · giữ thứ tự nạp · không script quản lý · shim đầu/app cuối · hai gốc DOM · không script nội
   tuyến/không CDN. Unit **131/131**; đo lại thời gian mở **4 035 ms** (trước 4 111 ms).

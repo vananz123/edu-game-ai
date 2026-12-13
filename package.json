@@ -26,6 +26,7 @@
     "check:typography-ui": "node tests/ui/ui-typography-readability-check.js",
     "check:lesson-chat-ui": "node tests/ui/ui-lesson-chat-check.js",
     "check:player-process-ui": "node tests/ui/ui-player-process-check.js",
+    "check:player-flag-ui": "node tests/ui/ui-player-flag-check.js",
     "check:about-ui": "node tests/ui/ui-about-check.js",
     "check:chrome-icons-ui": "node tests/ui/ui-chrome-icons-check.js",
     "check:project-selection-ui": "node tests/ui/ui-project-selection-check.js",

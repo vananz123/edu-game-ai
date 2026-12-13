@@ -6885,7 +6885,20 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #429 — danh sách script của player là một HỢP ĐỒNG, không phải một bản sao
+### #430 — cổng đo một CẤU HÌNH thì phải TỪ CHỐI khi thiếu cấu hình, và phải bấm đúng nút của giáo viên
+
+1. **Cổng cờ thoát mã 3 khi cờ tắt**, kèm câu giải thích, thay vì báo đỏ. Một cổng chỉ có nghĩa dưới
+   `EDUGAME_PLAYER_UI=1`; chạy nó ở cấu hình khác mà ra đỏ là dạy người đọc bỏ qua cổng.
+2. **Bấm đúng nút sản phẩm** (`[data-action=play]` trên thẻ thư viện), không gọi `playerLaunch` trực tiếp — nếu
+   không thì cổng chỉ lặp lại `ui-player-process-check` và không chứng minh được đường của giáo viên.
+3. **Đọc lại kho trước khi vẽ danh sách**: lần chạy đầu, cả năm trò đều "không thấy nút Chơi của thẻ" vì thẻ vẽ
+   từ `state.db` cũ. Đây là cùng họ lỗi #410 (danh sách đọc kho một lần); cổng phải `refreshDb()` + chờ thẻ,
+   không được `sleep()` một con số cố định.
+
+Kết quả: năm loại trò (`quiz`, `scenario`, `matching`, `treasure-hunt`, `race`) đều mở sân chơi thật trong tiến
+trình player bằng nút "Chơi" khi cờ bật.
+
+## #429 — danh sách script của player là một HỢP ĐỒNG, không phải một bản sao
 
 `player.html` chép 48 script từ `index.html` và bỏ 46. Bản sao kiểu đó trôi ngay khi ai đó thêm một script
 mới vào ứng dụng chính (player thiếu hàm ⇒ sân chơi chết lúc chạy, không phải lúc build), hoặc khi ai đó "tiện
