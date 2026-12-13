@@ -13,7 +13,11 @@ fn seed(dir: &std::path::Path) {
     std::fs::create_dir_all(dir).expect("tạo thư mục tạm");
     let connection = Connection::open(dir.join("edugame.sqlite")).expect("mở sqlite");
     connection
-        .execute_batch("CREATE TABLE games (id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at TEXT NOT NULL);")
+        // Bảng games đúng hình dạng thật (đủ cột để `games set-meta` cập nhật được cả cột tiêu đề).
+        .execute_batch(
+            "CREATE TABLE games (id TEXT PRIMARY KEY, title TEXT, subject TEXT, grade TEXT, topic TEXT,
+               template TEXT, created_at TEXT, updated_at TEXT, data_json TEXT NOT NULL);",
+        )
         .expect("tạo bảng games");
     // Bài học nhiều chặng: nội dung và tiến trình ở HAI bảng, đúng như #385 quy định.
     connection
@@ -57,14 +61,15 @@ fn seed(dir: &std::path::Path) {
             .expect("gieo phiên");
     }
     let rows = [
-        ("g1", r#"{"id":"g1","title":"Ôn tập Thủ đô","template":"quiz","questions":[{},{}]}"#, "2026-12-13T09:00:00.000Z"),
-        ("g2", r#"{"id":"g2","title":"Ghép cặp Mặt trời","template":"matching","matchingGame":{"pairs":[{},{}]}}"#, "2026-12-12T09:00:00.000Z"),
+        ("g1", "Ôn tập Thủ đô", "Toán", "4", "quiz", r#"{"id":"g1","title":"Ôn tập Thủ đô","template":"quiz","questions":[{},{}]}"#, "2026-12-13T09:00:00.000Z"),
+        ("g2", "Ghép cặp Mặt trời", "Tự nhiên", "3", "matching", r#"{"id":"g2","title":"Ghép cặp Mặt trời","template":"matching","matchingGame":{"pairs":[{},{}]}}"#, "2026-12-12T09:00:00.000Z"),
     ];
-    for (id, json, updated) in rows {
+    for (id, title, subject, grade, template, json, updated) in rows {
         connection
             .execute(
-                "INSERT INTO games (id, data_json, updated_at) VALUES (?1, ?2, ?3)",
-                rusqlite::params![id, json, updated],
+                "INSERT INTO games (id, title, subject, grade, topic, template, created_at, updated_at, data_json)
+                 VALUES (?1, ?2, ?3, ?4, '', ?5, ?6, ?6, ?7)",
+                rusqlite::params![id, title, subject, grade, template, updated, json],
             )
             .expect("gieo dòng");
     }
@@ -213,5 +218,51 @@ fn cli_liệt_kê_bài_học_kèm_tiến_trình_từng_chặng() {
     // Cột: id, title, subject, grade, stages, minutes, progress, updated
     assert!(line.starts_with("l1	Bài 3 chặng	Toán	4	3	25	"), "cột sai thứ tự: {line:?}");
     assert!(line.contains("đã xong 2/3 chặng"), "phải đọc được tiến trình: {line:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// S4 — `games set-meta` phải LƯU THẬT ba trường và **không** làm mất câu hỏi của trò.
+#[test]
+fn cli_sửa_tiêu_đề_môn_lớp_và_giữ_nguyên_câu_hỏi() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-edit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    let output = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games")
+        .arg("set-meta")
+        .arg("g1")
+        .arg("--title")
+        .arg("  Ôn tập Thủ đô (sửa) ")
+        .arg("--subject")
+        .arg("Lịch sử")
+        .arg("--grade")
+        .arg("5")
+        .arg("--data-dir")
+        .arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(output.status.success(), "edugame-cli lỗi: {}", String::from_utf8_lossy(&output.stderr));
+    let text = String::from_utf8(output.stdout).expect("stdout UTF-8");
+    assert!(text.starts_with("g1	Ôn tập Thủ đô (sửa)	Lịch sử	5	quiz	2"), "phải in trạng thái sau khi lưu: {text:?}");
+
+    // Đọc lại từ đĩa: cột tiêu đề đổi, câu hỏi còn nguyên, trò khác không bị đụng.
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở lại sqlite");
+    let title: String = connection.query_row("SELECT title FROM games WHERE id='g1'", [], |row| row.get(0)).unwrap();
+    assert_eq!(title, "Ôn tập Thủ đô (sửa)");
+    let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='g1'", [], |row| row.get(0)).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(value["questions"].as_array().unwrap().len(), 2, "câu hỏi phải còn nguyên");
+    assert_eq!(value["subject"], "Lịch sử");
+    let other: String = connection.query_row("SELECT title FROM games WHERE id='g2'", [], |row| row.get(0)).unwrap();
+    assert_eq!(other, "Ghép cặp Mặt trời");
+
+    // Tiêu đề rỗng bị từ chối và không đổi gì.
+    let rejected = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("set-meta").arg("g1").arg("--title").arg("   ").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(rejected.status.code(), Some(1), "tiêu đề rỗng phải bị từ chối");
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("không được để trống"));
     let _ = std::fs::remove_dir_all(&dir);
 }

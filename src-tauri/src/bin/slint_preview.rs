@@ -11,6 +11,7 @@
 //!   `window=<ms>`  tạo cửa sổ Slint (chưa vẽ)
 //!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
 
+use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game, stats_label};
 use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
@@ -69,6 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(|row: &LibraryRowData| {
             let mine: Vec<_> = sessions.iter().filter(|session| session.game_id == row.id).cloned().collect();
             LibraryRow {
+                id: row.id.clone().into(),
                 title: row.title.clone().into(),
                 meta: row.meta.clone().into(),
                 updated: row.updated.clone().into(),
@@ -95,6 +97,60 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
        giao diện quay về giá trị cũ thay vì hiện một lựa chọn không tồn tại. */
     let ui_weak = ui.as_weak();
     let settings_for_cb = settings_path.clone();
+    /* S4 — Sửa trò: `open-editor` đọc trò THẬT rồi đổ vào form; `save-meta` ghi thật vào `games.data_json`.
+       Trạng thái "đang sửa trò nào" nằm ở Rust (không phải ở giao diện) để không có hai nguồn sự thật. */
+    let editing: std::rc::Rc<std::cell::RefCell<Option<String>>> = std::rc::Rc::new(std::cell::RefCell::new(None));
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_open = db_path.clone();
+        let editing_for_open = editing.clone();
+        ui.on_open_editor(move |game_id| {
+            let id = game_id.to_string();
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match read_game(&db_for_open, &id) {
+                Ok(Some(edit)) => {
+                    ui.set_edit_title(edit.title.into());
+                    ui.set_edit_subject(edit.subject.into());
+                    ui.set_edit_grade(edit.grade.into());
+                    ui.set_edit_message("".into());
+                    *editing_for_open.borrow_mut() = Some(id);
+                    ui.set_page(2);
+                }
+                Ok(None) => ui.set_edit_message("Không tìm thấy trò chơi này.".into()),
+                Err(error) => ui.set_edit_message(format!("Không đọc được trò chơi: {error}").into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_save = db_path.clone();
+        let editing_for_save = editing.clone();
+        ui.on_save_meta(move |title, subject, grade| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_save.borrow().clone() else {
+                ui.set_edit_message("Chưa chọn trò chơi để sửa.".into());
+                return;
+            };
+            match save_meta(&db_for_save, &id, title.as_str(), subject.as_str(), grade.as_str()) {
+                Ok(edit) => {
+                    // Hiện lại đúng thứ đã nằm trên đĩa (tên đã cắt khoảng trắng), không phải thứ đang gõ.
+                    ui.set_edit_title(edit.title.clone().into());
+                    ui.set_edit_subject(edit.subject.into());
+                    ui.set_edit_grade(edit.grade.into());
+                    ui.set_edit_message(format!("Đã lưu · {} câu hỏi giữ nguyên", edit.question_count).into());
+                }
+                Err(error) => ui.set_edit_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_back_to_library(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_page(0);
+            }
+        });
+    }
     ui.on_set_density(move |value| {
         let _ = set_density(&settings_for_cb, value.as_str());
         let reread = read_view(&settings_for_cb);
@@ -104,9 +160,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     /* Chọn sẵn một thẻ khi chụp ảnh kiểm: `EDUGAME_SLINT_SELECT=1` mở khung chi tiết ngay, để ảnh chụp chứng
        minh được cả trạng thái đã chọn (bấm chuột thật thì cổng `slint_layout_gate` đã đo). */
-    /* Mở thẳng trang Cài đặt khi chụp ảnh kiểm: `EDUGAME_SLINT_PAGE=1`. */
-    if std::env::var("EDUGAME_SLINT_PAGE").ok().as_deref() == Some("1") {
-        ui.set_page(1);
+    /* Mở thẳng một trang khi chụp ảnh kiểm: `EDUGAME_SLINT_PAGE=1` (Cài đặt) hoặc `=2` (Sửa trò). */
+    if let Ok(raw) = std::env::var("EDUGAME_SLINT_PAGE") {
+        match raw.trim().parse::<i32>() {
+            Ok(page @ 0..=2) => ui.set_page(page),
+            _ => {}
+        }
     }
     if let Ok(raw) = std::env::var("EDUGAME_SLINT_SELECT") {
         if let Ok(index) = raw.trim().parse::<i32>() {

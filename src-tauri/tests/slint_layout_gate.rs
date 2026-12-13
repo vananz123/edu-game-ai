@@ -22,12 +22,14 @@ const WINDOW_H: f32 = 600.0;
 fn sample_rows() -> Vec<LibraryRow> {
     vec![
         LibraryRow {
+            id: "g1".into(),
             title: "Ôn tập Thủ đô — một tiêu đề rất dài để chắc chắn rằng nó phải bị cắt bằng dấu ba chấm chứ không đẩy cả trang ra ngoài cửa sổ".into(),
             meta: "Trắc nghiệm · 8 câu".into(),
             updated: "Hôm nay".into(),
             stats: "đã chơi 3 lượt · cao nhất 9/12".into(),
         },
         LibraryRow {
+            id: "g2".into(),
             title: "Ghép cặp Mặt trời".into(),
             meta: "Ghép cặp · 2 cặp".into(),
             updated: "3 ngày trước".into(),
@@ -272,4 +274,69 @@ fn bấm_cài_đặt_thì_đổi_trang_và_chọn_được_mật_độ_hiển_th
     let csize = compact.size();
     click_at(&ui, cpos.x + csize.width / 2.0, cpos.y + csize.height / 2.0);
     assert_eq!(*received.borrow(), "compact", "bấm 'Gọn' phải gọi set-density(\"compact\")");
+}
+
+/// S4 — TRANG SỬA TRÒ: mở từ khung chi tiết (callback mang ĐÚNG mã trò), các ô nằm trong khung, và bấm "Lưu" thì
+/// sản phẩm nhận đúng ba giá trị (Rust mới là nơi ghi tệp).
+#[test]
+fn mở_được_trang_sửa_trò_và_lưu_được_ba_trường() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+
+    // Mở khung chi tiết rồi bấm "Sửa trò": callback phải mang mã trò của thẻ đang chọn.
+    ui.set_selected(0);
+    let opened: std::rc::Rc<std::cell::RefCell<String>> = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+    let sink = opened.clone();
+    ui.on_open_editor(move |id| { *sink.borrow_mut() = id.to_string(); });
+    let edit_btn = single(&ui, "edit-btn");
+    let pos = edit_btn.absolute_position();
+    let size = edit_btn.size();
+    click_at(&ui, pos.x + size.width / 2.0, pos.y + size.height / 2.0);
+    assert_eq!(*opened.borrow(), "g1", "nút Sửa trò phải gửi mã trò của thẻ đang chọn");
+
+    // Trang Sửa do Rust mở (nó đọc trò thật rồi mới chuyển trang); ở test ta đặt thẳng trạng thái.
+    ui.set_page(2);
+    ui.set_edit_title("Ôn tập Thủ đô (sửa)".into());
+    ui.set_edit_subject("Lịch sử".into());
+    ui.set_edit_grade("5".into());
+    assert!(!find(&ui, "editor-title").is_empty(), "trang Sửa phải có tiêu đề");
+    for id in ["title-input", "subject-input", "grade-input", "save-btn", "cancel-btn"] {
+        let element = single(&ui, id);
+        let position = element.absolute_position();
+        let dimensions = element.size();
+        assert!(dimensions.width > 0.0 && dimensions.height > 0.0, "'{id}' không có kích thước");
+        assert!(
+            position.x >= 0.0 && position.x + dimensions.width <= WINDOW_W + 0.5,
+            "'{id}' tràn phải: x={} w={}",
+            position.x,
+            dimensions.width
+        );
+        assert!(
+            position.y >= 0.0 && position.y + dimensions.height <= WINDOW_H + 0.5,
+            "'{id}' tràn dưới: y={} h={}",
+            position.y,
+            dimensions.height
+        );
+    }
+
+    // Bấm "Lưu": sản phẩm nhận đúng ba giá trị đang có trong form.
+    let saved: std::rc::Rc<std::cell::RefCell<(String, String, String)>> =
+        std::rc::Rc::new(std::cell::RefCell::new((String::new(), String::new(), String::new())));
+    let saved_sink = saved.clone();
+    ui.on_save_meta(move |title, subject, grade| {
+        *saved_sink.borrow_mut() = (title.to_string(), subject.to_string(), grade.to_string());
+    });
+    let save = single(&ui, "save-btn");
+    let spos = save.absolute_position();
+    let ssize = save.size();
+    click_at(&ui, spos.x + ssize.width / 2.0, spos.y + ssize.height / 2.0);
+    let (t, su, g) = saved.borrow().clone();
+    assert_eq!((t.as_str(), su.as_str(), g.as_str()), ("Ôn tập Thủ đô (sửa)", "Lịch sử", "5"));
+
+    // "Quay lại" đóng trang sửa.
+    ui.on_back_to_library(|| {});
+    let cancel = single(&ui, "cancel-btn");
+    let cpos = cancel.absolute_position();
+    let csize = cancel.size();
+    click_at(&ui, cpos.x + csize.width / 2.0, cpos.y + csize.height / 2.0);
 }

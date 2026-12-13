@@ -12,6 +12,7 @@
 //!
 //! Định dạng ra: TAB giữa các cột (máy đọc được). Cùng định dạng ấy là thứ `tests/cli_library_gate.rs` kiểm.
 
+use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game};
 use edugame_studio_tauri_lib::slint_model::read_library;
@@ -20,7 +21,9 @@ use std::process::ExitCode;
 const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edugame-data>]
      edugame-cli sessions list [--game <id>] [--limit <n>] [--data-dir <thư mục edugame-data>]
      edugame-cli sessions stats <id> [--data-dir <thư mục edugame-data>]
-     edugame-cli lessons list [--data-dir <thư mục edugame-data>]";
+     edugame-cli lessons list [--data-dir <thư mục edugame-data>]
+     edugame-cli games show <id> [--data-dir <thư mục edugame-data>]
+     edugame-cli games set-meta <id> --title <tiêu đề> [--subject <môn>] [--grade <lớp>] [--data-dir <dir>]";
 
 /// Thư mục dữ liệu mặc định của bản Tauri: `%APPDATA%\vn.edugame.studio.tauri\edugame-data`.
 fn default_data_dir() -> Result<std::path::PathBuf, String> {
@@ -50,6 +53,9 @@ fn main() -> ExitCode {
     let mut game_filter: Option<String> = None;
     let mut limit: usize = 1000;
     let mut positional: Vec<String> = Vec::new();
+    let mut title_arg: Option<String> = None;
+    let mut subject_arg: Option<String> = None;
+    let mut grade_arg: Option<String> = None;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -60,6 +66,36 @@ fn main() -> ExitCode {
                 }
                 None => {
                     eprintln!("--data-dir cần một đường dẫn");
+                    return ExitCode::from(2);
+                }
+            },
+            "--title" => match args.get(index + 1) {
+                Some(value) => {
+                    title_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--title cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--subject" => match args.get(index + 1) {
+                Some(value) => {
+                    subject_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--subject cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--grade" => match args.get(index + 1) {
+                Some(value) => {
+                    grade_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--grade cần một giá trị");
                     return ExitCode::from(2);
                 }
             },
@@ -141,6 +177,46 @@ fn main() -> ExitCode {
                 ExitCode::from(1)
             }
         },
+        ("games", "show") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("games show cần mã trò");
+                return ExitCode::from(2);
+            };
+            match read_game(&db, &game_id) {
+                Ok(Some(edit)) => {
+                    println!("{}	{}	{}	{}	{}	{}", edit.id, edit.title, edit.subject, edit.grade, edit.template, edit.question_count);
+                    ExitCode::SUCCESS
+                }
+                Ok(None) => {
+                    eprintln!("edugame-cli: không tìm thấy trò chơi {game_id}");
+                    ExitCode::from(1)
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        ("games", "set-meta") => {
+            let Some(game_id) = positional.first().cloned() else {
+                eprintln!("games set-meta cần mã trò");
+                return ExitCode::from(2);
+            };
+            let Some(title) = title_arg.clone() else {
+                eprintln!("games set-meta cần --title");
+                return ExitCode::from(2);
+            };
+            match save_meta(&db, &game_id, &title, subject_arg.as_deref().unwrap_or(""), grade_arg.as_deref().unwrap_or("")) {
+                Ok(edit) => {
+                    println!("{}	{}	{}	{}	{}	{}", edit.id, edit.title, edit.subject, edit.grade, edit.template, edit.question_count);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
         ("lessons", "list") => match read_lessons(&db, now) {
             Ok(rows) => {
                 for row in rows {

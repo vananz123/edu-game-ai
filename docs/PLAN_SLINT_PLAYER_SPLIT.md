@@ -190,6 +190,9 @@ lớn** và chỉ nên bắt đầu sau khi S2 trả lời được câu hỏi v
   cao nhất X/Y"* (từ `SessionService`); bấm thẻ ⇒ khung chi tiết neo bên phải; tiếng Việt đúng; 125/150 % đọc được.
 - **Cài đặt**: đọc `settings.json` thật (mode/provider/model/hasKey — không bao giờ đọc nội dung khoá), ghi **duy
   nhất** `slintPreview.density` theo kiểu trộn + đổi tên nguyên tử; tệp hỏng được sao lưu chứ không ghi đè.
+- **Cài đặt**: (như trên) .
+- **Sửa trò**: sửa **tiêu đề / môn / lớp** và **lưu thật** vào `games.data_json` (một transaction, trộn — câu hỏi và
+  minh hoạ nguyên vẹn). Đây là trang đầu tiên **ghi** dữ liệu thật của giáo viên từ giao diện Rust.
 
 Đo (lượt ấm): đọc DB **10–23 ms**, tạo cửa sổ **64–195 ms** (lượt nguội sau khi dựng lại exe: tới 1,2 s / 6,5 s).
 Cổng tự động: `slint_preview_gate` **2/2** · `slint_layout_gate` **4/4** (gồm click thật + bố cục + trang Cài đặt) ·

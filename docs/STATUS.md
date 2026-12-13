@@ -7,6 +7,40 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #448 — S4 trang thứ ba: SỬA TRÒ bằng Slint và LƯU THẬT vào `games.data_json`
+
+**Việc làm.** Đây là mốc mà prototype từ "xem được" thành "làm việc thật": từ khung chi tiết bấm **Sửa trò** ⇒
+trang Sửa mở với dữ liệu thật của trò đó ⇒ sửa **tiêu đề / môn / lớp** ⇒ **Lưu** ⇒ ghi vào
+`edugame.sqlite` (`games.data_json` + ba cột `title/subject/grade` + `updated_at`), **trong một transaction**.
+
+**Ba luật an toàn của `game_edit_model` (đều có test):**
+1. **Trộn, không thay:** chỉ ba khoá được đặt; `questions`, hình minh hoạ và mọi khoá khác **nguyên vẹn** — test
+   đọc lại `data_json` từ đĩa và so số câu hỏi + `illustration.scene`.
+2. **Kiểm trước khi mở transaction:** tiêu đề rỗng hoặc dài quá 120 ký tự bị từ chối, tệp không đổi.
+3. **Không có trò ⇒ lỗi rõ ràng**, không `INSERT`: một lần gõ nhầm id không sinh ra trò rác (test đếm số dòng).
+
+**CLI (đo được, không cần giao diện):** `edugame-cli games show <id>` và
+`edugame-cli games set-meta <id> --title … [--subject …] [--grade …]`. Cổng `cli_library_gate` thêm test:
+sửa `g1` ⇒ in trạng thái sau khi lưu, cột `title` đổi, **2 câu hỏi còn nguyên**, trò `g2` không bị đụng, và tiêu đề
+rỗng bị từ chối (mã thoát 1).
+
+**Trang Slint:** `title-input`/`subject-input`/`grade-input` (`LineEdit`), nút **Lưu** gọi `save-meta(...)`, nút
+**Quay lại** đóng trang; trạng thái "đang sửa trò nào" giữ ở **Rust**, để giao diện không thành nguồn sự thật thứ
+hai. Cổng `slint_layout_gate` thêm test: bấm "Sửa trò" ⇒ callback mang **đúng mã trò** của thẻ đang chọn; các ô
+nằm trong khung; bấm "Lưu" ⇒ sản phẩm nhận đúng ba giá trị.
+
+**Đã chạy.** `cargo test --lib` **232 → 237/237** (thêm 5 test `game_edit_model`) · `cli_library_gate` **5 → 6/6** ·
+`slint_layout_gate` **4 → 5/5** · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+Ảnh chụp trang Sửa trò xác nhận đúng bố cục, không tràn.
+
+**Một báo động giả của công cụ:** mô hình đọc ảnh nói nhãn là "Lóp" thay vì "Lớp"; kiểm mã nguồn thì là **"Lớp"**
+đúng — sai do OCR, không phải lỗi sản phẩm. Ghi lại vì kết luận từ ảnh luôn phải đối chiếu nguồn.
+
+**Chưa làm.** Chưa sửa **câu hỏi** (S5, cần trình soạn đầy đủ) · chưa có thông báo khi ghi thất bại giữa phiên ·
+`AiService` bằng Rust chưa làm.
+
+
+
 ### #447 — S4 trang thứ hai: CÀI ĐẶT bằng Slint, đọc `settings.json` thật, ghi DUY NHẤT khoá của prototype
 
 **Việc làm.** Prototype có thanh điều hướng hai mục (Thư viện · Cài đặt). Trang Cài đặt hiện **đúng những gì app
@@ -33,8 +67,6 @@ hiện `online · gemini · gemini-3.5-flash-lite · đã lưu (đã mã hoá)`,
 chữ nào bị cắt.
 
 **Chưa làm.** Chưa có ô nhập liệu (mới có lựa chọn), chưa có trang Editor/Wizard · `AiService` bằng Rust chưa làm.
-
-
 
 ### #446 — S4: prototype có TƯƠNG TÁC (bấm thẻ → khung chi tiết) và cổng đo bằng chuột THẬT
 
@@ -73,27 +105,3 @@ khung neo phải, nút "Đóng" hiện, thẻ chọn có viền xanh.
 động phải ghi kèm điều kiện "ấm/nguội", và cổng chỉ chặn ngưỡng rộng 3 000 ms.
 
 **Còn lại:** `AiService` bằng Rust · trang Cài đặt · editor/wizard.
-
-### #445 — Thẻ thư viện của prototype Slint nói được "đã chơi mấy lượt · cao nhất bao nhiêu"
-
-**Việc làm.** Thẻ trong bản WebView có câu ấy từ lâu; prototype Rust mới chỉ có tên + loại + số câu. Nay mỗi thẻ
-Slint có **dòng thứ ba** lấy từ `SessionService` (module của #443, không đọc SQL tại chỗ):
-
-| Dữ liệu thật trên máy | Câu hiện ra |
-| --- | --- |
-| trò đã chơi 1 lượt, 100/100 | `đã chơi 1 lượt · cao nhất 100/100` |
-| trò chưa có phiên | `chưa có lượt chơi nào` |
-
-`stats_label` là hàm thuần, có test cho **bốn trạng thái dễ sai**: chưa chơi · đúng **1 lượt** (số ít, không
-"1 lượt chơi") · nhiều lượt kèm mẫu số · mẫu số 0 của dữ liệu cũ (không được hiện "cao nhất 0/0").
-
-**Đã chạy.** `cargo test --lib session_model` **8/8** · cổng bố cục
-`cargo test --features slint-preview --test slint_layout_gate` **2/2** (thêm `stats-text` vào danh sách phần tử
-phải nằm trong khung, ở cả 900×600 và 620×420) · ảnh chụp xác nhận dòng xanh hiện đúng, không bị cắt.
-
-**Quan sát chưa xử lý.** Trong ảnh chụp có một **vệt dọc mảnh ở mép phải thẻ đầu** (nghi là track cuộn của
-`ScrollView`). Nó không cắt chữ và không làm cổng đỏ, nhưng là thứ người dùng sẽ thấy — ghi lại để xử lý khi làm
-đẹp S4, không phải bỏ qua.
-
-**Còn lại:** `AiService` bằng Rust (S3 nốt) · tương tác trong prototype (chọn thẻ, mở chi tiết) · các trang còn
-lại của S4 (Cài đặt, Editor, Wizard).

@@ -10,9 +10,11 @@
 //
 // `ScrollView` nằm trong bộ widget chuẩn của Slint (`std-widgets`), không phải phần tử dựng sẵn.
 
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, LineEdit } from "std-widgets.slint";
 
 export struct LibraryRow {
+    /// Mã trò — mọi thao tác (mở, sửa) cần nó; không đọc lại từ danh sách.
+    id: string,
     title: string,
     meta: string,
     updated: string,
@@ -56,6 +58,19 @@ export component LibraryWindow inherits Window {
     in property <string> density: "comfortable";
     /// Gọi khi người dùng bấm một mật độ. Rust ghi tệp rồi đặt lại `density`.
     callback set-density(string);
+
+    // --- trang Sửa trò -------------------------------------------------------------------------------
+    /// Ba trường sửa được. Rust đổ dữ liệu thật vào trước khi chuyển trang (xem `open-editor`).
+    in-out property <string> edit-title;
+    in-out property <string> edit-subject;
+    in-out property <string> edit-grade;
+    /// "Đã lưu" / lỗi — do Rust đặt sau khi ghi tệp, nên giao diện không tự báo thành công.
+    in property <string> edit-message;
+    /// Người dùng bấm "Sửa trò" ở khung chi tiết: Rust đọc trò, đổ vào ba trường, rồi mở trang Sửa.
+    callback open-editor(string);
+    /// Người dùng bấm "Lưu": Rust kiểm + ghi thật vào `games.data_json`.
+    callback save-meta(string, string, string);
+    callback back-to-library();
 
     HorizontalLayout {
         // --- thanh điều hướng: hai mục của bản thật (rút gọn) -------------------------------------------
@@ -279,6 +294,21 @@ export component LibraryWindow inherits Window {
                                 color: #9aa3b2;
                             }
                             Rectangle { vertical-stretch: 1; background: transparent; }
+                            edit-btn := Rectangle {
+                                height: 34px;
+                                border-radius: 8px;
+                                background: #3b5bdb;
+                                Text {
+                                    text: "Sửa trò";
+                                    font-size: 13px;
+                                    color: #ffffff;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => { root.open-editor(root.rows[root.selected].id); }
+                                }
+                            }
                             close-btn := Rectangle {
                                 height: 34px;
                                 border-radius: 8px;
@@ -423,6 +453,88 @@ export component LibraryWindow inherits Window {
                                     vertical-alignment: center;
                                 }
                                 TouchArea { clicked => { root.set-density("compact"); } }
+                            }
+                        }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; background: transparent; }
+            }
+
+            // === TRANG SỬA TRÒ ======================================================================
+            if root.page == 2 : VerticalLayout {
+                spacing: 12px;
+                editor-title := Text {
+                    text: "Sửa trò chơi";
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: #1b2033;
+                }
+                Text {
+                    text: "Chỉ đổi tên, môn, lớp. Câu hỏi và hình minh hoạ giữ nguyên.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                Rectangle {
+                    border-radius: 12px;
+                    background: #ffffff;
+                    border-width: 1px;
+                    border-color: #e5e7eb;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+                        Text { text: "Tiêu đề"; font-size: 12px; color: #6b7280; }
+                        title-input := LineEdit {
+                            text: root.edit-title;
+                            edited(text) => { root.edit-title = text; }
+                        }
+                        Text { text: "Môn"; font-size: 12px; color: #6b7280; }
+                        subject-input := LineEdit {
+                            text: root.edit-subject;
+                            edited(text) => { root.edit-subject = text; }
+                        }
+                        Text { text: "Lớp"; font-size: 12px; color: #6b7280; }
+                        grade-input := LineEdit {
+                            text: root.edit-grade;
+                            edited(text) => { root.edit-grade = text; }
+                        }
+                        if root.edit-message != "" : Text {
+                            text: root.edit-message;
+                            font-size: 12px;
+                            color: #067647;
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            save-btn := Rectangle {
+                                width: 140px;
+                                height: 36px;
+                                border-radius: 8px;
+                                background: #3b5bdb;
+                                Text {
+                                    text: "Lưu";
+                                    font-size: 13px;
+                                    color: #ffffff;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => { root.save-meta(root.edit-title, root.edit-subject, root.edit-grade); }
+                                }
+                            }
+                            cancel-btn := Rectangle {
+                                width: 140px;
+                                height: 36px;
+                                border-radius: 8px;
+                                background: #eef1f8;
+                                Text {
+                                    text: "Quay lại";
+                                    font-size: 13px;
+                                    color: #3b5bdb;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => { root.back-to-library(); }
+                                }
                             }
                         }
                     }

@@ -39,6 +39,9 @@ pub mod lesson_ro_model;
 /// S4 — trang Cài đặt (bản Rust): đọc `settings.json` thật, ghi DUY NHẤT khoá của prototype.
 pub mod settings_view_model;
 
+/// S4 — trang Sửa trò (bản Rust): đổi tiêu đề/môn/lớp và lưu THẬT vào `games.data_json` (trộn, có transaction).
+pub mod game_edit_model;
+
 // S2 — component Slint sinh ra Ở ĐÂY (không ở binary) để **cổng đo bố cục** dùng đúng component mà người
 // dùng thấy: đo một bản sao khác là đo thứ khác. Chỉ tồn tại khi bật feature `slint-preview`.
 #[cfg(feature = "slint-preview")]
