@@ -528,3 +528,79 @@ fn cli_ai_dựng_yêu_cầu_và_kiểm_phản_hồi_không_cần_mạng() {
     assert!(String::from_utf8_lossy(&junk_run.stderr).contains("không chứa JSON"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S3 phần 2 — `ai live` đi TRỌN đường mạng thật (socket, header, mã trạng thái, độ trễ) trên một máy chủ giả
+/// trong tiến trình test. Không tốn tiền, nhưng là cùng một mã sẽ chạy với gateway thật.
+#[test]
+fn cli_ai_live_đi_qua_đường_mạng_thật_tới_máy_chủ_giả() {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    let dir = std::env::temp_dir().join(format!("eg-cli-live-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("settings.json"),
+        r#"{"ai":{"mode":"online","provider":"gemini","hasKey":true,
+            "providers":{"gemini":{"model":"gemini-giả"}}}}"#,
+    )
+    .unwrap();
+    std::fs::write(dir.join("token.txt"), "token-từ-tệp\n").unwrap();
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("mở cổng");
+    let port = listener.local_addr().unwrap().port();
+    let (sender, receiver) = std::sync::mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut buffer = [0u8; 8192];
+            let read = stream.read(&mut buffer).unwrap_or(0);
+            sender.send(String::from_utf8_lossy(&buffer[..read]).to_string()).ok();
+            // Dựng bằng serde_json thay vì tự viết dấu thoát: JSON lồng hai lớp rất dễ sai.
+            let inner = serde_json::json!({"questions": [{
+                "prompt": "Xe buýt là gì?",
+                "options": ["Công cộng", "Cá nhân"],
+                "correct_index": 0
+            }]})
+            .to_string();
+            let payload = serde_json::json!({ "text": inner }).to_string();
+            // Dòng trạng thái phải có CRLF THẬT: literal nhiều dòng trong mã Rust chỉ có LF, còn HTTP cần \r\n.
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                payload.len(),
+                payload
+            );
+            stream.write_all(reply.as_bytes()).ok();
+            stream.flush().ok();
+        }
+    });
+
+    let output = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("ai").arg("live")
+        .arg("--topic").arg("Giao thông đô thị")
+        .arg("--url").arg(format!("http://127.0.0.1:{port}/v1/generate"))
+        .arg("--token-file").arg(dir.join("token.txt"))
+        .arg("--count").arg("1")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let text = String::from_utf8(output.stdout).expect("stdout UTF-8");
+    assert!(text.contains("status\t200"), "{text}");
+    assert!(text.contains("ms\t"), "phải in độ trễ đo được: {text}");
+    assert!(text.contains("Xe buýt là gì?\t2\t0"), "{text}");
+    assert!(text.contains("câu\t1"), "{text}");
+
+    // Yêu cầu thật đã tới máy chủ: đúng đường, đúng header, token đọc từ TỆP (không nằm trên argv).
+    let request = receiver.recv_timeout(std::time::Duration::from_secs(5)).expect("máy chủ nhận được");
+    assert!(request.starts_with("POST /v1/generate HTTP/1.1"), "{request}");
+    assert!(request.contains("Authorization: Bearer token-từ-tệp"), "{request}");
+
+    // Không có --url thì từ chối: không ai vô tình gọi ra Internet.
+    let no_url = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("ai").arg("live").arg("--topic").arg("x").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(no_url.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&no_url.stderr).contains("--token-file"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

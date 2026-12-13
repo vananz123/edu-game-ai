@@ -7,6 +7,41 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #453 — S3 phần 2: transport HTTP THẬT, đo được trên máy chủ giả (không tốn một đồng nào)
+
+**Việc làm.** `ai_http_transport.rs` — mã mạng thật cho `AiService`: dựng POST JSON, gắn `Authorization: Bearer`,
+đọc mã trạng thái + thân, tách `Content-Length` **và `chunked`**, đo độ trễ, ánh xạ lỗi. Viết bằng `std::net` nên
+không thêm phụ thuộc mới cho prototype.
+
+**Cổng `ai live` đi trọn đường thật trên loopback:** tiến trình test dựng một máy chủ giả (`TcpListener`), chạy
+`edugame-cli ai live --url http://127.0.0.1:<cổng>/v1/generate --token-file …`, rồi kiểm **yêu cầu máy chủ nhận
+được**: `POST /v1/generate`, header `Bearer token-từ-tệp`, thân `{"kind":"questions", …}`; và kiểm phản hồi được
+phân tích thành câu hỏi + in `status 200` + `ms <số thật>`. Không tốn tiền mà vẫn chạy đúng đoạn mã sẽ chạy với
+gateway thật.
+
+**Bốn luật:**
+1. **Token không nằm trên dòng lệnh** (ai cũng đọc được argv): `--token-file`, và **không có `--url` thì từ chối**
+   (mã thoát 2) để không ai vô tình gọi ra Internet.
+2. **Mọi lỗi qua `redact`** — test kiểm lỗi 401 giữ được thông báo của máy chủ mà **không** lộ token.
+3. **Có thời gian chờ** (`connect_timeout` + `set_read_timeout`); test đo rằng cổng đóng thì trả lỗi nhanh, không treo.
+4. **Chỉ nhận `http://`** — prototype **chưa làm TLS**; gọi gateway `https://` là việc của bước sau, và lỗi nói rõ
+   điều đó thay vì âm thầm gửi không mã hoá.
+
+**Hai lỗi trong chính test (ghi lại vì dễ tái phạm):** (a) JSON lồng hai lớp tự viết dấu thoát đã hỏng — sửa bằng
+`serde_json::json!`; (b) literal nhiều dòng trong mã Rust chỉ có `LF`, còn HTTP cần `\r\n`, nên phản hồi bị coi là
+rỗng — sửa bằng escape tường minh trên một dòng.
+
+**Đã chạy.** `cargo test --lib` **258 → 263/263** (5 test transport) · `cli_library_gate` **10 → 11/11** (thêm
+`ai live` đường thật) · `slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** · unit TS **132/132** ·
+`cargo check` mặc định sạch.
+
+**Chưa làm — và phải nói rõ:** gateway hiện **chưa có** đường `/v1/generate` cho *câu hỏi* (nó chỉ nhận yêu cầu
+dựng trò từ bài giảng), gọi thật cần **token đăng nhập** của giáo viên mà CLI không có, và **TLS chưa làm**. Vì vậy
+**chưa có lần gọi thật nào** và **chưa đo chi phí thật** của một lần sinh câu hỏi. Nút "Sinh câu hỏi" trong Slint
+chưa có.
+
+
+
 ### #452 — S3 phần 1: `AiService` bằng Rust, kiểm được **không cần mạng**
 
 **Việc làm.** `ai_service_model.rs` — mảnh cuối của S3, nhưng nhát này **cố ý chưa gọi mạng**. Mọi thứ nguy hiểm
@@ -39,8 +74,6 @@ fence, parse rác báo lỗi) · unit TS **132/132** · `cargo check` mặc đ�
 **Chưa làm (và phải làm trước khi bật):** chưa có transport HTTP thật (Gemini/gateway) · chưa đếm/hạn mức theo tài
 khoản · chưa có nút "Sinh câu hỏi" trong giao diện Slint · chưa đo chi phí một lần sinh.
 
-
-
 ### #451 — S5c: ô GIẢI THÍCH trên giao diện + đổi THỨ TỰ câu; ba lần cổng bố cục bắt lỗi thật
 
 **Việc làm.** Trang Câu hỏi có thêm ô **Giải thích khi trả lời** (`q-explain-input`) và hai nút **Lên / Xuống**.
@@ -69,37 +102,3 @@ mặc định sạch. Ảnh `tests/ui/shots/slint-questions-move.png`: sáu nút
 gì bị cắt.
 
 **Chưa làm.** Chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust.
-
-### #450 — S5b: THÊM và XOÁ CÂU HỎI, với luật "không xoá câu cuối cùng"
-
-**Việc làm.** Trang Câu hỏi có thêm **Thêm câu** và **Xoá câu**. Một giáo viên giờ dựng được bài từ đầu trong giao
-diện Rust: thêm câu → sửa nội dung/phương án/đáp án → lưu.
-
-**Bốn luật (đều có test):**
-1. **Câu mới phải HỢP LỆ ngay:** `prompt = "Câu hỏi mới"`, hai phương án `Phương án A/B`, đáp án đúng là A. Cố ý
-   không tạo câu rỗng — câu rỗng làm trò không chơi được, còn ba chữ kia thì giáo viên thấy ngay là phải sửa.
-2. **Không xoá câu cuối cùng** (`"Không xoá được câu cuối cùng — trò chơi sẽ không còn câu nào để chơi."`): bấm
-   nhầm hai lần không được làm mất cả trò. Muốn bỏ hết thì xoá trò (đường khác, có xác nhận).
-3. **Mã câu mới không trùng** (`q1`, `q2`, …): mã cũ giữ nguyên, chỉ cấp mã cho câu mới.
-4. **Thêm vào danh sách RỖNG thì ĐƯỢC** — đó là đường sửa một trò hỏng (dữ liệu thật có trò 0 phương án), không
-   phải lỗi. Ghi lại vì đây là chỗ dễ "sửa" thành chặn nhầm.
-
-**Giao diện:** nút **Xoá câu** phải bấm **hai lần** — lần đầu chỉ bật `delete-armed` (nút đổi thành "Xoá thật?" màu
-đỏ), lần thứ hai mới gọi sản phẩm. Cổng `slint_layout_gate` (6 → **7/7**) kiểm bằng chuột thật: *lần bấm đầu
-**không** được xoá gì*, lần hai xoá đúng câu đang chọn và tắt chế độ chờ. Sau khi thêm/xoá, form chuyển sang câu
-kế tiếp chứ không trỏ vào câu đã mất.
-
-**Một lỗi bố cục cổng bắt được ngay:** bốn nút trên một hàng (440px + đệm) làm thẻ phình ra và **ô "Nội dung câu
-hỏi" tràn phải** (`x=524 w=440` trên cửa sổ 900) — đúng loại lỗi #446. Sửa bằng **hai hàng** (Lưu/Thêm, Xoá/Xong);
-cổng xanh lại và ảnh chụp xác nhận bốn nút nằm gọn trong thẻ.
-
-**CLI:** `games add-question <id> [--after N]` (bỏ trống = cuối, `-1` = đầu) và `games delete-question <id>
---index N`. Cổng `cli_library_gate` (7 → **8/8**): thêm ⇒ 3 câu, câu mới ở cuối và hợp lệ; xoá ⇒ về 2 câu; xoá
-tới 1 câu rồi xoá tiếp ⇒ **từ chối**, byte tệp không đổi.
-
-**Đã chạy.** `cargo test --lib` **244 → 248/248** · `cli_library_gate` **8/8** · `slint_layout_gate` **7/7** ·
-`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch. Ảnh
-`tests/ui/shots/slint-questions-actions.png`.
-
-**Chưa làm.** Ô **giải thích** chưa sửa được trên giao diện (model đã sẵn `Option<&str>`) · chưa đổi **thứ tự**
-câu · chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.

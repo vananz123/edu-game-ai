@@ -12,7 +12,8 @@
 //!
 //! Định dạng ra: TAB giữa các cột (máy đọc được). Cùng định dạng ấy là thứ `tests/cli_library_gate.rs` kiểm.
 
-use edugame_studio_tauri_lib::ai_service_model::{generate, parse_questions, prepare, redact, AiJob};
+use edugame_studio_tauri_lib::ai_http_transport::{text_from_response, HttpTransport};
+use edugame_studio_tauri_lib::ai_service_model::{parse_questions, prepare, redact, AiJob};
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
 use edugame_studio_tauri_lib::question_edit_model::{
@@ -37,6 +38,10 @@ const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edu
      edugame-cli games move-question <id> --index <số> --delta <1|lên-xuống: -1 hoặc 1> [--data-dir <dir>]
      edugame-cli ai prepare --topic <chủ đề> [--subject <môn>] [--grade <lớp>] [--count <số>] [--data-dir <dir>]
      edugame-cli ai parse --file <tệp phản hồi JSON> [--count <số>] [--data-dir <dir>]
+     edugame-cli ai live --topic <chủ đề> --url <http://…/v1/generate> --token-file <tệp chứa token>
+                 [--count <số>] [--data-dir <dir>]
+
+`ai live` GỬI THẬT tới `--url` (token đọc từ tệp, không nằm trên dòng lệnh); in trạng thái, độ trễ và câu hỏi.
 
 `ai prepare` CHỈ dựng yêu cầu và in ra (chưa gọi mạng); `ai parse` kiểm một phản hồi đã lưu trên đĩa.";
 
@@ -80,6 +85,8 @@ fn main() -> ExitCode {
     let mut topic_arg: Option<String> = None;
     let mut count_arg: Option<String> = None;
     let mut file_arg: Option<String> = None;
+    let mut url_arg: Option<String> = None;
+    let mut token_file_arg: Option<String> = None;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -150,6 +157,26 @@ fn main() -> ExitCode {
                 }
                 None => {
                     eprintln!("--correct cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--url" => match args.get(index + 1) {
+                Some(value) => {
+                    url_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--url cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--token-file" => match args.get(index + 1) {
+                Some(value) => {
+                    token_file_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--token-file cần một giá trị");
                     return ExitCode::from(2);
                 }
             },
@@ -259,7 +286,17 @@ fn main() -> ExitCode {
     // `ai` không cần cơ sở dữ liệu thư viện — nó đọc `settings.json` trong thư mục dữ liệu.
     if command == "ai" {
         let settings_path = data_dir.join("settings.json");
-        return run_ai(Some(subcommand.as_str()), &settings_path, topic_arg, subject_arg, grade_arg, count_arg, file_arg);
+        return run_ai(
+            Some(subcommand.as_str()),
+            &settings_path,
+            topic_arg,
+            subject_arg,
+            grade_arg,
+            count_arg,
+            file_arg,
+            url_arg,
+            token_file_arg,
+        );
     }
 
     match (command.as_str(), subcommand.as_str()) {
@@ -525,6 +562,7 @@ fn print_questions(questions: &[edugame_studio_tauri_lib::question_edit_model::Q
 }
 
 /// `ai prepare` / `ai parse` — chạy được **không cần mạng**: một lệnh dựng yêu cầu, một lệnh kiểm phản hồi đã lưu.
+#[allow(clippy::too_many_arguments)]
 fn run_ai(
     action: Option<&str>,
     settings_path: &std::path::Path,
@@ -533,6 +571,8 @@ fn run_ai(
     grade: Option<String>,
     count: Option<String>,
     file: Option<String>,
+    url: Option<String>,
+    token_file: Option<String>,
 ) -> ExitCode {
     let view = read_view(settings_path);
     let count_value = match count {
@@ -592,8 +632,67 @@ fn run_ai(
                 }
             }
         }
+        Some("live") => {
+            // Gửi THẬT. Token đọc từ tệp để không lộ qua danh sách tiến trình (argv ai cũng đọc được).
+            let (Some(url), Some(token_file)) = (url, token_file) else {
+                eprintln!("ai live cần --url và --token-file (token không nhận qua dòng lệnh)");
+                return ExitCode::from(2);
+            };
+            let Ok(token) = std::fs::read_to_string(&token_file) else {
+                eprintln!("edugame-cli: không đọc được tệp token {token_file}");
+                return ExitCode::from(1);
+            };
+            let token = token.trim().to_string();
+            if token.is_empty() {
+                eprintln!("edugame-cli: tệp token rỗng");
+                return ExitCode::from(1);
+            }
+            let job = AiJob {
+                topic: topic.unwrap_or_default(),
+                subject: subject.unwrap_or_default(),
+                grade: grade.unwrap_or_default(),
+                count: count_value,
+            };
+            let request = match prepare(&job, &view) {
+                Ok(request) => request,
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    return ExitCode::from(1);
+                }
+            };
+            let transport = HttpTransport::new(url, token.clone());
+            let outcome = match transport.send_measured(&request.model, &request.prompt) {
+                Ok(outcome) => outcome,
+                Err(error) => {
+                    eprintln!("edugame-cli: {}", redact(&error, &token));
+                    return ExitCode::from(1);
+                }
+            };
+            println!("status	{}", outcome.status);
+            println!("ms	{}", outcome.millis);
+            let text = match text_from_response(outcome.status, &outcome.body) {
+                Ok(text) => text,
+                Err(error) => {
+                    eprintln!("edugame-cli: {}", redact(&error, &token));
+                    return ExitCode::from(1);
+                }
+            };
+            match parse_questions(&text, job.count) {
+                Ok(questions) => {
+                    for question in &questions {
+                        println!("{}	{}	{}	{}", question.prompt, question.options.len(), question.correct_index, question.explain);
+                    }
+                    println!("câu	{}", questions.len());
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {}", redact(&error, &token));
+                    ExitCode::from(1)
+                }
+            }
+        }
         _ => {
-            eprintln!("dùng: edugame-cli ai prepare … | ai parse --file …");
+            eprintln!("dùng: edugame-cli ai prepare … | ai parse --file … | ai live --url … --token-file …");
             ExitCode::from(2)
         }
     }

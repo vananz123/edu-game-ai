@@ -7185,3 +7185,14 @@ Kèm theo: ô kéo-thả và nút phải **cùng một hàng, cùng chiều cao*
 3. **Cổng phải tự dựng trạng thái nó đo.** `ui-lesson-autorun-full` tin bảng tạo đang mở; #418 dời bảng tạo
    sang trang riêng nên trên hồ sơ cổng sạch nó đứng ở "không có #lessonGamePasteTitle". Một cổng dựa vào
    trạng thái do lượt đo TRƯỚC để lại sẽ đỏ/xanh tuỳ lịch sử máy — nay nó bấm mở bảng tạo trước khi đo.
+
+## #453 — Transport AI: đo bằng máy chủ giả, và nói rõ ba thứ còn thiếu
+
+- **Quyết định:** viết transport HTTP thật **trước** khi có đường gateway cho câu hỏi, và đo nó trên **máy chủ giả
+  loopback** trong test. Lý do: mã sẽ chạy với gateway thật (socket, header, mã trạng thái, độ trễ, `chunked`) kiểm
+  được **hôm nay** mà không cần token, không cần TLS, không tốn tiền; phần còn thiếu trở thành một dòng chặn rõ
+  ràng thay vì một lời hứa.
+- **Token không bao giờ qua argv** (mọi tiến trình trên máy đọc được argv) — chỉ qua tệp.
+- **Không có `--url` thì từ chối**, để một lệnh thử không vô tình gọi ra Internet.
+- **Chưa làm TLS** và nói thẳng trong thông báo lỗi. Gọi gateway `https://` phải chờ quyết định dùng `reqwest`
+  (đang có trong cây phụ thuộc) thay vì `std::net`.

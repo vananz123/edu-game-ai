@@ -1156,6 +1156,11 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#453 — S3 phần 2: transport HTTP thật**: POST + `Authorization` + đọc `Content-Length`/`chunked` + đo độ
+  trễ + ánh xạ lỗi; token qua `--token-file` (không qua argv), không có `--url` thì từ chối; cổng `ai live` chạy trọn
+  đường mạng trên **máy chủ giả loopback**. `cargo test --lib` **263/263** · `cli_library_gate` **11/11**.
+- [ ] **Chặn thật của AI**: gateway chưa có `/v1/generate` cho câu hỏi · cần TLS · cần token đăng nhập · **chưa đo
+  chi phí một lần sinh** · nút "Sinh câu hỏi" trong Slint chưa có.
 - [x] **#452 — S3 phần 1: `AiService` Rust (chưa gọi mạng)**: `prepare` từ `settings.json` thật (từ chối ngoại
   tuyến / thiếu khoá / chưa chọn mô hình / số câu ngoài 1–20), `parse_questions` loại câu sai khuôn, `redact` che
   khoá (kể cả mẫu `AIza…`), transport là **trait** để test offline. CLI `ai prepare` / `ai parse`. `cargo test --lib`

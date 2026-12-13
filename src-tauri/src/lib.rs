@@ -48,6 +48,9 @@ pub mod question_edit_model;
 /// S3 (mảnh cuối, phần 1) — `AiService` bằng Rust: dựng yêu cầu, kiểm phản hồi, che khoá. CHƯA gọi mạng.
 pub mod ai_service_model;
 
+/// S3 phần 2 — transport HTTP thật (std::net) cho `AiService`, đo được bằng máy chủ giả trên loopback.
+pub mod ai_http_transport;
+
 // S2 — component Slint sinh ra Ở ĐÂY (không ở binary) để **cổng đo bố cục** dùng đúng component mà người
 // dùng thấy: đo một bản sao khác là đo thứ khác. Chỉ tồn tại khi bật feature `slint-preview`.
 #[cfg(feature = "slint-preview")]
