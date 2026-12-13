@@ -6885,7 +6885,22 @@ và trình soạn đang dùng; viết tay chuỗi thứ hai là mở đường c
    "bấm nút + chờ `state.page === 'lesson-create'`" — một cửa cho 8 khối đo; check cũ của #403/#417
    viết lại thành đo CẢ HAI trang (vắng mặt đoạn chữ + head một khối không được hồi sinh ở trang mới).
 
-### #425 — lệnh cho kênh façade đặt ở `api.rs`, vòng đời tiến trình ở `player.rs`
+### #426 — fixture của cổng phải học từ LUẬT, và cổng có trạng thái thì phải chạy trên app mới
+
+Hai lần thử dựng fixture cho `matching`/`treasure-hunt`/`race` đều hỏng, và cả hai đều dạy một điều cụ thể:
+
+1. **`questions` là mảng bắt buộc ở MỌI template.** `saveGame` từ chối trước khi tới luật riêng của template
+   (`!Array.isArray(game.questions)`). Một fixture "đúng luật matching" vẫn sai nếu thiếu `questions: []`.
+2. **Luật riêng đòi trường bắt buộc mà fixture phải tự có**: treasure ≥ 2 chặng **và `id` từng chặng**; race
+   `trackLength` 3–100 **và** `laps` 1–50. Đây không phải chi tiết vụn — chúng là hình dạng dữ liệu mà người
+   viết cổng phải biết **trước** khi viết phép đo, nếu không sẽ mất một vòng dựng+build để khám phá.
+3. **Cổng có trạng thái phải chạy trên tiến trình mới.** `ui-player-process-check` đo vòng đời tiến trình
+   (đếm tiến trình, "một ván", kill, kết quả) nên nó không thể chạy hai lần trên cùng một app: lượt trước để
+   lại một player sống hoặc một `PlayerState` lệch. Đã đo: **6/12** trên app bẩn, **12/12** trên app mới. Quy
+   ước: các cổng vòng đời khai báo "cần app mới" ở đầu tệp, và không được gộp vào một lượt chạy dài với các
+   cổng khác.
+
+## #425 — lệnh cho kênh façade đặt ở `api.rs`, vòng đời tiến trình ở `player.rs`
 
 Façade có ba lời gọi mới (`playerLaunch`/`playerStatus`/`playerStop`). Chỗ đặt lệnh Tauri không phải chuyện
 thẩm mỹ: `tests/unit/tauri-contract.test.ts` đòi **mỗi kênh có đúng một hàm `pub fn` trong `api.rs`** và mỗi

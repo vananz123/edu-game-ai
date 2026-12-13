@@ -7,6 +7,32 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #426 — Công thức fixture cho 3 engine còn lại (đo được, chưa đưa vào cổng)
+
+**Việc làm.** Thử mở `matching` / `treasure-hunt` / `race` trong player bằng fixture tự dựng, để nối phép đo
+"5 engine chơi được bằng player". Đã gỡ khỏi cổng thay vì để nó xanh giả, nhưng thu được **công thức đúng** cho
+lần sau — ba lần bị `saveGame`/player từ chối, mỗi lần một luật thật:
+
+1. `library-ops.ts::saveGame` đòi **`questions` là mảng ở MỌI template** (`!Array.isArray(game.questions)` ⇒
+   "Dữ liệu trò chơi không hợp lệ"). Fixture matching/treasure/race phải có `questions: []`.
+2. `treasure-hunt` cần **≥ 2 chặng** ("Hành trình cần ít nhất 2 chặng") **và mỗi chặng có `id` riêng**
+   ("Mỗi chặng cần có ID riêng") — id là trường bắt buộc của fixture, không phải do app sinh.
+3. `race` cần **`trackLength` số nguyên 3–100** và **`laps` số nguyên 1–50** — thiếu thì lần lượt báo
+   "Chiều dài đường đua phải là số nguyên từ 3 đến 100 ô" và "Số vòng đua phải là số nguyên từ 1 đến 50".
+
+**Phát hiện thứ hai, quan trọng hơn cho bộ cổng.** `ui-player-process-check` **có trạng thái**: trên một tiến
+trình app đã chạy vài lượt đo hỏng, cổng chỉ còn **6/12** (ván thứ hai bị từ chối vì một player cũ còn sống,
+kết quả không ghi, …). Trên app **vừa khởi động** với hồ sơ cổng sạch: **12/12**. ⇒ Cổng này phải chạy trên
+tiến trình mới (đã có phép dọn `playerStop` ở đầu cổng, nhưng dọn không cứu được một app đang giữ state của
+lượt trước).
+
+**Chưa làm.** Chưa đưa ba engine vào cổng (cần fixture theo công thức trên, tốt nhất sinh từ chính trình soạn
+thảo để không lệch khi luật kiểm định đổi) · **cờ `EDUGAME_PLAYER_UI` vẫn chưa có**: nút "Chơi" của sản phẩm
+vẫn đi đường cũ, kênh `player:launch` mới chỉ được cổng gọi.
+
+**Đã chạy.** Không đổi mã sản phẩm. `ui-player-process-check` **12/12** trên app khởi động mới (xác nhận lại
+sau khi gỡ khối fixture).
+
 ### #425 — Ba kênh façade cho cửa sổ chơi + đo thời gian mở player
 
 **Việc làm.** Mở đường sản phẩm tới player (façade `desktop.call`), và đo chi phí mở cửa sổ chơi — hạng mục
