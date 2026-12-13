@@ -337,3 +337,65 @@ fn cli_sửa_một_câu_hỏi_và_giữ_nguyên_phần_còn_lại() {
     assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S5b — `games add-question` / `delete-question`: thêm câu hợp lệ, xoá câu, và **không** cho xoá câu cuối cùng.
+#[test]
+fn cli_thêm_và_xoá_câu_hỏi_an_toàn() {
+    let dir = std::env::temp_dir().join(format!("eg-cli-qadd-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    // g1 có 2 câu (nội dung rỗng) — thêm một câu vào CUỐI.
+    let added = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("add-question").arg("g1").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(added.status.success(), "{}", String::from_utf8_lossy(&added.stderr));
+    let text = String::from_utf8(added.stdout).expect("stdout UTF-8");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 3, "phải in 3 câu sau khi thêm: {text:?}");
+    assert_eq!(lines[2], "2\tCâu hỏi mới\t2\t0\t", "câu mới ở cuối, có 2 phương án hợp lệ");
+
+    // Xoá câu vừa thêm ⇒ về 2 câu, câu cũ còn nguyên.
+    let deleted = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("delete-question").arg("g1").arg("--index").arg("2").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(deleted.status.success(), "{}", String::from_utf8_lossy(&deleted.stderr));
+    assert_eq!(String::from_utf8(deleted.stdout).unwrap().lines().count(), 2);
+
+    // Xoá tiếp câu 0 ⇒ còn 1 câu; xoá câu cuối cùng ⇒ bị TỪ CHỐI và tệp không đổi.
+    let to_one = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("delete-question").arg("g1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(to_one.status.success());
+    let before = std::fs::read(dir.join("edugame.sqlite")).unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("delete-question").arg("g1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("câu cuối cùng"));
+    assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before, "tệp không được đổi");
+
+    // Trò không có danh sách câu hỏi ⇒ lỗi rõ ràng, không tạo câu.
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở lại sqlite");
+    connection
+        .execute(
+            "INSERT INTO games (id, title, subject, grade, topic, template, created_at, updated_at, data_json)
+             VALUES ('g3','Ghép','','','','matching','2026-12-01T08:00:00.000Z','2026-12-01T08:00:00.000Z',
+                     '{\"id\":\"g3\",\"template\":\"matching\",\"questions\":[]}')",
+            [],
+        )
+        .unwrap();
+    drop(connection);
+    let no_list = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("games").arg("add-question").arg("g3").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    // Danh sách RỖNG thì vẫn thêm được: đó là đường sửa một trò hỏng, không phải lỗi.
+    assert!(no_list.status.success(), "{}", String::from_utf8_lossy(&no_list.stderr));
+    assert_eq!(String::from_utf8(no_list.stdout).unwrap().trim_end(), "0	Câu hỏi mới	2	0");
+    let _ = std::fs::remove_dir_all(&dir);
+}

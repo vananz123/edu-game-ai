@@ -12,7 +12,7 @@
 //!   `first=<ms>`   lần vẽ đầu tiên đã xong (cửa sổ hiện trên màn hình)
 
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
-use edugame_studio_tauri_lib::question_edit_model::{read_questions, save_question, QuestionView};
+use edugame_studio_tauri_lib::question_edit_model::{add_question, delete_question, read_questions, save_question, QuestionView};
 use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game, stats_label};
 use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
@@ -242,6 +242,54 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     fill_question_form(&ui, &questions, index);
                     ui.set_q_message(format!("Đã lưu câu {} · {} câu giữ nguyên", index + 1, questions.len()).into());
                     *cache_for_save.borrow_mut() = questions;
+                }
+                Err(error) => ui.set_q_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_add = db_path.clone();
+        let editing_for_add = editing.clone();
+        let cache_for_add = question_cache.clone();
+        ui.on_add_question(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_add.borrow().clone() else {
+                ui.set_q_message("Chưa chọn trò chơi để sửa.".into());
+                return;
+            };
+            match add_question(&db_for_add, &id, index as i64) {
+                Ok(questions) => {
+                    let position = (index.max(0) as usize + 1).min(questions.len().saturating_sub(1));
+                    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(question_rows(&questions))).into());
+                    fill_question_form(&ui, &questions, position);
+                    ui.set_q_message(format!("Đã thêm câu {} — hãy sửa nội dung", position + 1).into());
+                    *cache_for_add.borrow_mut() = questions;
+                }
+                Err(error) => ui.set_q_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_delete = db_path.clone();
+        let editing_for_delete = editing.clone();
+        let cache_for_delete = question_cache.clone();
+        ui.on_delete_question(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_delete.borrow().clone() else {
+                ui.set_q_message("Chưa chọn trò chơi để sửa.".into());
+                return;
+            };
+            let removed = index.max(0) as usize;
+            match delete_question(&db_for_delete, &id, removed) {
+                Ok(questions) => {
+                    // Chọn câu kế tiếp (hoặc câu cuối nếu vừa xoá câu cuối) — không để form trỏ vào câu đã mất.
+                    let position = removed.min(questions.len().saturating_sub(1));
+                    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(question_rows(&questions))).into());
+                    fill_question_form(&ui, &questions, position);
+                    ui.set_q_message(format!("Đã xoá câu {} · còn {} câu", removed + 1, questions.len()).into());
+                    *cache_for_delete.borrow_mut() = questions;
                 }
                 Err(error) => ui.set_q_message(error.into()),
             }

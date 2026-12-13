@@ -186,6 +186,83 @@ pub fn save_question(
     read_questions(db_path, game_id)
 }
 
+/// Nội dung của một câu MỚI. Cố ý là chỗ trống hợp lệ chứ không phải chuỗi rỗng: một câu rỗng sẽ làm trò không
+/// chơi được, còn ba chữ "Câu hỏi mới" thì giáo viên thấy ngay là phải sửa. `pub` để giao diện và test dùng chung
+/// một nguồn, không mỗi nơi tự đặt một câu mẫu khác nhau.
+pub const NEW_PROMPT: &str = "Câu hỏi mới";
+pub const NEW_OPTION_A: &str = "Phương án A";
+pub const NEW_OPTION_B: &str = "Phương án B";
+
+/// Thêm một câu **sau** câu thứ `after` (đặt `after` = -1 để chèn lên đầu; quá cuối danh sách thì thêm vào cuối).
+pub fn add_question(db_path: &Path, game_id: &str, after: i64) -> Result<Vec<QuestionView>, String> {
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(rows) = game.get_mut("questions").and_then(Value::as_array_mut) else {
+        return Err("Trò chơi này không có danh sách câu hỏi.".to_string());
+    };
+    let position = if after < 0 { 0 } else { ((after as usize) + 1).min(rows.len()) };
+    let fresh = json!({
+        "id": next_question_id(rows),
+        "prompt": NEW_PROMPT,
+        "options": [
+            { "id": "o1", "text": NEW_OPTION_A },
+            { "id": "o2", "text": NEW_OPTION_B }
+        ],
+        "correctOptionId": "o1"
+    });
+    rows.insert(position, fresh);
+    write_back(&transaction, db_path, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_questions(db_path, game_id)
+}
+
+/// Xoá câu thứ `index`. **Không xoá câu cuối cùng**: một trò không còn câu nào thì không chơi được, và giáo viên
+/// bấm nhầm hai lần sẽ mất cả trò. Muốn bỏ hết thì xoá trò (đường khác, có xác nhận).
+pub fn delete_question(db_path: &Path, game_id: &str, index: usize) -> Result<Vec<QuestionView>, String> {
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(rows) = game.get_mut("questions").and_then(Value::as_array_mut) else {
+        return Err("Trò chơi này không có danh sách câu hỏi.".to_string());
+    };
+    if index >= rows.len() {
+        return Err(format!("Không có câu hỏi số {}.", index + 1));
+    }
+    if rows.len() == 1 {
+        return Err("Không xoá được câu cuối cùng — trò chơi sẽ không còn câu nào để chơi.".to_string());
+    }
+    rows.remove(index);
+    write_back(&transaction, db_path, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_questions(db_path, game_id)
+}
+
+/// Mã câu mới không trùng mã đã có (`q1`, `q2`, …). Mã cũ được giữ nguyên, chỉ cấp mã cho câu mới.
+fn next_question_id(rows: &[Value]) -> String {
+    let mut used: Vec<&str> = rows.iter().filter_map(|row| row.get("id").and_then(Value::as_str)).collect();
+    used.sort_unstable();
+    let mut candidate = rows.len() + 1;
+    loop {
+        let id = format!("q{candidate}");
+        if !used.contains(&id.as_str()) {
+            return id;
+        }
+        candidate += 1;
+    }
+}
+
+/// Ghi cả `data_json` lẫn `updated_at` — một chỗ duy nhất, để thêm/xoá/sửa không lệch nhau.
+fn write_back(connection: &Connection, db_path: &Path, game_id: &str, game: &Value) -> Result<(), String> {
+    connection
+        .execute(
+            "UPDATE games SET updated_at = ?2, data_json = ?3 WHERE id = ?1",
+            rusqlite::params![game_id, now_iso(), game.to_string()],
+        )
+        .map_err(|error| format!("không ghi được trò chơi {}: {error}", db_path.display()))?;
+    Ok(())
+}
+
 fn now_iso() -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
     let secs = now.as_secs() as i64;
@@ -339,6 +416,63 @@ mod tests {
         let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='g1'", [], |row| row.get(0)).unwrap();
         let value: Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(value["questions"][0]["explain"], "Hà Nội.", "phải giữ nguyên lời giải thích");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn thêm_câu_tạo_câu_hợp_lệ_và_giữ_nguyên_câu_khác() {
+        let (dir, path) = temp_db("add");
+        let after = add_question(&path, "g1", 0).expect("thêm được");
+        assert_eq!(after.len(), 3, "2 câu cũ + 1 câu mới");
+        assert_eq!(after[0].prompt, "Thủ đô Việt Nam?", "câu cũ đứng trước");
+        assert_eq!(after[1].prompt, NEW_PROMPT, "câu mới nằm NGAY SAU câu 0");
+        assert_eq!(after[1].options, vec![NEW_OPTION_A.to_string(), NEW_OPTION_B.to_string()]);
+        assert_eq!(after[1].correct_index, 0, "câu mới phải có đáp án đúng hợp lệ");
+        assert_eq!(after[2].prompt, "2+3?", "câu cũ còn lại vẫn ở sau");
+
+        // Câu mới phải mang mã KHÔNG trùng câu cũ.
+        let connection = Connection::open(&path).unwrap();
+        let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='g1'", [], |row| row.get(0)).unwrap();
+        let value: Value = serde_json::from_str(&raw).unwrap();
+        let ids: Vec<&str> = value["questions"].as_array().unwrap().iter().filter_map(|q| q["id"].as_str()).collect();
+        assert_eq!(ids[0], "q1");
+        assert_eq!(ids[2], "q2");
+        assert!(ids[1] != "q1" && ids[1] != "q2", "mã câu mới không được trùng: {ids:?}");
+        assert_eq!(value["illustration"]["scene"], "lớp học");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn thêm_câu_ở_đầu_và_ở_cuối_đều_đúng_vị_trí() {
+        let (dir, path) = temp_db("add-pos");
+        let head = add_question(&path, "g1", -1).expect("chèn đầu");
+        assert_eq!(head[0].prompt, NEW_PROMPT);
+        assert_eq!(head[1].prompt, "Thủ đô Việt Nam?");
+        let tail = add_question(&path, "g1", 99).expect("thêm cuối");
+        assert_eq!(tail[tail.len() - 1].prompt, NEW_PROMPT);
+        assert_eq!(tail.len(), 4);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn xoá_câu_giữ_thứ_tự_các_câu_còn_lại() {
+        let (dir, path) = temp_db("delete");
+        let left = delete_question(&path, "g1", 0).expect("xoá được");
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].prompt, "2+3?", "câu 1 dồn lên và nội dung nguyên vẹn");
+        assert_eq!(left[0].correct_index, 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn không_xoá_được_câu_cuối_cùng_và_tệp_không_đổi() {
+        let (dir, path) = temp_db("delete-last");
+        delete_question(&path, "g1", 0).expect("còn 1 câu thì xoá được");
+        let before = std::fs::read(&path).unwrap();
+        let error = delete_question(&path, "g1", 0).expect_err("phải từ chối");
+        assert!(error.contains("câu cuối cùng"), "{error}");
+        assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
+        assert!(delete_question(&path, "g1", 5).is_err(), "câu không tồn tại");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

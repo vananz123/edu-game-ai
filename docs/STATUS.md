@@ -7,6 +7,42 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #450 — S5b: THÊM và XOÁ CÂU HỎI, với luật "không xoá câu cuối cùng"
+
+**Việc làm.** Trang Câu hỏi có thêm **Thêm câu** và **Xoá câu**. Một giáo viên giờ dựng được bài từ đầu trong giao
+diện Rust: thêm câu → sửa nội dung/phương án/đáp án → lưu.
+
+**Bốn luật (đều có test):**
+1. **Câu mới phải HỢP LỆ ngay:** `prompt = "Câu hỏi mới"`, hai phương án `Phương án A/B`, đáp án đúng là A. Cố ý
+   không tạo câu rỗng — câu rỗng làm trò không chơi được, còn ba chữ kia thì giáo viên thấy ngay là phải sửa.
+2. **Không xoá câu cuối cùng** (`"Không xoá được câu cuối cùng — trò chơi sẽ không còn câu nào để chơi."`): bấm
+   nhầm hai lần không được làm mất cả trò. Muốn bỏ hết thì xoá trò (đường khác, có xác nhận).
+3. **Mã câu mới không trùng** (`q1`, `q2`, …): mã cũ giữ nguyên, chỉ cấp mã cho câu mới.
+4. **Thêm vào danh sách RỖNG thì ĐƯỢC** — đó là đường sửa một trò hỏng (dữ liệu thật có trò 0 phương án), không
+   phải lỗi. Ghi lại vì đây là chỗ dễ "sửa" thành chặn nhầm.
+
+**Giao diện:** nút **Xoá câu** phải bấm **hai lần** — lần đầu chỉ bật `delete-armed` (nút đổi thành "Xoá thật?" màu
+đỏ), lần thứ hai mới gọi sản phẩm. Cổng `slint_layout_gate` (6 → **7/7**) kiểm bằng chuột thật: *lần bấm đầu
+**không** được xoá gì*, lần hai xoá đúng câu đang chọn và tắt chế độ chờ. Sau khi thêm/xoá, form chuyển sang câu
+kế tiếp chứ không trỏ vào câu đã mất.
+
+**Một lỗi bố cục cổng bắt được ngay:** bốn nút trên một hàng (440px + đệm) làm thẻ phình ra và **ô "Nội dung câu
+hỏi" tràn phải** (`x=524 w=440` trên cửa sổ 900) — đúng loại lỗi #446. Sửa bằng **hai hàng** (Lưu/Thêm, Xoá/Xong);
+cổng xanh lại và ảnh chụp xác nhận bốn nút nằm gọn trong thẻ.
+
+**CLI:** `games add-question <id> [--after N]` (bỏ trống = cuối, `-1` = đầu) và `games delete-question <id>
+--index N`. Cổng `cli_library_gate` (7 → **8/8**): thêm ⇒ 3 câu, câu mới ở cuối và hợp lệ; xoá ⇒ về 2 câu; xoá
+tới 1 câu rồi xoá tiếp ⇒ **từ chối**, byte tệp không đổi.
+
+**Đã chạy.** `cargo test --lib` **244 → 248/248** · `cli_library_gate` **8/8** · `slint_layout_gate` **7/7** ·
+`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch. Ảnh
+`tests/ui/shots/slint-questions-actions.png`.
+
+**Chưa làm.** Ô **giải thích** chưa sửa được trên giao diện (model đã sẵn `Option<&str>`) · chưa đổi **thứ tự**
+câu · chưa sửa được trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.
+
+
+
 ### #449 — S5 mở màn: SỬA CÂU HỎI trong Slint, lưu thật, và một lỗi dữ liệu suýt gây ra
 
 **Việc làm.** Trang thứ tư của giao diện Rust: từ khung chi tiết bấm **Câu hỏi** ⇒ danh sách câu thật của trò ⇒
@@ -51,8 +87,6 @@ hành vi (không lưu rác, không im lặng).
 **Chưa làm.** Chưa thêm/xoá câu · chưa sửa ô giải thích trên giao diện (model đã sẵn) · chưa sửa phương án theo id
 cho trò ghép cặp/kho báu/đường đua (mỗi loại một khuôn dữ liệu) · `AiService` bằng Rust chưa làm.
 
-
-
 ### #448 — S4 trang thứ ba: SỬA TRÒ bằng Slint và LƯU THẬT vào `games.data_json`
 
 **Việc làm.** Đây là mốc mà prototype từ "xem được" thành "làm việc thật": từ khung chi tiết bấm **Sửa trò** ⇒
@@ -84,30 +118,3 @@ nằm trong khung; bấm "Lưu" ⇒ sản phẩm nhận đúng ba giá trị.
 
 **Chưa làm.** Chưa sửa **câu hỏi** (S5, cần trình soạn đầy đủ) · chưa có thông báo khi ghi thất bại giữa phiên ·
 `AiService` bằng Rust chưa làm.
-
-### #447 — S4 trang thứ hai: CÀI ĐẶT bằng Slint, đọc `settings.json` thật, ghi DUY NHẤT khoá của prototype
-
-**Việc làm.** Prototype có thanh điều hướng hai mục (Thư viện · Cài đặt). Trang Cài đặt hiện **đúng những gì app
-thật đang dùng**, đọc trực tiếp `settings.json`: `ai.mode`, `ai.provider`, `ai.providers.<provider>.model`,
-`ai.hasKey` (chỉ CÓ/KHÔNG — nội dung khoá không bao giờ được đọc ra giao diện), cộng một lựa chọn mật độ của
-riêng bản thử nghiệm.
-
-**Ranh giới ghi — điểm quan trọng nhất.** `settings.json` là tệp thật của giáo viên, có `ai.apiKeyEncrypted`
-(mã hoá DPAPI). Vì vậy `settings_view_model::set_density` **trộn** chứ không thay tệp: đọc object hiện có, chỉ đặt
-`slintPreview.density`, ghi tệp tạm rồi đổi tên (nguyên tử). Kèm ba luật phòng thủ:
-- giá trị lạ bị **từ chối**, không đụng tới tệp;
-- tệp **hỏng** ⇒ **không ghi đè**, sao lưu `settings.json.corrupt` rồi báo lỗi (mất cấu hình giáo viên là hỏng
-  nặng hơn mọi tính năng của prototype);
-- khoá lạ (kể cả khoá đã mã hoá) phải **nguyên vẹn từng byte** sau khi ghi — có test riêng khẳng định việc này.
-
-**Đã chạy.** `cargo test --lib` **225 → 232/232** (thêm 7 test settings: thiếu tệp, JSON hỏng, đọc đúng giá trị
-thật, trộn giữ nguyên khoá bí mật, từ chối giá trị lạ, sao lưu tệp hỏng, mật độ rác → mặc định) ·
-`slint_layout_gate` **3 → 4/4** (thêm test bấm "Cài đặt": đổi trang, mọi dòng nằm trong cửa sổ, bấm "Gọn" ⇒
-callback của sản phẩm nhận đúng `compact`) · `cli_library_gate` **5/5** · `slint_preview_gate` **2/2** · unit TS
-**132/132** · `cargo check` mặc định sạch.
-
-**Ảnh chụp xác nhận (dữ liệu thật của máy):** sidebar có "Thư viện"/"Cài đặt" (Cài đặt được tô), card "Trợ lý AI"
-hiện `online · gemini · gemini-3.5-flash-lite · đã lưu (đã mã hoá)`, card "Hiển thị (thử nghiệm)" có hai nút; không
-chữ nào bị cắt.
-
-**Chưa làm.** Chưa có ô nhập liệu (mới có lựa chọn), chưa có trang Editor/Wizard · `AiService` bằng Rust chưa làm.

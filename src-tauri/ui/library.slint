@@ -95,7 +95,13 @@ export component LibraryWindow inherits Window {
     callback pick-question(int);
     /// Bấm "Lưu câu": Rust kiểm + ghi thật vào `games.data_json`.
     callback save-question(string, string, string, string, string, int);
+    /// Bấm "Thêm câu": chèn một câu hợp lệ ngay sau câu đang chọn.
+    callback add-question(int);
+    /// Bấm "Xoá câu" LẦN THỨ HAI: xoá thật. Lần đầu chỉ đặt `delete-armed`.
+    callback delete-question(int);
     callback back-to-questions();
+    /// Xoá là thao tác mất dữ liệu nên phải bấm hai lần; giữ trạng thái này ở giao diện để thấy rõ đang chờ.
+    in-out property <bool> delete-armed;
 
     HorizontalLayout {
         // --- thanh điều hướng: hai mục của bản thật (rút gọn) -------------------------------------------
@@ -745,7 +751,7 @@ export component LibraryWindow inherits Window {
                             HorizontalLayout {
                                 spacing: 10px;
                                 q-save-btn := Rectangle {
-                                    width: 140px;
+                                    width: 110px;
                                     height: 36px;
                                     border-radius: 8px;
                                     background: #3b5bdb;
@@ -760,8 +766,53 @@ export component LibraryWindow inherits Window {
                                         clicked => { root.save-question(root.q-prompt, root.q-option-1, root.q-option-2, root.q-option-3, root.q-option-4, root.q-correct); }
                                     }
                                 }
+                                q-add-btn := Rectangle {
+                                    width: 100px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: "Thêm câu";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            root.delete-armed = false;
+                                            root.add-question(root.question-index);
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                q-delete-btn := Rectangle {
+                                    width: 110px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: root.delete-armed ? #fde8e8 : #eef1f8;
+                                    Text {
+                                        text: root.delete-armed ? "Xoá thật?" : "Xoá câu";
+                                        font-size: 13px;
+                                        color: root.delete-armed ? #b42318 : #6b7280;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            if root.delete-armed {
+                                                root.delete-armed = false;
+                                                root.delete-question(root.question-index);
+                                            } else {
+                                                root.delete-armed = true;
+                                            }
+                                        }
+                                    }
+                                }
                                 q-back-btn := Rectangle {
-                                    width: 140px;
+                                    width: 90px;
                                     height: 36px;
                                     border-radius: 8px;
                                     background: #eef1f8;

@@ -408,3 +408,46 @@ fn trang_câu_hỏi_chọn_được_đáp_án_và_lưu_đúng_nội_dung() {
     assert_eq!(options, vec!["Hà Nội".to_string(), "Huế".to_string(), "Đà Nẵng".to_string(), String::new()]);
     assert_eq!(correct, 2);
 }
+
+/// S5b — THÊM / XOÁ CÂU: nút "Thêm câu" gọi sản phẩm với câu đang chọn; nút "Xoá câu" phải bấm HAI lần mới gọi
+/// (lần đầu chỉ đổi `delete-armed`), vì xoá là mất dữ liệu thật.
+#[test]
+fn thêm_và_xoá_câu_phải_qua_đúng_đường_người_dùng() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+
+    ui.set_page(3);
+    ui.set_questions(std::rc::Rc::new(slint::VecModel::from(vec![
+        QuestionRow { index: 0, prompt: "Câu một".into(), meta: "Câu 1 · 2 phương án".into() },
+        QuestionRow { index: 1, prompt: "Câu hai".into(), meta: "Câu 2 · 2 phương án".into() },
+    ])).into());
+    ui.set_question_index(1);
+    ui.set_q_prompt("Câu hai".into());
+
+    let added: std::rc::Rc<std::cell::RefCell<Option<i32>>> = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let add_sink = added.clone();
+    ui.on_add_question(move |index| { *add_sink.borrow_mut() = Some(index); });
+    let add_btn = single(&ui, "q-add-btn");
+    let position = add_btn.absolute_position();
+    let dimensions = add_btn.size();
+    assert!(position.x + dimensions.width <= WINDOW_W + 0.5, "nút Thêm câu tràn phải");
+    click_at(&ui, position.x + dimensions.width / 2.0, position.y + dimensions.height / 2.0);
+    assert_eq!(*added.borrow(), Some(1), "phải thêm SAU câu đang chọn");
+
+    // Xoá: lần bấm đầu KHÔNG được xoá gì.
+    let deleted: std::rc::Rc<std::cell::RefCell<Vec<i32>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let delete_sink = deleted.clone();
+    ui.on_delete_question(move |index| { delete_sink.borrow_mut().push(index); });
+    let delete_btn = single(&ui, "q-delete-btn");
+    let dpos = delete_btn.absolute_position();
+    let dsize = delete_btn.size();
+    assert!(dpos.x + dsize.width <= WINDOW_W + 0.5, "nút Xoá câu tràn phải");
+    click_at(&ui, dpos.x + dsize.width / 2.0, dpos.y + dsize.height / 2.0);
+    assert!(ui.get_delete_armed(), "lần bấm đầu phải bật chế độ chờ xoá");
+    assert!(deleted.borrow().is_empty(), "lần bấm đầu KHÔNG được xoá");
+
+    // Lần bấm thứ hai mới xoá, và trạng thái chờ được tắt đi.
+    click_at(&ui, dpos.x + dsize.width / 2.0, dpos.y + dsize.height / 2.0);
+    assert_eq!(*deleted.borrow(), vec![1], "lần bấm thứ hai phải xoá đúng câu đang chọn");
+    assert!(!ui.get_delete_armed(), "sau khi xoá phải tắt chế độ chờ");
+}
