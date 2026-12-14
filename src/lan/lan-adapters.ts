@@ -79,7 +79,7 @@ function numberFalsyOr(value: unknown, fallback: number): number {
   return parsed || fallback;
 }
 
-function optionText(options: { id: string; text: string }[] | undefined, id: string): { id: string; text: string }[] {
+function optionText(options: { id: string; text: string }[] | undefined, _id: string): { id: string; text: string }[] {
   return Array.isArray(options) ? options.map(option => ({ id: String(option.id), text: String(option.text ?? '') })) : [];
 }
 

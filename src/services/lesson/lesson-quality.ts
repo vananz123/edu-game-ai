@@ -344,7 +344,7 @@ function checkChoiceOptions(
   }
 }
 
-function checkArena(draft: Extract<GameDraft, { gameType: 'arena' }>, config: GameConfig | null, push: (issue: QualityIssue) => void): void {
+function checkArena(draft: Extract<GameDraft, { gameType: 'arena' }>, _config: GameConfig | null, push: (issue: QualityIssue) => void): void {
   if (!draft.questions.length) {
     push({ severity: 'error', code: 'NO_ITEMS', message: 'Chưa có câu hỏi nào.' });
     return;

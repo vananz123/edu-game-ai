@@ -1156,6 +1156,9 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#463 — Dọn mã rác + phát hành v0.5.11**: 20 khai báo thừa trong mã nguồn về **0** (kiểm bằng
+  `--noUnusedLocals`), `.gitignore` chặn `.tmp-*`/`tmp-*`/`.git-commit-msg-*`, xác nhận không còn rác trong
+  `git ls-files`; gateway `/health` = 0.5.11; bộ cài **15,79 MiB** (0.5.10 từng là 26,71 MiB — chưa giải thích được).
 - [x] **#462 — GỠ kế hoạch Rust/Slint theo yêu cầu (mức C)**: xoá `PLAN_SLINT_PLAYER_SPLIT.md` + 15 tệp prototype
   (giao diện Slint, `edugame-cli`, 10 module Rust, 3 bộ cổng) và hoàn nguyên `Cargo.toml`/`build.rs`/`lib.rs`/
   `package.json` về mốc `6651c61`. **Giữ** #420–#437 và bản phát hành 0.5.10. Dự phòng: tag

@@ -409,8 +409,6 @@ const INLINE_LABEL = /[\p{S}\s]\s*((?:\*\*)?\s*(?:[a-h])(?:\d{1,2})?\s*[.)]\s+\S
 const INLINE_OPTION_LABEL = /^[\p{S}\s]*([a-h])(\d{1,2})?\s*[.)]\s+\S/iu;
 /** The first `A. …` on a line, wherever it starts: the option right after the prompt. */
 /** An explanation label, used with the same guard as the answer label. */
-const INLINE_EXPLANATION_LABEL = /^[\p{S}\s]*(?:giải\s*thích|giai\s*thich|explanation|lời\s*giải|loi\s*giai)\s*[:：\-=]/iu;
-const INLINE_ANSWER_LABEL = /^[\p{S}\s]*(?:đ\s*áp\s*(?:án|&aacute;n)|dap\s*an|answer|key|đ\s*\/\s*á|đa)\s*(?:đúng|correct)?\s*(?:\*\*)?\s*[:：\-=]/iu;
 
 /**
  * Split a question written on a single line into separate lines (plan §2.1e / #116):

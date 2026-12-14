@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { requestGameJson } from './gemini.js';
 import { lessonPrompt, parseLessonPayload } from './lesson-prompt.js';
 import { consumeGeneration, describeQuotaFailure, refundGeneration, usagePeriod, usageSnapshot, type QuotaStore } from './quota.js';
-import { claimUsageLog, normalizeIdempotencyKey, releaseUsageLog, settleUsageLog, usageLogRow, writeUsageLog, type UsageLogDb } from './usage-log.js';
+import { claimUsageLog, normalizeIdempotencyKey, releaseUsageLog, settleUsageLog, usageLogRow, type UsageLogDb } from './usage-log.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
@@ -215,7 +215,7 @@ function quotaStore(admin: SupabaseClient): QuotaStore {
   };
 }
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'edugame-ai-gateway', version: '0.5.10' }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'edugame-ai-gateway', version: '0.5.11' }));
 
 /**
  * `GET /v1/usage` (#354) — "tháng này tôi còn bao nhiêu", KHÔNG trừ gì.

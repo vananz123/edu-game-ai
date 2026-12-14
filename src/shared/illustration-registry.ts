@@ -21,7 +21,7 @@ import {
 } from './asset-validation';
 import { getCategoryIcon, getCategoryLabel, normalizeContentCategory } from './content-categories';
 import { renderBlueprintSvg, renderSceneSvg } from './illustration-scene';
-import { normalizeSceneBlueprint, type SceneBlueprint } from './scene-blueprint';
+import type { SceneBlueprint } from './scene-blueprint';
 
 export { ILLUSTRATION_MODES, normalizeIllustrationMode, type IllustrationMode };
 

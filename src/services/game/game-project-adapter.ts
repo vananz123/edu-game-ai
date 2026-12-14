@@ -73,14 +73,6 @@ export class GameAdapterError extends Error {
   }
 }
 
-const TEMPLATE_BY_TYPE: Record<GameDraft['gameType'], EducationalGame['template']> = {
-  arena: 'quiz',
-  scenario: 'scenario',
-  matching: 'matching',
-  treasure: 'treasure-hunt',
-  race: 'race'
-};
-
 const TYPE_BY_TEMPLATE: Record<EducationalGame['template'], GameDraft['gameType']> = {
   quiz: 'arena',
   scenario: 'scenario',

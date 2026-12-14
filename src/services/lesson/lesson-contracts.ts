@@ -10,7 +10,6 @@
  */
 import { z } from 'zod';
 import type {
-  ArenaDraft,
   GameConfig,
   GameDraft,
   GameRecommendation,

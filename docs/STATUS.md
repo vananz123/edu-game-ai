@@ -7,6 +7,37 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #463 — Dọn mã rác + phát hành v0.5.11
+
+**Yêu cầu.** "Dọn dẹp code rác, file rác" rồi đưa vào bản phát hành mới nhất.
+
+**Đã dọn:**
+1. **20 khai báo thừa trong mã nguồn** — kiểm bằng cách bật `--noUnusedLocals --noUnusedParameters` của
+   TypeScript: **trước 20 lỗi (chỉ tính mã nguồn, không tính test) → nay 0**. Cách sửa theo loại: import không dùng
+   thì bỏ khỏi câu import; hằng/cấu hình không dùng thì xoá cả khối kèm chú thích của nó; tham số không dùng mà
+   **không thể bỏ** (giữ chữ ký cho nơi gọi) thì đổi tên `_ten` để ý định hiện rõ trong mã.
+2. **`.gitignore`** thêm `.tmp-*`, `tmp-*`, `.tmp-art*`, `.git-commit-msg-*` — trước đây việc không commit rác chỉ
+   dựa vào việc nhớ loại trừ lúc commit (đã có lần quên).
+3. **Xác nhận không còn rác được theo dõi:** `git ls-files` không có `.tmp-*`, `*.log`, `opencode.exe`,
+   `.git-commit-msg-*`.
+
+**Giữ nguyên có chủ ý (không gọi là rác):** `dist/` và `dist-tauri/` là đầu ra dựng, đã nằm trong `.gitignore` và
+được chính các cổng dùng; `tests/ui/shots/` là ảnh bằng chứng khi kiểm bố cục, cũng đã ignore.
+
+**Phát hành v0.5.11:** tăng phiên bản ở sáu chỗ, đẩy gateway (`/health` = **0.5.11**), dựng bộ cài NSIS
+**15,79 MiB**, viết `docs/releases/v0.5.11.md`, tạo release công khai kèm tệp cài.
+
+**Một điều chưa giải thích được, ghi ra chứ không đoán:** bộ cài 0.5.10 nặng **26,71 MiB** trong khi 0.5.3–0.5.9 và
+0.5.11 đều ~**16 MiB**, dù binary bên trong gần như cùng kích thước (59,6 MB). Không có dấu hiệu lỗi chức năng ở
+0.5.10; đây là bất thường về đóng gói, chưa tìm ra nguyên nhân.
+
+**Cổng (đã chạy):** `tsc` sạch (và sạch ở chế độ chặt) · unit TS **132/132** · `verify:css` **66/66** ·
+`check:renderer-globals` 0 hàm thiếu · `check:ui-test-syntax` 92 tệp OK · `cargo check` sạch không cảnh báo ·
+`cargo test --lib` **204/204** · `build:tauri` **214 tệp** · `cargo tauri build` OK · smoke 10 giây trên binary
+phát hành với dữ liệu mới.
+
+
+
 ### #462 — GỠ toàn bộ kế hoạch giao diện Rust/Slint theo yêu cầu; app về lại đúng bản Tauri
 
 **Yêu cầu.** "Xoá bản kế hoạch vừa rồi, đưa về bản Tauri cũ" — chọn mức **C**: bỏ phần việc **#439–#461**.
@@ -42,8 +73,6 @@ module đã gỡ) · `tsc` sạch · `npm run check` sạch · `check:renderer-g
 **Không thay đổi gì với người dùng cuối:** bản phát hành v0.5.10 **vốn không chứa** giao diện Rust (nằm sau feature
 tắt), nên gỡ đi không làm mất tính năng nào đang chạy. Bản cài đã phát hành không bị gỡ khỏi trang release.
 
-
-
 ### #461 — S5h: đổi thứ tự chặng **thật** (dựng lại liên kết) + tên/điểm chặng trên giao diện
 
 **Việc làm.** Ở #460 tôi đã **từ chối** làm nút "đổi thứ tự chặng" vì hoán vị mảng không đổi thứ tự chơi (thứ tự thật
@@ -74,34 +103,3 @@ Xoá chặng / Xong / Lên / Xuống), không gì bị cắt.
 
 **Chưa làm.** Giao diện Rust vẫn **không** nằm trong bản phát hành · đổi thứ tự **câu của đường đua** chưa có (chỉ
 chặng của kho báu) · chưa sửa được cấu trúc rẽ nhánh của kho báu.
-
-### #460 — S5g: xoá câu đường đua, sửa tên/điểm chặng, và một chỗ cố ý KHÔNG làm
-
-**Việc làm.** Hai thứ giáo viên cần sau khi sửa nội dung: **bỏ một câu** của đường đua, và **đặt tên/điểm** cho chặng
-kho báu.
-
-**Luật:**
-1. **Xoá câu đường đua không xoá câu cuối cùng** — đường đua không còn câu nào thì không chơi được. Từ chối, tệp
-   không đổi.
-2. **Kho báu không đi đường này:** câu của kho báu thuộc về chặng, nên xoá phải là **xoá chặng** (có nối lại chuỗi,
-   #458). Gọi nhầm ⇒ *"Kho báu: xoá câu phải là xoá CHẶNG (dùng delete_stage) để nối lại chuỗi chặng."*
-3. **Sửa tên/điểm chặng chỉ chạm đúng hai trường ấy:** tên cắt khoảng trắng, ≤ 60 ký tự, không rỗng; điểm 0–1000.
-   `None` = **không chạm** (dùng lại khuôn `Option` của #449). Câu hỏi, `hint`, `story`, `attempts` và **khoá nối
-   chuỗi** nguyên vẹn; test còn kiểm rằng ta **không tự thêm** `nextStageId` khi nó vốn không có.
-
-**Cố ý KHÔNG làm — đổi thứ tự chặng:** thứ tự chơi của kho báu do `nextStageId` quyết định, **không** do thứ tự
-trong mảng. Đổi thứ tự mảng sẽ là một nút bấm **trông như có tác dụng mà không đổi gì** cho học sinh. Muốn làm đúng
-phải sửa chính chuỗi liên kết — việc riêng, chưa làm, và ghi ở đây thay vì làm nửa vời.
-
-**CLI:** `nested delete <race> <id> --index N` · `nested stage <id> --index N [--name …] [--points …]`. Cổng
-`cli_library_gate` **14 → 15/15**: xoá câu đường đua rồi từ chối xoá câu cuối, kho báu bị từ chối đúng thông báo, đổi
-tên + điểm chặng giữ câu hỏi/gợi ý/`story`, điểm ngoài khoảng bị từ chối.
-
-**Giao diện:** nút **Xoá câu** của trang Đường đua/Kho báu **giờ chạy thật** cho cả hai loại (trước đó đường đua bị
-chặn bằng thông báo). Cổng bố cục **10/10** vẫn xanh.
-
-**Đã chạy.** `cargo test --lib` **276 → 279/279** · `cli_library_gate` **15/15** · `slint_layout_gate` **10/10** ·
-`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm.** Chưa có ô **tên/điểm chặng** trên giao diện (model + CLI đã sẵn) · chưa đổi thứ tự chặng (xem lý do) ·
-giao diện Rust vẫn **không** nằm trong bản phát hành.

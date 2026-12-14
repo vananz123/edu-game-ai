@@ -21,7 +21,7 @@
  *    a set the teacher accepts goes straight into the wizard with no converter and
  *    no second model call.
  */
-import { isQuestionSetRequest, LOCAL_DOCUMENT_ANALYSIS_MAX_CHARS, selectRelevantEvidence } from '../../ai-core/document-assist';
+import { isQuestionSetRequest, selectRelevantEvidence } from '../../ai-core/document-assist';
 import { LESSON_PREPROCESS_NO_CUT } from './lesson-preprocess';
 import { gameDraftJsonSchemas } from './lesson-contracts';
 import { normalizeDraft } from './lesson-normalize';

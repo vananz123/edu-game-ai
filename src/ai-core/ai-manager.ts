@@ -258,7 +258,7 @@ export class AIManager {
     }
   }
 
-  private async waitForHealth(child: ChildProcess, exitPromise: Promise<ExitResult>, port: number): Promise<void> {
+  private async waitForHealth(child: ChildProcess, _exitPromise: Promise<ExitResult>, port: number): Promise<void> {
     const deadline = Date.now() + this.startupTimeoutMs;
     const healthUrl = `http://${LOOPBACK_HOST}:${port}/health`;
     let lastError = 'API AI chưa sẵn sàng.';

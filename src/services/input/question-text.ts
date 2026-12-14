@@ -101,8 +101,6 @@ export function normalizeQuestionLines(text: string): string[] {
  * dashes there are meaningful structure.
  */
 const EDGE_SYMBOLS = /^[\p{S}\p{Sm}\p{Sk}\p{So}\s]+/u;
-/** Symbols/punctuation allowed between the start of a label and the label text. */
-const SYMBOL_PREFIX = '[\\p{S}\\s]';
 
 /**
  * Remove decorative symbols from the beginning of a line, keeping the indentation

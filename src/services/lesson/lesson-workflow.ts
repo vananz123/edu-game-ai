@@ -529,7 +529,7 @@ export async function regenerateGameItem(options: RegenerateItemOptions): Promis
 // Helpers
 // ---------------------------------------------------------------------------
 
-function isCancellation(error: unknown, signal: AbortSignal): boolean {
+function isCancellation(error: unknown, _signal: AbortSignal): boolean {
   if (error instanceof AiTransportError && error.code === 'AI_CANCELLED') return true;
   return isCancelReason(error);
 }

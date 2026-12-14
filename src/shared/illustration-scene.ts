@@ -429,7 +429,6 @@ function renderSky(primitive: ScenePrimitive, palette: IllustrationPalette): str
 function renderFar(primitive: ScenePrimitive, palette: IllustrationPalette): string {
   const ink = esc(palette.ink);
   const glow = esc(palette.glow);
-  const warm = esc(palette.warm || palette.glow);
   const cool = esc(palette.cool || palette.ink);
   switch (primitive) {
     case 'hills':
@@ -729,7 +728,6 @@ function renderMid(primitive: ScenePrimitive, palette: IllustrationPalette): str
  */
 function renderProps(primitive: ScenePrimitive, palette: IllustrationPalette): string {
   const ink = esc(palette.ink);
-  const glow = esc(palette.glow);
   const warm = esc(palette.warm || palette.glow);
   const cool = esc(palette.cool || palette.ink);
   switch (primitive) {

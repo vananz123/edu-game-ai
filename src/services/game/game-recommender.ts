@@ -231,7 +231,7 @@ function buildDescription(analysis: LessonAnalysis, gameType: WorkflowGameType, 
 }
 
 function suggestedItemCount(
-  analysis: LessonAnalysis,
+  _analysis: LessonAnalysis,
   gameType: WorkflowGameType,
   signals: LessonSignals,
   options: Pick<RecommendGamesOptions, 'documentCharacters' | 'modelId' | 'mode'>

@@ -186,3 +186,11 @@ tests/manual/out/
 .kilo/plans/
 .kilo/agents/
 .kilo/agent-manager.json
+
+# Agent / script scratch files: helper scripts, paste buffers, commit-message drafts and
+# one-off release assets. They are never part of the product, and one of them used to be
+# committed by accident - ignoring them here is the cheap fix.
+.tmp-*
+tmp-*
+.tmp-art*
+.git-commit-msg-*

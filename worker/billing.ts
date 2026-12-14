@@ -21,7 +21,6 @@ import {
   orderCodeFor,
   orderExpiry,
   orderMessage,
-  payosSignData,
   signaturesEqual,
   webhookVerdict,
 } from '../server/billing.js';
@@ -115,7 +114,7 @@ async function payosCreateLink(env: WorkerEnv, body: unknown): Promise<{ ok: boo
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
-  }).catch((error: unknown) => ({ ok: false, status: 0, json: async () => ({}) }) as unknown as Response);
+  }).catch(() => ({ ok: false, status: 0, json: async () => ({}) }) as unknown as Response);
   const payload = (await (response as Response).json().catch(() => ({}))) as {
     code?: string;
     desc?: string;
