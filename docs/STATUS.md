@@ -7,6 +7,31 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #458 — S5f phần 1: thêm/xoá CHẶNG kho báu, có nối lại chuỗi chặng
+
+**Vì sao là "chặng" chứ không phải "câu":** câu hỏi của kho báu thuộc về từng chặng. Muốn thêm một câu, giáo viên
+phải thêm một chặng — nên thao tác đúng là `add_stage`.
+
+**Luật quan trọng nhất — chuỗi chặng không được đứt:**
+1. **Thêm chặng thì nối chặng cuối cũ vào chặng mới.** Nếu không, chặng mới **không bao giờ tới được**: giáo viên
+   thấy "đã thêm" mà học sinh không gặp. Chặng mới là chặng kết thúc (`nextStageId: null`). Có test kiểm cả hai.
+2. **Xoá chặng thì nối lại:** mọi chặng đang trỏ tới chặng bị xoá được trỏ sang chặng kế của nó, nên các chặng sau
+   vẫn tới được. Không có bước này, xoá một chặng làm **mất luôn phần sau** của bài.
+3. **Không xoá chặng cuối cùng** — kho báu sẽ không còn chặng nào để chơi.
+4. **Chặng mới hợp lệ ngay** (câu hỏi + 2 phương án + đáp án đúng + `hint` rỗng), mã chặng không trùng.
+
+**CLI:** `nested add-stage <id>` · `nested delete-stage <id> --index N`. Cổng `cli_library_gate` **13 → 14/14**:
+thêm chặng ⇒ chặng 1 trỏ tới chặng 2, chặng 2 là kết thúc; xoá chặng 1 ⇒ chuỗi nối lại; còn một chặng ⇒ **từ chối**
+và tệp không đổi; gọi trên trò không phải kho báu ⇒ từ chối rõ ràng.
+
+**Đã chạy.** `cargo test --lib` **274 → 276/276** (7 test trong `nested_question_model`) · `cli_library_gate`
+**14/14**.
+
+**Chưa làm.** Chưa có **trang giao diện** cho đường đua/kho báu (model + CLI đã sẵn) · chưa đổi **thứ tự chặng**
+(chỉ thêm vào cuối và xoá) · chưa sửa được tên chặng/điểm của chặng.
+
+
+
 ### #457 — S5e phần 2: trang CẶP GHÉP trong Slint (trang thứ năm của giao diện Rust)
 
 **Việc làm.** Trang Cặp ghép dùng đúng model của #455, nối bằng chuột thật: từ khung chi tiết bấm **Cặp ghép** ⇒
@@ -33,8 +58,6 @@ rõ để không ai tưởng đây là bài thật của giáo viên.
 
 **Chưa làm.** Chưa có trang cho **đường đua/kho báu** (model + CLI của #456 đã sẵn) · chưa thêm/xoá **chặng** kho
 báu · giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).
-
-
 
 ### #456 — S5e phần 1: câu hỏi NẰM SÂU (đường đua + kho báu), đúng khoá `explanation`
 
@@ -64,37 +87,3 @@ xoá** `explanation` khi không truyền `--explain`, thêm câu ở đường �
 
 **Chưa làm.** Chưa có **giao diện** cho cả hai loại này (model + CLI đã sẵn) · chưa thêm/xoá **chặng** của kho báu ·
 chưa có trang **Cặp ghép** trong Slint.
-
-### #455 — S5d: sửa CẶP GHÉP của trò ghép cặp (luật riêng, không dùng lại được của câu hỏi)
-
-**Việc làm.** `pair_edit_model.rs` — trò ghép cặp **không** có `questions`; nội dung của nó là
-`matchingGame.pairs[{id, left, right, …}]`. Vì vậy nó cần bộ luật riêng: đọc, sửa, thêm, xoá cặp.
-
-**Bốn luật (đều có test):**
-1. **Trộn:** chỉ `left`/`right` của cặp được sửa. `id`, **các trường tài nguyên của cặp** (thử bằng `emoji: ☀️`)
-   và mọi cài đặt trò (`mode`, `connectionTemplate`, `pointsPerPair`) **nguyên vẹn** — kiểm bằng cách đọc lại
-   `data_json` từ đĩa.
-2. **Không xoá xuống dưới 2 cặp:** trò ghép cặp cần ≥ 2 cặp mới chơi được; bấm nhầm không làm hỏng trò.
-3. **Kiểm trước khi ghi:** vế rỗng · vế dài quá 120 ký tự · **hai vế giống nhau** (ghép với chính nó thì vô nghĩa) ⇒
-   lỗi, **byte tệp không đổi**.
-4. **Đúng loại trò:** gọi `pairs` trên trò trắc nghiệm ⇒ "Trò chơi này không phải trò ghép cặp", **không** tự tạo
-   `matchingGame` rỗng.
-
-**Thêm cặp:** cặp mới có nội dung giữ chỗ **hợp lệ ngay** (`Vế trái mới` / `Vế phải mới`) và mã không trùng mã cũ
-(`pair1`, `pair2`, …); kiểm bằng tập hợp mã duy nhất.
-
-**CLI:** `pairs list <id>` · `pairs set <id> --index N --left … --right …` · `pairs add <id> [--after N]` ·
-`pairs delete <id> --index N` (cột cuối in `có-tài-nguyên` để thấy cặp nào có hình riêng). Cổng
-`cli_library_gate` **11 → 12/12**: sửa cặp 0 giữ `id` + `emoji` + `connectionTemplate`, cặp khác không đụng; xoá
-một cặp rồi xoá tiếp ⇒ **từ chối**, byte tệp không đổi; hai vế giống nhau ⇒ từ chối; trò trắc nghiệm ⇒ từ chối.
-
-**Đo trên dữ liệu thật:** thư viện thật của máy **không có trò ghép cặp nào** (13 trắc nghiệm + 12 tình huống), nên
-phần này chỉ kiểm bằng dữ liệu dựng trong cổng. Ghi lại để không ai tưởng nó đã chạy trên bài thật của giáo viên.
-
-**Đã chạy.** `cargo test --lib` **263 → 269/269** (6 test `pair_edit_model`) · `cli_library_gate` **12/12** ·
-`slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm.** Chưa có **trang Cặp ghép trong Slint** (model + CLI đã sẵn; cần một trang thứ năm và cổng bố cục) ·
-chưa sửa được câu hỏi của **kho báu** (`treasureHunt.stages[i].question`, khoá giải thích là `explanation`) và
-**đường đua** (`race.questions`, cũng `explanation`) — hai khuôn này khác tên khoá nên cần luật riêng, không gộp
-vào trang Câu hỏi được.

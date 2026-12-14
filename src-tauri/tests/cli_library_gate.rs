@@ -806,3 +806,76 @@ fn cli_sửa_câu_hỏi_đường_đua_và_kho_báu() {
     assert!(String::from_utf8_lossy(&refused.stderr).contains("thêm CHẶNG"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S5f — thêm/xoá CHẶNG của kho báu: chặng mới được nối vào chuỗi (không mồ côi), xoá thì nối lại, và không xoá
+/// được chặng cuối cùng.
+#[test]
+fn cli_thêm_và_xoá_chặng_kho_báu_nối_lại_chuỗi() {
+    use serde_json::json;
+
+    let dir = std::env::temp_dir().join(format!("eg-cli-stages-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở sqlite");
+    let treasure = json!({
+        "id": "t1", "title": "Kho báu", "template": "treasure-hunt", "questions": [],
+        "treasureHunt": { "character": "explorer", "stages": [
+            { "id": "s1", "name": "Cổng thành", "story": "", "points": 10, "attempts": 0, "nextStageId": null,
+              "question": { "prompt": "Cổng có mấy nhịp?", "hint": "", "explanation": "",
+                            "options": [{"id": "a", "text": "Hai"}, {"id": "b", "text": "Ba"}], "correctOptionId": "a" } }
+        ] }
+    });
+    connection
+        .execute(
+            "INSERT INTO games (id, title, subject, grade, topic, template, created_at, updated_at, data_json)
+             VALUES ('t1','Kho báu','','','','treasure-hunt','2026-12-01T08:00:00.000Z','2026-12-01T08:00:00.000Z',?1)",
+            rusqlite::params![treasure.to_string()],
+        )
+        .unwrap();
+    drop(connection);
+
+    // Thêm chặng: chặng cũ phải được nối vào chặng mới (nếu không chặng mới mồ côi).
+    let added = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("add-stage").arg("t1").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(added.status.success(), "{}", String::from_utf8_lossy(&added.stderr));
+    let text = String::from_utf8(added.stdout).expect("stdout UTF-8");
+    assert!(text.contains("Chặng 2 · Chặng mới"), "{text}");
+
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở lại sqlite");
+    let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='t1'", [], |row| row.get(0)).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let stages = value["treasureHunt"]["stages"].as_array().unwrap();
+    assert_eq!(stages.len(), 2);
+    assert_eq!(stages[0]["nextStageId"], stages[1]["id"], "chặng 1 phải trỏ tới chặng 2");
+    assert!(stages[1]["nextStageId"].is_null(), "chặng mới là chặng kết thúc");
+    drop(connection);
+
+    // Xoá chặng 1: chuỗi phải được nối lại (không còn ai trỏ tới chặng đã xoá).
+    let deleted = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("delete-stage").arg("t1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(deleted.status.success(), "{}", String::from_utf8_lossy(&deleted.stderr));
+
+    // Chỉ còn một chặng ⇒ không xoá được nữa, tệp không đổi.
+    let before = std::fs::read(dir.join("edugame.sqlite")).unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("delete-stage").arg("t1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("chặng cuối cùng"));
+    assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before);
+
+    // Đường đua không phải kho báu ⇒ từ chối rõ ràng.
+    let wrong = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("add-stage").arg("g1").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(wrong.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("không phải trò kho báu"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -1156,6 +1156,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#458 — S5f phần 1: thêm/xoá chặng kho báu**: thêm chặng thì **nối chặng cuối cũ vào chặng mới** (nếu không
+  chặng mới mồ côi), xoá chặng thì **nối lại chuỗi** (nếu không mất phần sau của bài), không xoá chặng cuối cùng.
+  CLI `nested add-stage|delete-stage`. `cargo test --lib` **276/276** · `cli_library_gate` **14/14**.
+- [ ] **S5f phần 2**: trang giao diện cho đường đua/kho báu (model đã sẵn); đổi thứ tự chặng; sửa tên/điểm chặng.
 - [x] **#457 — S5e phần 2: trang Cặp ghép trong Slint**: danh sách cặp thật (nói rõ cặp nào có tài nguyên riêng),
   sửa hai vế, thêm cặp, xoá **hai lần**. `slint_layout_gate` **9/9** (chuột thật) · ảnh `slint-pairs.png` trên bản
   sao dữ liệu có trò ghép cặp dựng sẵn (thư viện thật không có trò ghép cặp nào).

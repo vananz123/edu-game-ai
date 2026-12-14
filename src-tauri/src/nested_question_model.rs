@@ -216,6 +216,114 @@ pub fn add_nested(db_path: &Path, game_id: &str, kind: NestedKind, after: i64) -
     read_nested(db_path, game_id, kind)
 }
 
+/// Thêm một **chặng** vào trò kho báu (câu hỏi của kho báu thuộc về chặng, nên "thêm câu" = "thêm chặng").
+///
+/// Luật quan trọng: chặng nối nhau bằng `nextStageId`. Thêm chặng vào cuối mà không nối thì **chặng mới không bao
+/// giờ tới được**, giáo viên thấy "đã thêm" mà học sinh không gặp. Vì vậy chặng cuối cũ được nối vào chặng mới, và
+/// chặng mới là chặng kết thúc (`null`).
+pub fn add_stage(db_path: &Path, game_id: &str) -> Result<Vec<NestedQuestion>, String> {
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(stages) = game
+        .get_mut("treasureHunt")
+        .and_then(|hunt| hunt.get_mut("stages"))
+        .and_then(Value::as_array_mut)
+    else {
+        return Err("Trò chơi này không phải trò kho báu (không có treasureHunt.stages).".to_string());
+    };
+    let new_id = next_stage_id(stages);
+    let previous_last = stages.iter().rposition(|stage| stage.get("nextStageId").map(Value::is_null).unwrap_or(true));
+    let stage = serde_json::json!({
+        "id": new_id,
+        "name": "Chặng mới",
+        "story": "",
+        "taskDescription": "",
+        "attempts": 0,
+        "points": 10,
+        "completionBonus": 0,
+        "nextStageId": null,
+        "question": {
+            "prompt": "Câu hỏi mới",
+            "options": [
+                { "id": "o1", "text": "Phương án A" },
+                { "id": "o2", "text": "Phương án B" }
+            ],
+            "correctOptionId": "o1",
+            "explanation": "",
+            "hint": ""
+        }
+    });
+    stages.push(stage);
+    // Nối chặng kết thúc cũ vào chặng mới, nếu không chặng mới sẽ mồ côi.
+    if let Some(index) = previous_last {
+        if let Some(previous) = stages.get_mut(index) {
+            previous["nextStageId"] = Value::String(new_id);
+        }
+    }
+    write_nested(&transaction, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_nested(db_path, game_id, NestedKind::Treasure)
+}
+
+/// Xoá một chặng. Từ chối khi chỉ còn một chặng (trò không còn gì để chơi), và **nối lại** chặng trước vào chặng
+/// sau của chặng bị xoá — nếu không, chuỗi chặng đứt và các chặng sau không tới được nữa.
+pub fn delete_stage(db_path: &Path, game_id: &str, index: usize) -> Result<Vec<NestedQuestion>, String> {
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(stages) = game
+        .get_mut("treasureHunt")
+        .and_then(|hunt| hunt.get_mut("stages"))
+        .and_then(Value::as_array_mut)
+    else {
+        return Err("Trò chơi này không phải trò kho báu (không có treasureHunt.stages).".to_string());
+    };
+    if index >= stages.len() {
+        return Err(format!("Kho báu không có chặng {}.", index + 1));
+    }
+    if stages.len() == 1 {
+        return Err("Không xoá được chặng cuối cùng — kho báu sẽ không còn chặng nào.".to_string());
+    }
+    let removed_id = stages[index].get("id").and_then(Value::as_str).unwrap_or("").to_string();
+    let next_of_removed = stages[index].get("nextStageId").cloned().unwrap_or(Value::Null);
+    stages.remove(index);
+    if !removed_id.is_empty() {
+        for stage in stages.iter_mut() {
+            let points_to_removed = stage.get("nextStageId").and_then(Value::as_str) == Some(removed_id.as_str());
+            if points_to_removed {
+                stage["nextStageId"] = next_of_removed.clone();
+            }
+        }
+    }
+    write_nested(&transaction, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_nested(db_path, game_id, NestedKind::Treasure)
+}
+
+fn next_stage_id(stages: &[Value]) -> String {
+    let used: Vec<&str> = stages.iter().filter_map(|stage| stage.get("id").and_then(Value::as_str)).collect();
+    let mut candidate = stages.len() + 1;
+    loop {
+        let id = format!("stage{candidate}");
+        if !used.contains(&id.as_str()) {
+            return id;
+        }
+        candidate += 1;
+    }
+}
+
+/// Một chỗ duy nhất để ghi `data_json` + `updated_at` cho mọi thao tác của tệp này.
+fn write_nested(connection: &Connection, game_id: &str, game: &Value) -> Result<(), String> {
+    connection
+        .execute(
+            "UPDATE games SET updated_at = ?2, data_json = ?3 WHERE id = ?1",
+            rusqlite::params![game_id, now_iso(), game.to_string()],
+        )
+        .map_err(|error| format!("không lưu được thay đổi: {error}"))?;
+    Ok(())
+}
+
 fn next_id(rows: &[Value]) -> String {
     let used: Vec<&str> = rows.iter().filter_map(|row| row.get("id").and_then(Value::as_str)).collect();
     let mut candidate = rows.len() + 1;
@@ -451,6 +559,51 @@ mod tests {
             .unwrap_err()
             .contains("không phải trò đường đua"));
         assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn thêm_chặng_nối_chuỗi_và_chặng_mới_là_kết_thúc() {
+        let (dir, path) = temp_db("stage-add");
+        let stages = add_stage(&path, "t1").expect("thêm được");
+        assert_eq!(stages.len(), 3);
+        assert_eq!(stages[2].label, "Chặng 3 · Chặng mới");
+        assert_eq!(stages[2].question.prompt, "Câu hỏi mới");
+        assert_eq!(stages[2].question.options.len(), 2, "câu của chặng mới phải hợp lệ ngay");
+
+        let value = stored(&path, "t1");
+        let raw_stages = value["treasureHunt"]["stages"].as_array().unwrap();
+        assert!(raw_stages[2]["nextStageId"].is_null(), "chặng mới là chặng kết thúc");
+        // Chặng cuối CŨ (không nối đi đâu) phải được nối vào chặng mới, nếu không nó mồ côi.
+        assert_eq!(raw_stages[1]["nextStageId"], raw_stages[2]["id"], "chặng cuối cũ phải trỏ tới chặng mới");
+        // Mã chặng không trùng.
+        let ids: Vec<&str> = raw_stages.iter().filter_map(|stage| stage["id"].as_str()).collect();
+        let unique: std::collections::HashSet<&str> = ids.iter().copied().collect();
+        assert_eq!(unique.len(), ids.len(), "mã chặng không được trùng: {ids:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn xoá_chặng_thì_nối_lại_chuỗi_và_không_xoá_chặng_cuối() {
+        let (dir, path) = temp_db("stage-delete");
+        // Nối s1 -> s2 để kiểm việc nối lại khi xoá s1.
+        let connection = Connection::open(&path).unwrap();
+        let mut value: Value = serde_json::from_str::<Value>(
+            &connection.query_row("SELECT data_json FROM games WHERE id='t1'", [], |row| row.get::<_, String>(0)).unwrap(),
+        )
+        .unwrap();
+        value["treasureHunt"]["stages"][0]["nextStageId"] = Value::String("s2".to_string());
+        connection
+            .execute("UPDATE games SET data_json = ?2 WHERE id = ?1", rusqlite::params!["t1", value.to_string()])
+            .unwrap();
+        drop(connection);
+
+        let stages = delete_stage(&path, "t1", 0).expect("xoá được");
+        assert_eq!(stages.len(), 1);
+        assert_eq!(stages[0].label, "Chặng 1 · Hầm", "chặng sau dồn lên");
+
+        let again = delete_stage(&path, "t1", 0).expect_err("phải từ chối");
+        assert!(again.contains("chặng cuối cùng"), "{again}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
