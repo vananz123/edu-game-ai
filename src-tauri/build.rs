@@ -70,16 +70,6 @@ fn embed_cloud_config() {
 }
 
 fn main() {
-    /* S2 — chỉ biên dịch giao diện Slint khi feature `slint-preview` được bật. Không bật ⇒ bản phát hành
-       Tauri hoàn toàn không biết tới Slint (không phụ thuộc, không tài nguyên, không thời gian dựng). */
-    if std::env::var("CARGO_FEATURE_SLINT_PREVIEW").is_ok() {
-        /* S2c — bật thông tin gỡ lỗi trong mã Slint sinh ra: **không có nó thì cổng đo bố cục không tìm được
-           phần tử nào** (`ElementHandle` trả về rỗng và in cảnh báo "requires the presence of debug info").
-           Đây là cái giá để đo được giao diện bằng id, và nó chỉ tồn tại ở bản có feature prototype. */
-        std::env::set_var("SLINT_EMIT_DEBUG_INFO", "1");
-        slint_build::compile("ui/library.slint").expect("biên dịch ui/library.slint");
-    }
-
     embed_cloud_config();
 
     // `tauri-plugin-dialog` kéo `rfd`, mà `rfd` gọi `TaskDialogIndirect` của

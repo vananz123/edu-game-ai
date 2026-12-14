@@ -7,9 +7,6 @@ authors = ["EduGame Studio"]
 edition = "2021"
 rust-version = "1.99"
 publish = false
-# Có thêm `edugame-cli` (và `slint-preview`) trong crate này, nên phải nói rõ binary chính — nếu không
-# `cargo tauri build` báo "failed to find main binary" và bản phát hành không dựng được (#454).
-default-run = "edugame-studio-tauri"
 
 [lib]
 # Windows cần một lib rlib cho binary gọi vào, chuẩn của Tauri v2.
@@ -18,25 +15,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
-# S2 — biên dịch `ui/library.slint` CHỈ khi bật feature `slint-preview` (xem `build.rs`). `build-dependencies`
-# của Cargo không cho phép `optional`, nên crate này luôn được dựng — nó chỉ là compiler của Slint, không phải
-# runtime; bản phát hành không bật feature thì không có dòng mã giao diện nào được sinh ra.
-slint-build = "1"
-
-# S2 — prototype giao diện Rust: một binary riêng, feature riêng, không đụng đường phát hành.
-# S3 — chứng minh dịch vụ gọi được KHÔNG cần WebView: cùng module dữ liệu, không Tauri, không Slint.
-[[bin]]
-name = "edugame-cli"
-path = "src/bin/edugame_cli.rs"
-
-[[bin]]
-name = "slint-preview"
-path = "src/bin/slint_preview.rs"
-required-features = ["slint-preview"]
-
-[features]
-default = []
-slint-preview = ["dep:slint"]
 
 [dependencies]
 # `devtools`: cổng nghiệm thu của giai đoạn 1 đo UI trong WebView2 qua CDP, và
@@ -76,9 +54,6 @@ hex = "0.4"
 # lỗi tiếng Việt phải khớp nguyên bản `ai-providers.ts` của Electron. `chrono`
 # đã có trong cây phụ thuộc (qua tauri); khai trực tiếp để không dựa vào gián tiếp.
 chrono = "0.4"
-# S2 — renderer giao diện Rust. `backend-winit` + `renderer-femtovg` là bộ mặc định đủ cho Windows không
-# cần GPU đặc biệt; chưa bật `testing` (xem kế hoạch: chọn cách kiểm thử là quyết định của S2).
-slint = { version = "1", optional = true, default-features = false, features = ["backend-winit", "renderer-femtovg", "compat-1-2"] }
 
 [target.'cfg(windows)'.dependencies]
 # Giai đoạn 5: khoá BYOK được bảo vệ bằng DPAPI của Windows, không dùng
@@ -90,9 +65,6 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 # Thư mục tạm tự dọn cho test storage: mỗi test mở một tệp 0.5.1 riêng, không
 # bao giờ chạm thư mục dữ liệu thật.
 tempfile = "3"
-# S2c — nền tảng ĐO bố cục của Slint: dựng cây phần tử mà không cần màn hình thật, đọc được vị trí/kích thước
-# từng phần tử. Chỉ dùng trong test, không vào binary phát hành.
-i-slint-backend-testing = { version = "1.19", features = ["renderer-software"] }
 
 [profile.release]
 # Installer là một trong ba ngưỡng ngừng Electron (#251), nên tối ưu kích thước ngay

@@ -7093,7 +7093,7 @@ Cái giá đã biết: bộ tài nguyên của player còn chứa mã quản lý
 
 ## #423 — player là CÙNG một binary ở chế độ `--player`, và IPC là ống chuẩn của tiến trình con
 
-S1 của kế hoạch tách player (`docs/PLAN_SLINT_PLAYER_SPLIT.md`) phải chứng minh **ranh giới tiến trình** trước
+S1 của kế hoạch tách player (kế hoạch đã **xoá ở #462**; bản sao nằm ở tag `backup-before-removal`) phải chứng minh **ranh giới tiến trình** trước
 khi có Slint. Ba quyết định thực thi, mỗi cái có lý do đo được:
 
 1. **Cùng `.exe`, khác chế độ** (`--player`), chưa tách crate. `cargo tauri build` sinh một bộ cài cho một
@@ -7204,3 +7204,14 @@ Kèm theo: ô kéo-thả và nút phải **cùng một hàng, cùng chiều cao*
   chỉ lộ ra đúng hôm phát hành. Nay đã thêm `default-run` và ghi lại ở đây.
 - **Quyết định:** release notes nói rõ phần nào **giáo viên dùng được** và phần nào chỉ là nền móng **chưa bật** —
   để bản phát hành không ngụ ý nhiều hơn những gì nó làm.
+
+## #462 — Gỡ kế hoạch Rust/Slint: giữ sản phẩm, bỏ hướng đã đi
+
+- **Quyết định của chủ dự án:** xoá bản kế hoạch và đưa ứng dụng về đúng bản Tauri/WebView. Đã làm ở mức **C**
+  (#439–#461), **không** động vào #420–#437 (trình chơi tách tiến trình và các lỗi thật đã sửa) và **không** gỡ bản
+  phát hành v0.5.10.
+- **Luật mới rút ra:** khi gỡ một nhánh việc lớn, **tạo tag dự phòng trước** (`backup-before-removal`) và **kiểm lại
+  các giá trị dùng chung giữa nhiều tệp** (phiên bản!) sau khi hoàn nguyên — hoàn nguyên cả tệp dễ kéo theo thứ
+  không định bỏ. Cổng `brand-assets` đã bắt đúng lỗi này trong lượt gỡ.
+- **Điều KHÔNG thay đổi:** người dùng cuối không mất gì — giao diện Rust chưa từng nằm trong bộ cài. Nếu sau này
+  muốn làm lại, tag dự phòng giữ nguyên toàn bộ mã và 16 bộ cổng đã viết.

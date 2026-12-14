@@ -27,40 +27,6 @@ pub mod embedded;
 pub mod illustration;
 pub mod lan;
 pub mod lesson;
-/// S2 — dữ liệu cho prototype giao diện Rust (thuần, không Slint, không Tauri): test bằng `cargo test --lib`.
-pub mod slint_model;
-
-/// S3c — `SessionService` bước đầu: đọc bảng `sessions` (đọc thôi; ghi vẫn do app chính).
-pub mod session_model;
-
-/// S3d — `LessonService` bước đầu: đọc `game_lessons` + `game_lesson_progress` (đọc thôi).
-pub mod lesson_ro_model;
-
-/// S4 — trang Cài đặt (bản Rust): đọc `settings.json` thật, ghi DUY NHẤT khoá của prototype.
-pub mod settings_view_model;
-
-/// S4 — trang Sửa trò (bản Rust): đổi tiêu đề/môn/lớp và lưu THẬT vào `games.data_json` (trộn, có transaction).
-pub mod game_edit_model;
-
-/// S5 (mở màn) — sửa CÂU HỎI (bản Rust): cập nhật một câu, giữ id phương án cũ, trộn, kiểm trước khi ghi.
-pub mod question_edit_model;
-
-/// S3 (mảnh cuối, phần 1) — `AiService` bằng Rust: dựng yêu cầu, kiểm phản hồi, che khoá. CHƯA gọi mạng.
-pub mod ai_service_model;
-
-/// S3 phần 2 — transport HTTP thật (std::net) cho `AiService`, đo được bằng máy chủ giả trên loopback.
-pub mod ai_http_transport;
-
-/// S5d — sửa CẶP GHÉP của trò ghép cặp (bản Rust): trộn, giữ id/tài nguyên, không xoá dưới 2 cặp.
-pub mod pair_edit_model;
-
-/// S5e — câu hỏi nằm SÂU: đường đua (`race.questions`) và kho báu (`stages[i].question`), khoá `explanation`.
-pub mod nested_question_model;
-
-// S2 — component Slint sinh ra Ở ĐÂY (không ở binary) để **cổng đo bố cục** dùng đúng component mà người
-// dùng thấy: đo một bản sao khác là đo thứ khác. Chỉ tồn tại khi bật feature `slint-preview`.
-#[cfg(feature = "slint-preview")]
-slint::include_modules!();
 mod scene;
 pub mod lesson_store;
 pub mod library;

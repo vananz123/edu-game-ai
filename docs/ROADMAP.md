@@ -1156,11 +1156,17 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#462 — GỠ kế hoạch Rust/Slint theo yêu cầu (mức C)**: xoá `PLAN_SLINT_PLAYER_SPLIT.md` + 15 tệp prototype
+  (giao diện Slint, `edugame-cli`, 10 module Rust, 3 bộ cổng) và hoàn nguyên `Cargo.toml`/`build.rs`/`lib.rs`/
+  `package.json` về mốc `6651c61`. **Giữ** #420–#437 và bản phát hành 0.5.10. Dự phòng: tag
+  **`backup-before-removal`** (`01b2ccb`). Cổng sau khi gỡ: lib **204/204** · unit **132/132** · build release OK.
+- [ ] **Quyết định hướng tiếp sau khi gỡ**: (a) tiếp tục bản Tauri/WebView (#410 kiểu việc cũ), (b) kiểm bộ cài trên
+  máy thứ hai, (c) làm lại phần giao diện Rust **theo quyết định mới** nếu sau này cần.
 - [x] **#461 — S5h: đổi thứ tự chặng THẬT + tên/điểm chặng trên giao diện**: `move_stage` hoán vị **rồi dựng lại
   `nextStageId`** (chỉ nhận chuỗi thẳng, rẽ nhánh thì từ chối); form có hàng Tên chặng + Điểm, nút Lên/Xuống; Lưu
   chặng trước rồi mới lưu câu hỏi. `cargo test --lib` **281/281** · `cli_library_gate` **16/16** · `slint_layout_gate`
   **10/10**.
-- [ ] **Còn lại của Slint**: đổi thứ tự **câu đường đua** · sửa cấu trúc **rẽ nhánh** của kho báu · Editor/Wizard.
+- ~~Còn lại của Slint~~ — **đã gỡ ở #462** cùng toàn bộ phần prototype.
 - [x] **#460 — S5g: xoá câu đường đua + tên/điểm chặng**: không xoá câu cuối cùng; kho báu phải đi đường xoá
   **chặng**; tên ≤ 60 ký tự, điểm 0–1000, `None` = không chạm. **Không** làm "đổi thứ tự chặng" vì thứ tự thật do
   `nextStageId` quyết định. `cargo test --lib` **279/279** · `cli_library_gate` **15/15**.
@@ -1289,7 +1295,7 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trình khi mở app · đúng 1 tiến trình `--player` khi chơi · snapshot đúng · ván thứ hai bị từ chối · kết quả
   do app chính ghi · kill giữa ván không mất dữ liệu). **Còn lại của S1**: player chạy năm engine thật, nút
   "Chơi" trong sản phẩm (kênh façade `player:launch`), tỉa tài nguyên + tách `.exe` riêng, đo thời gian mở.
-- [ ] **#422 — kế hoạch tách Slint / player WebView** (`docs/PLAN_SLINT_PLAYER_SPLIT.md`): ma trận 16 nhóm
+- [x] **#422 — kế hoạch tách Slint / player WebView** (`docs/PLAN_SLINT_PLAYER_SPLIT.md` — **đã xoá ở #462**, bản sao ở tag `backup-before-removal`): ma trận 16 nhóm
   chức năng, hợp đồng IPC named pipe, giấy phép Slint đã xác nhận (Royalty-free 2.0 + ghi công), thứ tự mới
   **S1 player tách rời → S2 prototype Slint + quyết định cách kiểm thử → S3 service Rust → S4–S6 Slint &
   rollout**. Chưa có mã.

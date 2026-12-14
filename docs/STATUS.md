@@ -7,6 +7,43 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #462 — GỠ toàn bộ kế hoạch giao diện Rust/Slint theo yêu cầu; app về lại đúng bản Tauri
+
+**Yêu cầu.** "Xoá bản kế hoạch vừa rồi, đưa về bản Tauri cũ" — chọn mức **C**: bỏ phần việc **#439–#461**.
+
+**Đã gỡ (16 tệp):**
+`docs/PLAN_SLINT_PLAYER_SPLIT.md` · `src-tauri/ui/library.slint` · `src-tauri/src/bin/{slint_preview,edugame_cli}.rs` ·
+`src-tauri/src/{slint_model, session_model, lesson_ro_model, settings_view_model, game_edit_model,
+question_edit_model, pair_edit_model, nested_question_model, ai_service_model, ai_http_transport}.rs` ·
+`src-tauri/tests/{slint_preview_gate, slint_layout_gate, cli_library_gate}.rs` · ảnh chụp `tests/ui/shots/slint-*.png`.
+
+**Đã hoàn nguyên về mốc `6651c61` (#438):** `src-tauri/Cargo.toml` (bỏ feature `slint-preview`, hai `[[bin]]`, phụ
+thuộc `slint`/`slint-build`/`i-slint-backend-testing`), `src-tauri/build.rs` (bỏ bước biên dịch Slint và
+`SLINT_EMIT_DEBUG_INFO`), `src-tauri/src/lib.rs` (bỏ 11 khai báo `mod`), `package.json` (bỏ 5 script
+`check:slint-*`/`build:slint-preview`/`check:cli-library`), `src-tauri/Cargo.lock`.
+
+**Đã GIỮ có chủ ý:** toàn bộ **#420–#437** (trình chơi tách tiến trình + ba lỗi thật + các cổng người dùng), phiên bản
+**0.5.10** đã phát hành (ở `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `/health`, worker),
+`docs/releases/v0.5.10.md`, và `src-tauri/Cargo.toml` không cần `default-run` nữa vì chỉ còn một binary.
+
+**Gỡ an toàn:** tạo tag **`backup-before-removal`** tại `01b2ccb` **trước khi** xoá, đã đẩy lên remote — mọi thứ gỡ
+hôm nay khôi phục được bằng `git checkout backup-before-removal -- <đường dẫn>`.
+
+**Một lỗi tự gây ra và cách phát hiện:** khi hoàn nguyên `package.json`, tôi lấy cả phiên bản ⇒ `package.json` về
+0.5.9 trong khi `package-lock.json`/`tauri.conf.json` là 0.5.10. Cổng `brand-assets.test` bắt được ngay
+(`'0.5.10' !== '0.5.9'`); đã nâng lại 0.5.10. Bài học: hoàn nguyên cả tệp thì **phải kiểm lại các giá trị chung**
+giữa các tệp, không chỉ phần mình định bỏ.
+
+**Cổng sau khi gỡ (đã chạy):** `cargo check` sạch · `cargo test --lib` **204/204** (giảm từ 281 vì 77 test của
+module đã gỡ) · `tsc` sạch · `npm run check` sạch · `check:renderer-globals` **0 hàm chưa khai báo** ·
+`check:ui-test-syntax` 92 tệp không lỗi · unit TS **132/132** · `build:tauri` **214 tệp** · `cargo tauri build
+--no-bundle` **OK** (đã dựng lại bản release, có chạy thử khởi động).
+
+**Không thay đổi gì với người dùng cuối:** bản phát hành v0.5.10 **vốn không chứa** giao diện Rust (nằm sau feature
+tắt), nên gỡ đi không làm mất tính năng nào đang chạy. Bản cài đã phát hành không bị gỡ khỏi trang release.
+
+
+
 ### #461 — S5h: đổi thứ tự chặng **thật** (dựng lại liên kết) + tên/điểm chặng trên giao diện
 
 **Việc làm.** Ở #460 tôi đã **từ chối** làm nút "đổi thứ tự chặng" vì hoán vị mảng không đổi thứ tự chơi (thứ tự thật
@@ -38,8 +75,6 @@ Xoá chặng / Xong / Lên / Xuống), không gì bị cắt.
 **Chưa làm.** Giao diện Rust vẫn **không** nằm trong bản phát hành · đổi thứ tự **câu của đường đua** chưa có (chỉ
 chặng của kho báu) · chưa sửa được cấu trúc rẽ nhánh của kho báu.
 
-
-
 ### #460 — S5g: xoá câu đường đua, sửa tên/điểm chặng, và một chỗ cố ý KHÔNG làm
 
 **Việc làm.** Hai thứ giáo viên cần sau khi sửa nội dung: **bỏ một câu** của đường đua, và **đặt tên/điểm** cho chặng
@@ -70,35 +105,3 @@ chặn bằng thông báo). Cổng bố cục **10/10** vẫn xanh.
 
 **Chưa làm.** Chưa có ô **tên/điểm chặng** trên giao diện (model + CLI đã sẵn) · chưa đổi thứ tự chặng (xem lý do) ·
 giao diện Rust vẫn **không** nằm trong bản phát hành.
-
-### #459 — S5f phần 2: trang ĐƯỜNG ĐUA / KHO BÁU trong Slint (trang thứ sáu)
-
-**Việc làm.** Một trang cho cả hai loại có câu hỏi nằm sâu; **loại trò do TEMPLATE của trò quyết định**, không do
-người dùng chọn — nên không có đường nào ghi câu hỏi vào nhầm khuôn. Từ khung chi tiết bấm
-**Đường đua / Kho báu** ⇒ danh sách thật ⇒ sửa nội dung / phương án / đáp án đúng / lời giải thích ⇒ **Lưu**.
-
-**Chữ trên nút đổi theo loại trò** (vì thao tác thật khác nhau): kho báu hiện **Thêm chặng / Xoá chặng**; đường đua
-hiện **Thêm câu / Xoá câu**. Danh sách kho báu nói rõ `Chặng 1 · Cổng thành · 2 phương án`.
-
-**Hai chỗ cố ý TỪ CHỐI thay vì làm liều:**
-- **Xoá câu của đường đua**: chưa có luật riêng ⇒ báo *"Chưa xoá được câu của đường đua — hãy sửa nội dung thay vì
-  xoá."*, không im lặng không làm gì.
-- **Trò không có câu hỏi sâu** (ví dụ trắc nghiệm): báo *"Trò loại “quiz” không có câu hỏi nằm sâu."*.
-
-**Cổng.** `slint_layout_gate` **9 → 10/10** bằng chuột thật: nút gửi **đúng mã trò**; mười phần tử của trang nằm
-trong khung ở 900×600; **Lưu** gửi đúng nội dung *kể cả lời giải thích đang có*; **Thêm** gửi đúng mục đang chọn;
-**Xoá** lần đầu **không** xoá, lần hai xoá đúng mục và tắt chế độ chờ.
-
-**Đo trên dữ liệu thật:** dùng **bản sao cơ sở dữ liệu** có một trò kho báu 2 chặng dựng sẵn (thư viện thật chỉ có
-trắc nghiệm + tình huống). Ảnh `tests/ui/shots/slint-nested.png` cho thấy đúng chữ "Kho báu — câu hỏi từng chặng",
-hai chặng, bốn nút **Lưu / Thêm chặng / Xoá chặng / Xong**.
-
-**Một báo động giả nữa của công cụ đọc ảnh:** nó đọc "Cổng thành" thành "Công thành", "Đèn đỏ thì" thành "Đèn đỏ
-thi", "đang chọn" thành "đang chon". Kiểm mã nguồn: chuỗi trong `.slint` và dữ liệu đều đúng — sai do OCR. Lần thứ
-ba trong dự án; kết luận từ ảnh luôn phải đối chiếu nguồn.
-
-**Đã chạy.** `cargo test --lib` **276/276** · `cli_library_gate` **14/14** · `slint_layout_gate` **10/10** ·
-`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm.** Chưa xoá được câu của **đường đua** · chưa đổi **thứ tự chặng/câu** · chưa sửa **tên/điểm** của chặng ·
-giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).
