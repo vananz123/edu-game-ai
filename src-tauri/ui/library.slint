@@ -129,6 +129,29 @@ export component LibraryWindow inherits Window {
     callback delete-pair(int);
     callback back-to-pairs();
 
+    // --- trang Đường đua / Kho báu (S5f) -------------------------------------------------------------
+    /// "race" hoặc "treasure" — Rust đặt theo loại trò, giao diện chỉ dùng để đổi chữ.
+    in property <string> nested-kind;
+    in property <string> nested-title;
+    in property <[QuestionRow]> nested;
+    in-out property <int> nested-index;
+    in-out property <string> n-prompt;
+    in-out property <string> n-option-1;
+    in-out property <string> n-option-2;
+    in-out property <string> n-option-3;
+    in-out property <string> n-option-4;
+    in-out property <int> n-correct;
+    in-out property <string> n-explain;
+    in property <string> n-message;
+    in-out property <bool> n-delete-armed;
+    callback open-nested(string);
+    callback pick-nested(int);
+    callback save-nested(string, string, string, string, string, int, string);
+    /// Đường đua: thêm câu. Kho báu: thêm CHẶNG (vì câu thuộc về chặng).
+    callback add-nested(int);
+    callback delete-nested(int);
+    callback back-to-nested();
+
     HorizontalLayout {
         // --- thanh điều hướng: hai mục của bản thật (rút gọn) -------------------------------------------
         sidebar := Rectangle {
@@ -351,6 +374,21 @@ export component LibraryWindow inherits Window {
                                 color: #9aa3b2;
                             }
                             Rectangle { vertical-stretch: 1; background: transparent; }
+                            nested-btn := Rectangle {
+                                height: 34px;
+                                border-radius: 8px;
+                                background: #eef1f8;
+                                Text {
+                                    text: "Đường đua / Kho báu";
+                                    font-size: 11px;
+                                    color: #3b5bdb;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => { root.open-nested(root.rows[root.selected].id); }
+                                }
+                            }
                             pairs-btn := Rectangle {
                                 height: 34px;
                                 border-radius: 8px;
@@ -1081,6 +1119,250 @@ export component LibraryWindow inherits Window {
                                     TouchArea {
                                         clicked => { root.back-to-pairs(); }
                                     }
+                                }
+                            }
+                            Rectangle { vertical-stretch: 1; background: transparent; }
+                        }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; background: transparent; }
+            }
+
+            // === TRANG ĐƯỜNG ĐUA / KHO BÁU ==========================================================
+            if root.page == 5 : VerticalLayout {
+                spacing: 12px;
+                nested-title-text := Text {
+                    text: root.nested-title;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: #1b2033;
+                }
+                Text {
+                    min-width: 0px;
+                    overflow: elide;
+                    text: "Chọn một mục bên trái, sửa nội dung rồi bấm Lưu. Lời giải thích giữ nguyên nếu để trống.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        width: 300px;
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e5e7eb;
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 6px;
+                                nested-list := VerticalLayout {
+                                    for row[i] in root.nested : Rectangle {
+                                        height: 56px;
+                                        border-radius: 8px;
+                                        background: root.nested-index == row.index ? #e7edff : transparent;
+                                        VerticalLayout {
+                                            padding: 8px;
+                                            spacing: 2px;
+                                            Text {
+                                                text: row.prompt;
+                                                font-size: 13px;
+                                                color: #1b2033;
+                                                width: 264px;
+                                                overflow: elide;
+                                            }
+                                            Text {
+                                                text: row.meta;
+                                                font-size: 11px;
+                                                color: #6b7280;
+                                                width: 264px;
+                                                overflow: elide;
+                                            }
+                                        }
+                                        TouchArea {
+                                            clicked => { root.pick-nested(row.index); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e5e7eb;
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            n-prompt-input := LineEdit {
+                                placeholder-text: "Nội dung câu hỏi";
+                                text: root.n-prompt;
+                                edited(text) => { root.n-prompt = text; }
+                            }
+                            n-option-1-input := LineEdit { placeholder-text: "Phương án 1"; text: root.n-option-1; edited(text) => { root.n-option-1 = text; } }
+                            n-option-2-input := LineEdit { placeholder-text: "Phương án 2"; text: root.n-option-2; edited(text) => { root.n-option-2 = text; } }
+                            n-option-3-input := LineEdit { placeholder-text: "Phương án 3 (bỏ trống nếu không dùng)"; text: root.n-option-3; edited(text) => { root.n-option-3 = text; } }
+                            n-option-4-input := LineEdit { placeholder-text: "Phương án 4 (bỏ trống nếu không dùng)"; text: root.n-option-4; edited(text) => { root.n-option-4 = text; } }
+                            Text { text: "Đáp án đúng"; min-width: 0px; font-size: 12px; color: #6b7280; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                n-correct-pill-1 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.n-correct == 0 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 1;
+                                        font-size: 13px;
+                                        color: root.n-correct == 0 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea { clicked => { root.n-correct = 0; } }
+                                }
+                                n-correct-pill-2 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.n-correct == 1 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 2;
+                                        font-size: 13px;
+                                        color: root.n-correct == 1 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea { clicked => { root.n-correct = 1; } }
+                                }
+                                n-correct-pill-3 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.n-correct == 2 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 3;
+                                        font-size: 13px;
+                                        color: root.n-correct == 2 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea { clicked => { root.n-correct = 2; } }
+                                }
+                                n-correct-pill-4 := Rectangle {
+                                    width: 40px;
+                                    height: 32px;
+                                    border-radius: 8px;
+                                    background: root.n-correct == 3 ? #3b5bdb : #eef1f8;
+                                    Text {
+                                        text: 4;
+                                        font-size: 13px;
+                                        color: root.n-correct == 3 ? #ffffff : #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea { clicked => { root.n-correct = 3; } }
+                                }
+                                Rectangle {
+                                    width: 110px;
+                                    height: 32px;
+                                    background: transparent;
+                                    n-correct-mark := Text {
+                                        text: "đang chọn: " + (root.n-correct + 1);
+                                        font-size: 12px;
+                                        color: #6b7280;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            n-explain-input := LineEdit {
+                                placeholder-text: "Giải thích khi trả lời (không bắt buộc)";
+                                text: root.n-explain;
+                                edited(text) => { root.n-explain = text; }
+                            }
+                            if root.n-message != "" : Text {
+                                text: root.n-message;
+                                font-size: 12px;
+                                color: #067647;
+                                min-width: 0px;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                n-save-btn := Rectangle {
+                                    width: 100px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #3b5bdb;
+                                    Text {
+                                        text: "Lưu";
+                                        font-size: 13px;
+                                        color: #ffffff;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.save-nested(root.n-prompt, root.n-option-1, root.n-option-2, root.n-option-3, root.n-option-4, root.n-correct, root.n-explain); }
+                                    }
+                                }
+                                n-add-btn := Rectangle {
+                                    width: 110px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: root.nested-kind == "treasure" ? "Thêm chặng" : "Thêm câu";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            root.n-delete-armed = false;
+                                            root.add-nested(root.nested-index);
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                n-delete-btn := Rectangle {
+                                    width: 110px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: root.n-delete-armed ? #fde8e8 : #eef1f8;
+                                    Text {
+                                        text: root.n-delete-armed ? "Xoá thật?" : (root.nested-kind == "treasure" ? "Xoá chặng" : "Xoá câu");
+                                        font-size: 13px;
+                                        color: root.n-delete-armed ? #b42318 : #6b7280;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            if root.n-delete-armed {
+                                                root.n-delete-armed = false;
+                                                root.delete-nested(root.nested-index);
+                                            } else {
+                                                root.n-delete-armed = true;
+                                            }
+                                        }
+                                    }
+                                }
+                                n-back-btn := Rectangle {
+                                    width: 90px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: "Xong";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea { clicked => { root.back-to-nested(); } }
                                 }
                             }
                             Rectangle { vertical-stretch: 1; background: transparent; }

@@ -193,6 +193,8 @@ lớn** và chỉ nên bắt đầu sau khi S2 trả lời được câu hỏi v
 - **Cài đặt**: (như trên) .
 - **Sửa trò**: sửa **tiêu đề / môn / lớp** và **lưu thật** vào `games.data_json` (một transaction, trộn — câu hỏi và
   minh hoạ nguyên vẹn). Đây là trang đầu tiên **ghi** dữ liệu thật của giáo viên từ giao diện Rust.
+- **Đường đua / Kho báu**: một trang cho hai loại có câu hỏi nằm sâu; loại trò do **template** quyết định. Kho báu:
+  thêm/xoá **chặng** (có nối lại chuỗi chặng); đường đua: thêm **câu**. Ghi đúng khoá `explanation`.
 - **Câu hỏi**: danh sách câu + form (nội dung, tối đa 4 phương án, 4 nút đáp án đúng) sửa **một câu** và lưu thật;
 - **AI (Rust, phần 1)**: `ai_service_model` dựng yêu cầu từ `settings.json` thật, kiểm phản hồi như dữ liệu không
   tin được, che khoá; transport là **trait** nên test chạy offline. Chưa gọi mạng — đó là phần 2.

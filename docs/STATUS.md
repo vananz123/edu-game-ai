@@ -7,6 +7,40 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #459 — S5f phần 2: trang ĐƯỜNG ĐUA / KHO BÁU trong Slint (trang thứ sáu)
+
+**Việc làm.** Một trang cho cả hai loại có câu hỏi nằm sâu; **loại trò do TEMPLATE của trò quyết định**, không do
+người dùng chọn — nên không có đường nào ghi câu hỏi vào nhầm khuôn. Từ khung chi tiết bấm
+**Đường đua / Kho báu** ⇒ danh sách thật ⇒ sửa nội dung / phương án / đáp án đúng / lời giải thích ⇒ **Lưu**.
+
+**Chữ trên nút đổi theo loại trò** (vì thao tác thật khác nhau): kho báu hiện **Thêm chặng / Xoá chặng**; đường đua
+hiện **Thêm câu / Xoá câu**. Danh sách kho báu nói rõ `Chặng 1 · Cổng thành · 2 phương án`.
+
+**Hai chỗ cố ý TỪ CHỐI thay vì làm liều:**
+- **Xoá câu của đường đua**: chưa có luật riêng ⇒ báo *"Chưa xoá được câu của đường đua — hãy sửa nội dung thay vì
+  xoá."*, không im lặng không làm gì.
+- **Trò không có câu hỏi sâu** (ví dụ trắc nghiệm): báo *"Trò loại “quiz” không có câu hỏi nằm sâu."*.
+
+**Cổng.** `slint_layout_gate` **9 → 10/10** bằng chuột thật: nút gửi **đúng mã trò**; mười phần tử của trang nằm
+trong khung ở 900×600; **Lưu** gửi đúng nội dung *kể cả lời giải thích đang có*; **Thêm** gửi đúng mục đang chọn;
+**Xoá** lần đầu **không** xoá, lần hai xoá đúng mục và tắt chế độ chờ.
+
+**Đo trên dữ liệu thật:** dùng **bản sao cơ sở dữ liệu** có một trò kho báu 2 chặng dựng sẵn (thư viện thật chỉ có
+trắc nghiệm + tình huống). Ảnh `tests/ui/shots/slint-nested.png` cho thấy đúng chữ "Kho báu — câu hỏi từng chặng",
+hai chặng, bốn nút **Lưu / Thêm chặng / Xoá chặng / Xong**.
+
+**Một báo động giả nữa của công cụ đọc ảnh:** nó đọc "Cổng thành" thành "Công thành", "Đèn đỏ thì" thành "Đèn đỏ
+thi", "đang chọn" thành "đang chon". Kiểm mã nguồn: chuỗi trong `.slint` và dữ liệu đều đúng — sai do OCR. Lần thứ
+ba trong dự án; kết luận từ ảnh luôn phải đối chiếu nguồn.
+
+**Đã chạy.** `cargo test --lib` **276/276** · `cli_library_gate` **14/14** · `slint_layout_gate` **10/10** ·
+`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm.** Chưa xoá được câu của **đường đua** · chưa đổi **thứ tự chặng/câu** · chưa sửa **tên/điểm** của chặng ·
+giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).
+
+
+
 ### #458 — S5f phần 1: thêm/xoá CHẶNG kho báu, có nối lại chuỗi chặng
 
 **Vì sao là "chặng" chứ không phải "câu":** câu hỏi của kho báu thuộc về từng chặng. Muốn thêm một câu, giáo viên
@@ -29,8 +63,6 @@ và tệp không đổi; gọi trên trò không phải kho báu ⇒ từ chối
 
 **Chưa làm.** Chưa có **trang giao diện** cho đường đua/kho báu (model + CLI đã sẵn) · chưa đổi **thứ tự chặng**
 (chỉ thêm vào cuối và xoá) · chưa sửa được tên chặng/điểm của chặng.
-
-
 
 ### #457 — S5e phần 2: trang CẶP GHÉP trong Slint (trang thứ năm của giao diện Rust)
 
@@ -58,32 +90,3 @@ rõ để không ai tưởng đây là bài thật của giáo viên.
 
 **Chưa làm.** Chưa có trang cho **đường đua/kho báu** (model + CLI của #456 đã sẵn) · chưa thêm/xoá **chặng** kho
 báu · giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).
-
-### #456 — S5e phần 1: câu hỏi NẰM SÂU (đường đua + kho báu), đúng khoá `explanation`
-
-**Việc làm.** `nested_question_model.rs` — hai loại trò còn lại có câu hỏi ở chỗ khác: **đường đua**
-(`race.questions[]`) và **kho báu** (`treasureHunt.stages[i].question`). Cả hai dùng khoá **`explanation`**, không
-phải `explain` — gộp vào trang Câu hỏi sẽ ghi sai khoá và làm mất lời giải thích mà sân chơi vẫn đọc.
-
-**Bốn luật (đều có test):**
-1. **Đúng khoá:** ghi `explanation`; test kiểm `question.get("explain").is_none()` để không lẫn khuôn.
-2. **Một bộ luật duy nhất:** kiểm bằng `question_edit_model::validate_question` — không có hai bộ luật lệch nhau.
-3. **Trộn:** trường riêng của từng loại còn nguyên (`difficulty` của đường đua, `hint` của kho báu), cùng mọi cài
-   đặt trò (`trackLength`, `teams`, cấu trúc chặng, `points`).
-4. **Không thêm bừa:** thêm câu chỉ làm được ở **đường đua** (danh sách phẳng). Kho báu: từ chối và nói rõ
-   *"câu hỏi thuộc về từng chặng, nên thêm câu phải là thêm CHẶNG — chưa làm được ở đây"*.
-
-**`explain: Option<&str>`** như #449: giao diện/CLI không truyền nghĩa là **không chạm**, nên lời giải thích sẵn có
-không bị xoá (test riêng cho kho báu).
-
-**Nhãn đọc được:** đường đua `Câu N`; kho báu `Chặng N · <tên chặng>` (chặng không có tên thì `Chặng N`).
-
-**CLI:** `nested list|set|add <race|treasure> <id> …`. Cổng `cli_library_gate` **12 → 13/13**: đọc đúng nhãn, sửa
-câu đường đua giữ `difficulty` + `trackLength` và không sinh khoá `explain`, sửa câu kho báu giữ `hint` và **không
-xoá** `explanation` khi không truyền `--explain`, thêm câu ở đường đua được, ở kho báu bị từ chối.
-
-**Đã chạy.** `cargo test --lib` **269 → 274/274** (5 test mới) · `cli_library_gate` **13/13** ·
-`slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm.** Chưa có **giao diện** cho cả hai loại này (model + CLI đã sẵn) · chưa thêm/xoá **chặng** của kho báu ·
-chưa có trang **Cặp ghép** trong Slint.

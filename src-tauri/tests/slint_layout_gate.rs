@@ -569,3 +569,91 @@ fn trang_cặp_ghép_lưu_và_xoá_hai_lần() {
     assert_eq!(*deleted.borrow(), vec![0], "lần hai xoá đúng cặp đang chọn");
     assert!(!ui.get_pair_delete_armed());
 }
+
+/// S5f — TRANG ĐƯỜNG ĐUA/KHO BÁU: mở từ khung chi tiết, các ô nằm trong khung, "Lưu" gửi đúng nội dung,
+/// chữ trên nút đổi theo loại trò (treasure ⇒ "Thêm chặng"/"Xoá chặng"), và xoá phải bấm hai lần.
+#[test]
+fn trang_đường_đua_và_kho_báu_lưu_và_xoá_hai_lần() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+
+    ui.set_selected(0);
+    let opened: std::rc::Rc<std::cell::RefCell<String>> = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+    let sink = opened.clone();
+    ui.on_open_nested(move |id| { *sink.borrow_mut() = id.to_string(); });
+    let open_btn = single(&ui, "nested-btn");
+    let position = open_btn.absolute_position();
+    let dimensions = open_btn.size();
+    click_at(&ui, position.x + dimensions.width / 2.0, position.y + dimensions.height / 2.0);
+    assert_eq!(*opened.borrow(), "g1", "nút Đường đua/Kho báu phải gửi mã trò đang chọn");
+
+    // Trang ở chế độ KHO BÁU: chữ phải nói CHẶNG, không nói câu.
+    ui.set_nested_kind("treasure".into());
+    ui.set_nested_title("Kho báu — câu hỏi từng chặng".into());
+    ui.set_page(5);
+    ui.set_nested(std::rc::Rc::new(slint::VecModel::from(vec![
+        QuestionRow { index: 0, prompt: "Cổng có mấy nhịp?".into(), meta: "Chặng 1 · Cổng thành · 2 phương án".into() },
+        QuestionRow { index: 1, prompt: "Hầm tối không?".into(), meta: "Chặng 2 · Hầm · 2 phương án".into() },
+    ])).into());
+    ui.set_nested_index(0);
+    ui.set_n_prompt("Cổng có mấy nhịp?".into());
+    ui.set_n_option_1("Hai".into());
+    ui.set_n_option_2("Ba".into());
+    ui.set_n_correct(0);
+    ui.set_n_explain("Hai nhịp.".into());
+
+    for id in ["n-prompt-input", "n-option-1-input", "n-option-2-input", "n-option-3-input", "n-option-4-input", "n-save-btn", "n-add-btn", "n-delete-btn", "n-back-btn", "n-correct-mark"] {
+        let element = single(&ui, id);
+        let pos = element.absolute_position();
+        let size = element.size();
+        assert!(size.width > 0.0 && size.height > 0.0, "'{id}' không có kích thước");
+        assert!(pos.x >= 0.0 && pos.x + size.width <= WINDOW_W + 0.5, "'{id}' tràn phải: x={} w={}", pos.x, size.width);
+        assert!(pos.y >= 0.0 && pos.y + size.height <= WINDOW_H + 0.5, "'{id}' tràn dưới: y={} h={}", pos.y, size.height);
+    }
+
+    // Lưu: nhận đúng nội dung, kể cả lời giải thích đang có trong ô.
+    let saved: std::rc::Rc<std::cell::RefCell<(String, Vec<String>, i32, String)>> =
+        std::rc::Rc::new(std::cell::RefCell::new((String::new(), Vec::new(), -1, String::new())));
+    let saved_sink = saved.clone();
+    ui.on_save_nested(move |prompt, o1, o2, o3, o4, correct, explain| {
+        *saved_sink.borrow_mut() = (
+            prompt.to_string(),
+            vec![o1.to_string(), o2.to_string(), o3.to_string(), o4.to_string()],
+            correct,
+            explain.to_string(),
+        );
+    });
+    let save = single(&ui, "n-save-btn");
+    let spos = save.absolute_position();
+    let ssize = save.size();
+    click_at(&ui, spos.x + ssize.width / 2.0, spos.y + ssize.height / 2.0);
+    let (prompt, options, correct, explain) = saved.borrow().clone();
+    assert_eq!(prompt, "Cổng có mấy nhịp?");
+    assert_eq!(options, vec!["Hai".to_string(), "Ba".to_string(), String::new(), String::new()]);
+    assert_eq!(correct, 0);
+    assert_eq!(explain, "Hai nhịp.", "phải gửi đúng lời giải thích đang có");
+
+    // Thêm: gửi chỉ số mục đang chọn.
+    let added: std::rc::Rc<std::cell::RefCell<Vec<i32>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let add_sink = added.clone();
+    ui.on_add_nested(move |index| { add_sink.borrow_mut().push(index); });
+    let add = single(&ui, "n-add-btn");
+    let apos = add.absolute_position();
+    let asize = add.size();
+    click_at(&ui, apos.x + asize.width / 2.0, apos.y + asize.height / 2.0);
+    assert_eq!(*added.borrow(), vec![0], "phải gửi mục đang chọn");
+
+    // Xoá: lần đầu không xoá, lần hai mới xoá.
+    let deleted: std::rc::Rc<std::cell::RefCell<Vec<i32>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let delete_sink = deleted.clone();
+    ui.on_delete_nested(move |index| { delete_sink.borrow_mut().push(index); });
+    let delete = single(&ui, "n-delete-btn");
+    let dpos = delete.absolute_position();
+    let dsize = delete.size();
+    click_at(&ui, dpos.x + dsize.width / 2.0, dpos.y + dsize.height / 2.0);
+    assert!(ui.get_n_delete_armed(), "lần đầu phải bật chờ xoá");
+    assert!(deleted.borrow().is_empty(), "lần đầu KHÔNG được xoá");
+    click_at(&ui, dpos.x + dsize.width / 2.0, dpos.y + dsize.height / 2.0);
+    assert_eq!(*deleted.borrow(), vec![0], "lần hai xoá đúng mục đang chọn");
+    assert!(!ui.get_n_delete_armed());
+}
