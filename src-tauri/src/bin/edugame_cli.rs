@@ -16,6 +16,7 @@ use edugame_studio_tauri_lib::ai_http_transport::{text_from_response, HttpTransp
 use edugame_studio_tauri_lib::ai_service_model::{parse_questions, prepare, redact, AiJob};
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
+use edugame_studio_tauri_lib::nested_question_model::{add_nested, read_nested, save_nested, NestedKind, NestedQuestion};
 use edugame_studio_tauri_lib::pair_edit_model::{add_pair, delete_pair, read_pairs, save_pair, PairView};
 use edugame_studio_tauri_lib::question_edit_model::{
     add_question, delete_question, move_question, read_questions, save_question,
@@ -37,6 +38,10 @@ const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edu
      edugame-cli games add-question <id> [--after <số>] [--data-dir <dir>]
      edugame-cli games delete-question <id> --index <số> [--data-dir <dir>]
      edugame-cli games move-question <id> --index <số> --delta <1|lên-xuống: -1 hoặc 1> [--data-dir <dir>]
+     edugame-cli nested list <race|treasure> <id> [--data-dir <dir>]
+     edugame-cli nested set <race|treasure> <id> --index <số> --prompt <câu> --option <a> --option <b> …
+                 --correct <vị trí> [--explain <giải thích>] [--data-dir <dir>]
+     edugame-cli nested add <race|treasure> <id> [--after <số>] [--data-dir <dir>]
      edugame-cli pairs list <id> [--data-dir <dir>]
      edugame-cli pairs set <id> --index <số> --left <vế trái> --right <vế phải> [--data-dir <dir>]
      edugame-cli pairs add <id> [--after <số>] [--data-dir <dir>]
@@ -500,6 +505,74 @@ fn main() -> ExitCode {
                 }
             }
         }
+        ("nested", _) if subcommand == "list" || subcommand == "set" || subcommand == "add" => {
+            let Some(kind_text) = positional.first().cloned() else {
+                eprintln!("nested cần loại trò: race hoặc treasure");
+                return ExitCode::from(2);
+            };
+            let Some(kind) = NestedKind::parse_text(&kind_text) else {
+                eprintln!("loại trò phải là `race` hoặc `treasure`");
+                return ExitCode::from(2);
+            };
+            let Some(game_id) = positional.get(1).cloned() else {
+                eprintln!("nested cần mã trò");
+                return ExitCode::from(2);
+            };
+            let outcome = match subcommand.as_str() {
+                "list" => read_nested(&db, &game_id, kind),
+                "set" => {
+                    let (Some(index_text), Some(prompt)) = (index_arg.clone(), prompt_arg.clone()) else {
+                        eprintln!("nested set cần --index và --prompt");
+                        return ExitCode::from(2);
+                    };
+                    let Ok(index) = index_text.trim().parse::<usize>() else {
+                        eprintln!("--index phải là số thứ tự câu (bắt đầu từ 0)");
+                        return ExitCode::from(2);
+                    };
+                    let Some(correct_text) = correct_arg.clone() else {
+                        eprintln!("nested set cần --correct");
+                        return ExitCode::from(2);
+                    };
+                    let Ok(correct) = correct_text.trim().parse::<i64>() else {
+                        eprintln!("--correct phải là vị trí đáp án đúng (bắt đầu từ 0)");
+                        return ExitCode::from(2);
+                    };
+                    save_nested(
+                        &db,
+                        &game_id,
+                        kind,
+                        index,
+                        &prompt,
+                        &option_args,
+                        correct,
+                        explain_arg.as_deref(),
+                    )
+                }
+                _ => {
+                    let after = match index_arg.clone() {
+                        Some(text) => match text.trim().parse::<i64>() {
+                            Ok(value) => value,
+                            Err(_) => {
+                                eprintln!("--after phải là số thứ tự câu (hoặc -1 để chèn lên đầu)");
+                                return ExitCode::from(2);
+                            }
+                        },
+                        None => i64::MAX,
+                    };
+                    add_nested(&db, &game_id, kind, after)
+                }
+            };
+            match outcome {
+                Ok(questions) => {
+                    print_nested(&questions);
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("edugame-cli: {error}");
+                    ExitCode::from(1)
+                }
+            }
+        }
         ("pairs", "list") => {
             let Some(game_id) = positional.first().cloned() else {
                 eprintln!("pairs list cần mã trò");
@@ -821,5 +894,15 @@ fn data_dir_flag(args: &[String]) -> Option<std::path::PathBuf> {
 fn print_pairs(pairs: &[PairView]) {
     for pair in pairs {
         println!("{}	{}	{}	{}", pair.index, pair.left, pair.right, if pair.has_asset { "có-tài-nguyên" } else { "" });
+    }
+}
+
+/// Một dòng một câu hỏi sâu: nhãn (chặng/câu) · nội dung · số phương án · vị trí đáp án · giải thích.
+fn print_nested(questions: &[NestedQuestion]) {
+    for row in questions {
+        println!(
+            "{}	{}	{}	{}	{}",
+            row.label, row.question.prompt, row.question.options.len(), row.question.correct_index, row.question.explain
+        );
     }
 }

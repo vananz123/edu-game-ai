@@ -7,6 +7,37 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #456 — S5e phần 1: câu hỏi NẰM SÂU (đường đua + kho báu), đúng khoá `explanation`
+
+**Việc làm.** `nested_question_model.rs` — hai loại trò còn lại có câu hỏi ở chỗ khác: **đường đua**
+(`race.questions[]`) và **kho báu** (`treasureHunt.stages[i].question`). Cả hai dùng khoá **`explanation`**, không
+phải `explain` — gộp vào trang Câu hỏi sẽ ghi sai khoá và làm mất lời giải thích mà sân chơi vẫn đọc.
+
+**Bốn luật (đều có test):**
+1. **Đúng khoá:** ghi `explanation`; test kiểm `question.get("explain").is_none()` để không lẫn khuôn.
+2. **Một bộ luật duy nhất:** kiểm bằng `question_edit_model::validate_question` — không có hai bộ luật lệch nhau.
+3. **Trộn:** trường riêng của từng loại còn nguyên (`difficulty` của đường đua, `hint` của kho báu), cùng mọi cài
+   đặt trò (`trackLength`, `teams`, cấu trúc chặng, `points`).
+4. **Không thêm bừa:** thêm câu chỉ làm được ở **đường đua** (danh sách phẳng). Kho báu: từ chối và nói rõ
+   *"câu hỏi thuộc về từng chặng, nên thêm câu phải là thêm CHẶNG — chưa làm được ở đây"*.
+
+**`explain: Option<&str>`** như #449: giao diện/CLI không truyền nghĩa là **không chạm**, nên lời giải thích sẵn có
+không bị xoá (test riêng cho kho báu).
+
+**Nhãn đọc được:** đường đua `Câu N`; kho báu `Chặng N · <tên chặng>` (chặng không có tên thì `Chặng N`).
+
+**CLI:** `nested list|set|add <race|treasure> <id> …`. Cổng `cli_library_gate` **12 → 13/13**: đọc đúng nhãn, sửa
+câu đường đua giữ `difficulty` + `trackLength` và không sinh khoá `explain`, sửa câu kho báu giữ `hint` và **không
+xoá** `explanation` khi không truyền `--explain`, thêm câu ở đường đua được, ở kho báu bị từ chối.
+
+**Đã chạy.** `cargo test --lib` **269 → 274/274** (5 test mới) · `cli_library_gate` **13/13** ·
+`slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm.** Chưa có **giao diện** cho cả hai loại này (model + CLI đã sẵn) · chưa thêm/xoá **chặng** của kho báu ·
+chưa có trang **Cặp ghép** trong Slint.
+
+
+
 ### #455 — S5d: sửa CẶP GHÉP của trò ghép cặp (luật riêng, không dùng lại được của câu hỏi)
 
 **Việc làm.** `pair_edit_model.rs` — trò ghép cặp **không** có `questions`; nội dung của nó là
@@ -41,8 +72,6 @@ chưa sửa được câu hỏi của **kho báu** (`treasureHunt.stages[i].ques
 **đường đua** (`race.questions`, cũng `explanation`) — hai khuôn này khác tên khoá nên cần luật riêng, không gộp
 vào trang Câu hỏi được.
 
-
-
 ### #454 — Phát hành v0.5.10 (và một lỗi chặn phát hành do chính các nhát trước tạo ra)
 
 **Việc làm.** Chốt mốc #420–#453: tăng phiên bản ở **sáu chỗ** (`package.json`, `package-lock.json`,
@@ -67,36 +96,3 @@ mới (chạy 10 giây, không lỗi, rồi tắt).
 **Nói rõ bản phát hành này CÓ gì và KHÔNG có gì.** Có: trình chơi tách tiến trình (bật bằng biến môi trường) và ba
 lỗi thật đã sửa. **Không** có: giao diện Rust/Slint (prototype dựng riêng, feature tắt), sinh câu hỏi bằng AI trong
 ứng dụng, thanh toán.
-
-### #453 — S3 phần 2: transport HTTP THẬT, đo được trên máy chủ giả (không tốn một đồng nào)
-
-**Việc làm.** `ai_http_transport.rs` — mã mạng thật cho `AiService`: dựng POST JSON, gắn `Authorization: Bearer`,
-đọc mã trạng thái + thân, tách `Content-Length` **và `chunked`**, đo độ trễ, ánh xạ lỗi. Viết bằng `std::net` nên
-không thêm phụ thuộc mới cho prototype.
-
-**Cổng `ai live` đi trọn đường thật trên loopback:** tiến trình test dựng một máy chủ giả (`TcpListener`), chạy
-`edugame-cli ai live --url http://127.0.0.1:<cổng>/v1/generate --token-file …`, rồi kiểm **yêu cầu máy chủ nhận
-được**: `POST /v1/generate`, header `Bearer token-từ-tệp`, thân `{"kind":"questions", …}`; và kiểm phản hồi được
-phân tích thành câu hỏi + in `status 200` + `ms <số thật>`. Không tốn tiền mà vẫn chạy đúng đoạn mã sẽ chạy với
-gateway thật.
-
-**Bốn luật:**
-1. **Token không nằm trên dòng lệnh** (ai cũng đọc được argv): `--token-file`, và **không có `--url` thì từ chối**
-   (mã thoát 2) để không ai vô tình gọi ra Internet.
-2. **Mọi lỗi qua `redact`** — test kiểm lỗi 401 giữ được thông báo của máy chủ mà **không** lộ token.
-3. **Có thời gian chờ** (`connect_timeout` + `set_read_timeout`); test đo rằng cổng đóng thì trả lỗi nhanh, không treo.
-4. **Chỉ nhận `http://`** — prototype **chưa làm TLS**; gọi gateway `https://` là việc của bước sau, và lỗi nói rõ
-   điều đó thay vì âm thầm gửi không mã hoá.
-
-**Hai lỗi trong chính test (ghi lại vì dễ tái phạm):** (a) JSON lồng hai lớp tự viết dấu thoát đã hỏng — sửa bằng
-`serde_json::json!`; (b) literal nhiều dòng trong mã Rust chỉ có `LF`, còn HTTP cần `\r\n`, nên phản hồi bị coi là
-rỗng — sửa bằng escape tường minh trên một dòng.
-
-**Đã chạy.** `cargo test --lib` **258 → 263/263** (5 test transport) · `cli_library_gate` **10 → 11/11** (thêm
-`ai live` đường thật) · `slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** · unit TS **132/132** ·
-`cargo check` mặc định sạch.
-
-**Chưa làm — và phải nói rõ:** gateway hiện **chưa có** đường `/v1/generate` cho *câu hỏi* (nó chỉ nhận yêu cầu
-dựng trò từ bài giảng), gọi thật cần **token đăng nhập** của giáo viên mà CLI không có, và **TLS chưa làm**. Vì vậy
-**chưa có lần gọi thật nào** và **chưa đo chi phí thật** của một lần sinh câu hỏi. Nút "Sinh câu hỏi" trong Slint
-chưa có.
