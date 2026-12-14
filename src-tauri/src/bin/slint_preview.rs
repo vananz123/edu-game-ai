@@ -19,7 +19,8 @@ use edugame_studio_tauri_lib::session_model::{read_sessions, stats_for_game, sta
 use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
 // Component sinh trong lib (một bản duy nhất, để cổng đo bố cục đo đúng thứ người dùng thấy).
-use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, QuestionRow};
+use edugame_studio_tauri_lib::pair_edit_model::{add_pair, delete_pair, read_pairs, save_pair, PairView};
+use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, PairRow, QuestionRow};
 // `show()`/`run()`/`window()` là phương thức của trait này, không phải của struct sinh ra.
 use slint::ComponentHandle;
 
@@ -330,6 +331,148 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         });
     }
+    /* S5e — trang Cặp ghép: đọc cặp thật của trò ghép cặp, sửa/thêm/xoá (xoá phải bấm hai lần ở giao diện).
+       Danh sách giữ trong Rust để chọn cặp khác không phải đọc lại đĩa. */
+    let pair_cache: std::rc::Rc<std::cell::RefCell<Vec<PairView>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+
+    fn fill_pair_form(ui: &LibraryWindow, pairs: &[PairView], index: usize) {
+        let Some(pair) = pairs.get(index) else { return };
+        ui.set_pair_index(index as i32);
+        ui.set_p_left(pair.left.clone().into());
+        ui.set_p_right(pair.right.clone().into());
+    }
+
+    fn pair_rows(pairs: &[PairView]) -> Vec<PairRow> {
+        pairs
+            .iter()
+            .map(|pair| PairRow {
+                index: pair.index as i32,
+                left: pair.left.clone().into(),
+                right: pair.right.clone().into(),
+                meta: if pair.has_asset {
+                    format!("cặp {} · có hình/tài nguyên riêng", pair.index + 1)
+                } else {
+                    format!("cặp {}", pair.index + 1)
+                }
+                .into(),
+            })
+            .collect()
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_pairs = db_path.clone();
+        let editing_for_pairs = editing.clone();
+        let cache_for_open = pair_cache.clone();
+        ui.on_open_pairs(move |game_id| {
+            let id = game_id.to_string();
+            let Some(ui) = ui_weak.upgrade() else { return };
+            match read_pairs(&db_for_pairs, &id) {
+                Ok(pairs) if pairs.is_empty() => {
+                    ui.set_pair_message("Trò này không phải trò ghép cặp (không có cặp nào).".into());
+                }
+                Ok(pairs) => {
+                    ui.set_pairs(std::rc::Rc::new(slint::VecModel::from(pair_rows(&pairs))).into());
+                    fill_pair_form(&ui, &pairs, 0);
+                    ui.set_pair_message("".into());
+                    ui.set_pair_delete_armed(false);
+                    *cache_for_open.borrow_mut() = pairs;
+                    *editing_for_pairs.borrow_mut() = Some(id);
+                    ui.set_page(4);
+                }
+                Err(error) => ui.set_pair_message(format!("Không đọc được cặp: {error}").into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let cache_for_pick = pair_cache.clone();
+        ui.on_pick_pair(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let cache = cache_for_pick.borrow();
+            fill_pair_form(&ui, &cache, index.max(0) as usize);
+            ui.set_pair_message("".into());
+            ui.set_pair_delete_armed(false);
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_save = db_path.clone();
+        let editing_for_save = editing.clone();
+        let cache_for_save = pair_cache.clone();
+        ui.on_save_pair(move |left, right| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_save.borrow().clone() else {
+                ui.set_pair_message("Chưa chọn trò chơi.".into());
+                return;
+            };
+            let index = ui.get_pair_index().max(0) as usize;
+            match save_pair(&db_for_save, &id, index, left.as_str(), right.as_str()) {
+                Ok(pairs) => {
+                    ui.set_pairs(std::rc::Rc::new(slint::VecModel::from(pair_rows(&pairs))).into());
+                    fill_pair_form(&ui, &pairs, index);
+                    ui.set_pair_message(format!("Đã lưu cặp {} · {} cặp giữ nguyên", index + 1, pairs.len()).into());
+                    *cache_for_save.borrow_mut() = pairs;
+                }
+                Err(error) => ui.set_pair_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_add = db_path.clone();
+        let editing_for_add = editing.clone();
+        let cache_for_add = pair_cache.clone();
+        ui.on_add_pair(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_add.borrow().clone() else {
+                ui.set_pair_message("Chưa chọn trò chơi.".into());
+                return;
+            };
+            match add_pair(&db_for_add, &id, index as i64) {
+                Ok(pairs) => {
+                    let position = (index.max(0) as usize + 1).min(pairs.len().saturating_sub(1));
+                    ui.set_pairs(std::rc::Rc::new(slint::VecModel::from(pair_rows(&pairs))).into());
+                    fill_pair_form(&ui, &pairs, position);
+                    ui.set_pair_message(format!("Đã thêm cặp {} — hãy sửa hai vế", position + 1).into());
+                    *cache_for_add.borrow_mut() = pairs;
+                }
+                Err(error) => ui.set_pair_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_delete = db_path.clone();
+        let editing_for_delete = editing.clone();
+        let cache_for_delete = pair_cache.clone();
+        ui.on_delete_pair(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_delete.borrow().clone() else {
+                ui.set_pair_message("Chưa chọn trò chơi.".into());
+                return;
+            };
+            let removed = index.max(0) as usize;
+            match delete_pair(&db_for_delete, &id, removed) {
+                Ok(pairs) => {
+                    let position = removed.min(pairs.len().saturating_sub(1));
+                    ui.set_pairs(std::rc::Rc::new(slint::VecModel::from(pair_rows(&pairs))).into());
+                    fill_pair_form(&ui, &pairs, position);
+                    ui.set_pair_message(format!("Đã xoá cặp {} · còn {} cặp", removed + 1, pairs.len()).into());
+                    *cache_for_delete.borrow_mut() = pairs;
+                }
+                Err(error) => ui.set_pair_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_back_to_pairs(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_page(0);
+            }
+        });
+    }
     {
         let ui_weak = ui.as_weak();
         ui.on_back_to_questions(move || {
@@ -351,6 +494,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Ok(id) = std::env::var("EDUGAME_SLINT_GAME") {
         if !id.trim().is_empty() {
             ui.invoke_open_questions(id.trim().into());
+        }
+    }
+    /* Chụp ảnh kiểm trang Cặp ghép của MỘT trò thật: `EDUGAME_SLINT_PAIRS=<id>` (chỉ đọc). */
+    if let Ok(id) = std::env::var("EDUGAME_SLINT_PAIRS") {
+        if !id.trim().is_empty() {
+            ui.invoke_open_pairs(id.trim().into());
         }
     }
     /* Mở thẳng một trang khi chụp ảnh kiểm: `EDUGAME_SLINT_PAGE=1` (Cài đặt) hoặc `=2` (Sửa trò). */

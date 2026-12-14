@@ -7,6 +7,35 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #457 — S5e phần 2: trang CẶP GHÉP trong Slint (trang thứ năm của giao diện Rust)
+
+**Việc làm.** Trang Cặp ghép dùng đúng model của #455, nối bằng chuột thật: từ khung chi tiết bấm **Cặp ghép** ⇒
+danh sách cặp thật (`Xe buýt → Chở nhiều người`) ⇒ chọn một cặp ⇒ sửa **hai vế** ⇒ **Lưu cặp**; có **Thêm cặp**,
+**Xoá cặp** (bấm hai lần) và **Xong**.
+
+**Chi tiết đáng giữ:**
+- Mỗi dòng trong danh sách nói rõ **cặp nào có hình/tài nguyên riêng** (`cặp 1 · có hình/tài nguyên riêng`) — vì
+  luật của #455 là giữ nguyên tài nguyên khi sửa chữ; giáo viên cần thấy điều đó trước khi sửa.
+- **Xoá hai bước** giữ nguyên nguyên tắc #450: lần đầu chỉ bật `pair-delete-armed` (nút đổi thành "Xoá thật?" màu
+  đỏ), lần hai mới gọi sản phẩm. Cổng kiểm bằng chuột thật rằng lần đầu **không** xoá gì.
+- Sau khi thêm/xoá, form chuyển sang cặp kế tiếp (hoặc cặp cuối) — không trỏ vào cặp đã mất.
+
+**Cổng.** `slint_layout_gate` **8 → 9/9**: nút "Cặp ghép" gửi **đúng mã trò** đang chọn; sáu phần tử của trang nằm
+trong khung ở 900×600; bấm "Lưu cặp" ⇒ sản phẩm nhận đúng hai vế đang có trong ô; bấm "Xoá cặp" lần đầu **không**
+xoá, lần hai xoá đúng cặp đang chọn và tắt chế độ chờ.
+
+**Đo trên dữ liệu thật:** thư viện thật **không có trò ghép cặp** (13 trắc nghiệm + 12 tình huống), nên ảnh
+`tests/ui/shots/slint-pairs.png` chụp trên **bản sao cơ sở dữ liệu có một trò ghép cặp dựng sẵn** (4 cặp) — đã ghi
+rõ để không ai tưởng đây là bài thật của giáo viên.
+
+**Đã chạy.** `cargo test --lib` **274/274** · `cli_library_gate` **13/13** · `slint_layout_gate` **9/9** ·
+`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm.** Chưa có trang cho **đường đua/kho báu** (model + CLI của #456 đã sẵn) · chưa thêm/xoá **chặng** kho
+báu · giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).
+
+
+
 ### #456 — S5e phần 1: câu hỏi NẰM SÂU (đường đua + kho báu), đúng khoá `explanation`
 
 **Việc làm.** `nested_question_model.rs` — hai loại trò còn lại có câu hỏi ở chỗ khác: **đường đua**
@@ -35,8 +64,6 @@ xoá** `explanation` khi không truyền `--explain`, thêm câu ở đường �
 
 **Chưa làm.** Chưa có **giao diện** cho cả hai loại này (model + CLI đã sẵn) · chưa thêm/xoá **chặng** của kho báu ·
 chưa có trang **Cặp ghép** trong Slint.
-
-
 
 ### #455 — S5d: sửa CẶP GHÉP của trò ghép cặp (luật riêng, không dùng lại được của câu hỏi)
 
@@ -71,28 +98,3 @@ phần này chỉ kiểm bằng dữ liệu dựng trong cổng. Ghi lại để
 chưa sửa được câu hỏi của **kho báu** (`treasureHunt.stages[i].question`, khoá giải thích là `explanation`) và
 **đường đua** (`race.questions`, cũng `explanation`) — hai khuôn này khác tên khoá nên cần luật riêng, không gộp
 vào trang Câu hỏi được.
-
-### #454 — Phát hành v0.5.10 (và một lỗi chặn phát hành do chính các nhát trước tạo ra)
-
-**Việc làm.** Chốt mốc #420–#453: tăng phiên bản ở **sáu chỗ** (`package.json`, `package-lock.json`,
-`src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `/health` của `server/index.ts`, `DEFAULT_VERSION` của worker +
-test canh nó), chạy lại toàn bộ cổng, dựng bộ cài, viết `docs/releases/v0.5.10.md`, đẩy gateway và tạo release.
-
-**Lỗi chặn phát hành (quan trọng):** `cargo tauri build` **thất bại** với
-`failed to find main binary, make sure you have a package > default-run`. Nguyên nhân: các nhát #442/#439 thêm
-`[[bin]] edugame-cli` và `[[bin]] slint-preview` vào cùng crate, nên Tauri không biết đâu là binary chính. Sửa:
-`default-run = "edugame-studio-tauri"` trong `[package]`. **Nếu không chạy đúng lệnh dựng bản phát hành thì lỗi này
-chỉ hiện ra đúng hôm phát hành** — nên `cargo tauri build` (không chỉ `cargo build`) phải nằm trong lần kiểm cuối.
-
-**Đo được.** Gateway `/health` = **0.5.10** sau khi đẩy worker · bộ cài
-`EduGame Studio (Tauri)_0.5.10_x64-setup.exe` · **26,71 MiB** · binary phát hành khởi động được với thư mục dữ liệu
-mới (chạy 10 giây, không lỗi, rồi tắt).
-
-**Cổng trước khi phát hành.** `tsc` sạch · unit TS **132/132** · `verify:css` **66/66** · `check:renderer-globals`
-**0 hàm chưa khai báo** (92/94 tệp, 11212 lời gọi) · `check:ui-test-syntax` 92 tệp không lỗi · `cargo test --lib`
-**263/263** · `cli_library_gate` **11/11** · `slint_layout_gate` **8/8** · `slint_preview_gate` **2/2** ·
-`cargo check` mặc định sạch · `build:tauri` **214 tệp** · `cargo tauri build` OK.
-
-**Nói rõ bản phát hành này CÓ gì và KHÔNG có gì.** Có: trình chơi tách tiến trình (bật bằng biến môi trường) và ba
-lỗi thật đã sửa. **Không** có: giao diện Rust/Slint (prototype dựng riêng, feature tắt), sinh câu hỏi bằng AI trong
-ứng dụng, thanh toán.

@@ -12,7 +12,7 @@
 
 #![cfg(feature = "slint-preview")]
 
-use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, QuestionRow};
+use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, PairRow, QuestionRow};
 use i_slint_backend_testing::ElementHandle;
 use slint::ComponentHandle;
 
@@ -495,4 +495,77 @@ fn đổi_thứ_tự_câu_bằng_hai_nút_mũi_tên() {
         assert_eq!(*moves.borrow().last().unwrap(), expected, "'{id}' phải gửi đúng (câu, hướng)");
     }
     assert_eq!(moves.borrow().len(), 2, "mỗi lần bấm đúng một lệnh");
+}
+
+/// S5e — TRANG CẶP GHÉP: mở từ khung chi tiết (đúng mã trò), các ô nằm trong khung, "Lưu cặp" gửi đúng hai vế, và
+/// "Xoá cặp" phải bấm HAI lần mới xoá.
+#[test]
+fn trang_cặp_ghép_lưu_và_xoá_hai_lần() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = build(WINDOW_W, WINDOW_H);
+
+    // Mở từ khung chi tiết: callback phải mang mã trò đang chọn.
+    ui.set_selected(0);
+    let opened: std::rc::Rc<std::cell::RefCell<String>> = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+    let sink = opened.clone();
+    ui.on_open_pairs(move |id| { *sink.borrow_mut() = id.to_string(); });
+    let open_btn = single(&ui, "pairs-btn");
+    let position = open_btn.absolute_position();
+    let dimensions = open_btn.size();
+    click_at(&ui, position.x + dimensions.width / 2.0, position.y + dimensions.height / 2.0);
+    assert_eq!(*opened.borrow(), "g1", "nút Cặp ghép phải gửi mã trò đang chọn");
+
+    ui.set_page(4);
+    ui.set_pairs(std::rc::Rc::new(slint::VecModel::from(vec![
+        PairRow { index: 0, left: "Mặt trời".into(), right: "Ngôi sao".into(), meta: "cặp 1 · có hình/tài nguyên riêng".into() },
+        PairRow { index: 1, left: "Mặt trăng".into(), right: "Vệ tinh".into(), meta: "cặp 2".into() },
+    ])).into());
+    ui.set_pair_index(0);
+    ui.set_p_left("Mặt trời".into());
+    ui.set_p_right("Ngôi sao".into());
+
+    for id in ["p-left-input", "p-right-input", "p-save-btn", "p-add-btn", "p-delete-btn", "p-back-btn"] {
+        let element = single(&ui, id);
+        let pos = element.absolute_position();
+        let size = element.size();
+        assert!(size.width > 0.0 && size.height > 0.0, "'{id}' không có kích thước");
+        assert!(
+            pos.x >= 0.0 && pos.x + size.width <= WINDOW_W + 0.5,
+            "'{id}' tràn phải: x={} w={}",
+            pos.x,
+            size.width
+        );
+        assert!(
+            pos.y >= 0.0 && pos.y + size.height <= WINDOW_H + 0.5,
+            "'{id}' tràn dưới: y={} h={}",
+            pos.y,
+            size.height
+        );
+    }
+
+    // Lưu: nhận đúng hai vế đang có trong ô.
+    let saved: std::rc::Rc<std::cell::RefCell<(String, String)>> =
+        std::rc::Rc::new(std::cell::RefCell::new((String::new(), String::new())));
+    let saved_sink = saved.clone();
+    ui.on_save_pair(move |left, right| { *saved_sink.borrow_mut() = (left.to_string(), right.to_string()); });
+    ui.set_p_right("Ngôi sao (sửa)".into());
+    let save = single(&ui, "p-save-btn");
+    let spos = save.absolute_position();
+    let ssize = save.size();
+    click_at(&ui, spos.x + ssize.width / 2.0, spos.y + ssize.height / 2.0);
+    assert_eq!(saved.borrow().clone(), ("Mặt trời".to_string(), "Ngôi sao (sửa)".to_string()));
+
+    // Xoá: lần đầu không xoá, lần hai mới xoá.
+    let deleted: std::rc::Rc<std::cell::RefCell<Vec<i32>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let delete_sink = deleted.clone();
+    ui.on_delete_pair(move |index| { delete_sink.borrow_mut().push(index); });
+    let delete = single(&ui, "p-delete-btn");
+    let dpos = delete.absolute_position();
+    let dsize = delete.size();
+    click_at(&ui, dpos.x + dsize.width / 2.0, dpos.y + dsize.height / 2.0);
+    assert!(ui.get_pair_delete_armed(), "lần đầu phải bật chờ xoá");
+    assert!(deleted.borrow().is_empty(), "lần đầu KHÔNG được xoá");
+    click_at(&ui, dpos.x + dsize.width / 2.0, dpos.y + dsize.height / 2.0);
+    assert_eq!(*deleted.borrow(), vec![0], "lần hai xoá đúng cặp đang chọn");
+    assert!(!ui.get_pair_delete_armed());
 }

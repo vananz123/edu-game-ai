@@ -1156,6 +1156,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#457 — S5e phần 2: trang Cặp ghép trong Slint**: danh sách cặp thật (nói rõ cặp nào có tài nguyên riêng),
+  sửa hai vế, thêm cặp, xoá **hai lần**. `slint_layout_gate` **9/9** (chuột thật) · ảnh `slint-pairs.png` trên bản
+  sao dữ liệu có trò ghép cặp dựng sẵn (thư viện thật không có trò ghép cặp nào).
+- [ ] **S5f**: trang cho **đường đua/kho báu** (model #456 đã sẵn) · thêm/xoá **chặng** kho báu.
 - [x] **#456 — S5e phần 1: câu hỏi nằm sâu**: `nested_question_model` cho **đường đua** (`race.questions`) và
   **kho báu** (`stages[i].question`) — ghi đúng khoá `explanation`, giữ `difficulty`/`hint`/cài đặt trò, thêm câu chỉ
   ở đường đua. CLI `nested list|set|add`. `cargo test --lib` **274/274** · `cli_library_gate` **13/13**.

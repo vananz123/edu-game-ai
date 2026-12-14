@@ -12,6 +12,14 @@
 
 import { ScrollView, LineEdit } from "std-widgets.slint";
 
+/// Một cặp ghép trong danh sách bên trái trang Cặp ghép.
+export struct PairRow {
+    index: int,
+    left: string,
+    right: string,
+    meta: string,
+}
+
 /// Một câu hỏi trong danh sách bên trái trang Câu hỏi.
 export struct QuestionRow {
     index: int,
@@ -105,6 +113,21 @@ export component LibraryWindow inherits Window {
     callback move-question(int, int);
     /// Xoá là thao tác mất dữ liệu nên phải bấm hai lần; giữ trạng thái này ở giao diện để thấy rõ đang chờ.
     in-out property <bool> delete-armed;
+
+    // --- trang Cặp ghép (S5e) -----------------------------------------------------------------------
+    in property <[PairRow]> pairs;
+    in-out property <int> pair-index;
+    in-out property <string> p-left;
+    in-out property <string> p-right;
+    in property <string> pair-message;
+    /// Xoá cặp cũng phải bấm hai lần, cùng lý do.
+    in-out property <bool> pair-delete-armed;
+    callback open-pairs(string);
+    callback pick-pair(int);
+    callback save-pair(string, string);
+    callback add-pair(int);
+    callback delete-pair(int);
+    callback back-to-pairs();
 
     HorizontalLayout {
         // --- thanh điều hướng: hai mục của bản thật (rút gọn) -------------------------------------------
@@ -328,6 +351,21 @@ export component LibraryWindow inherits Window {
                                 color: #9aa3b2;
                             }
                             Rectangle { vertical-stretch: 1; background: transparent; }
+                            pairs-btn := Rectangle {
+                                height: 34px;
+                                border-radius: 8px;
+                                background: #eef1f8;
+                                Text {
+                                    text: "Cặp ghép";
+                                    font-size: 13px;
+                                    color: #3b5bdb;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => { root.open-pairs(root.rows[root.selected].id); }
+                                }
+                            }
                             questions-btn := Rectangle {
                                 height: 34px;
                                 border-radius: 8px;
@@ -876,6 +914,175 @@ export component LibraryWindow inherits Window {
                                     }
                                 }
                                 }
+                            Rectangle { vertical-stretch: 1; background: transparent; }
+                        }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; background: transparent; }
+            }
+
+            // === TRANG CẶP GHÉP =====================================================================
+            if root.page == 4 : VerticalLayout {
+                spacing: 12px;
+                pairs-title := Text {
+                    text: "Cặp ghép";
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: #1b2033;
+                }
+                Text {
+                    min-width: 0px;
+                    overflow: elide;
+                    text: "Chọn một cặp bên trái, sửa hai vế rồi bấm Lưu cặp. Trò cần ít nhất 2 cặp.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        width: 300px;
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e5e7eb;
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 6px;
+                                pair-list := VerticalLayout {
+                                    for row[i] in root.pairs : Rectangle {
+                                        height: 52px;
+                                        border-radius: 8px;
+                                        background: root.pair-index == row.index ? #e7edff : transparent;
+                                        VerticalLayout {
+                                            padding: 8px;
+                                            spacing: 2px;
+                                            Text {
+                                                text: (row.index + 1) + ". " + row.left + " → " + row.right;
+                                                font-size: 13px;
+                                                color: #1b2033;
+                                                width: 264px;
+                                                overflow: elide;
+                                            }
+                                            Text {
+                                                text: row.meta;
+                                                font-size: 11px;
+                                                color: #6b7280;
+                                            }
+                                        }
+                                        TouchArea {
+                                            clicked => { root.pick-pair(row.index); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e5e7eb;
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            p-left-input := LineEdit {
+                                placeholder-text: "Vế trái";
+                                text: root.p-left;
+                                edited(text) => { root.p-left = text; }
+                            }
+                            p-right-input := LineEdit {
+                                placeholder-text: "Vế phải";
+                                text: root.p-right;
+                                edited(text) => { root.p-right = text; }
+                            }
+                            if root.pair-message != "" : Text {
+                                text: root.pair-message;
+                                font-size: 12px;
+                                color: #067647;
+                                min-width: 0px;
+                                overflow: elide;
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                p-save-btn := Rectangle {
+                                    width: 110px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #3b5bdb;
+                                    Text {
+                                        text: "Lưu cặp";
+                                        font-size: 13px;
+                                        color: #ffffff;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.save-pair(root.p-left, root.p-right); }
+                                    }
+                                }
+                                p-add-btn := Rectangle {
+                                    width: 100px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: "Thêm cặp";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            root.pair-delete-armed = false;
+                                            root.add-pair(root.pair-index);
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                p-delete-btn := Rectangle {
+                                    width: 110px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: root.pair-delete-armed ? #fde8e8 : #eef1f8;
+                                    Text {
+                                        text: root.pair-delete-armed ? "Xoá thật?" : "Xoá cặp";
+                                        font-size: 13px;
+                                        color: root.pair-delete-armed ? #b42318 : #6b7280;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => {
+                                            if root.pair-delete-armed {
+                                                root.pair-delete-armed = false;
+                                                root.delete-pair(root.pair-index);
+                                            } else {
+                                                root.pair-delete-armed = true;
+                                            }
+                                        }
+                                    }
+                                }
+                                p-back-btn := Rectangle {
+                                    width: 90px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: "Xong";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.back-to-pairs(); }
+                                    }
+                                }
+                            }
                             Rectangle { vertical-stretch: 1; background: transparent; }
                         }
                     }
