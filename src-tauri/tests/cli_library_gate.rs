@@ -970,3 +970,85 @@ fn cli_xoá_câu_đường_đua_và_sửa_tên_điểm_chặng() {
     assert!(String::from_utf8_lossy(&bad_points.stderr).contains("0–1000"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S5h — `nested move-stage`: đổi thứ tự chặng THẬT (dựng lại `nextStageId`) khi chuỗi thẳng, và từ chối khi cấu
+/// trúc rẽ nhánh. Đây là chỗ dễ làm giả: hoán vị mảng mà không sửa liên kết thì học sinh vẫn đi thứ tự cũ.
+#[test]
+fn cli_đổi_thứ_tự_chặng_chỉ_khi_chuỗi_thẳng() {
+    use serde_json::json;
+
+    let dir = std::env::temp_dir().join(format!("eg-cli-move-stage-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở sqlite");
+    let treasure = json!({
+        "id": "t1", "title": "Kho báu", "template": "treasure-hunt", "questions": [],
+        "treasureHunt": { "stages": [
+            { "id": "s1", "name": "Một", "story": "", "points": 10, "attempts": 0, "nextStageId": "s2",
+              "question": { "prompt": "Câu 1", "options": [{"id":"a","text":"A"},{"id":"b","text":"B"}], "correctOptionId": "a", "explanation": "" } },
+            { "id": "s2", "name": "Hai", "story": "", "points": 10, "attempts": 0, "nextStageId": null,
+              "question": { "prompt": "Câu 2", "options": [{"id":"a","text":"A"},{"id":"b","text":"B"}], "correctOptionId": "a", "explanation": "" } }
+        ] }
+    });
+    let branchy = json!({
+        "id": "t2", "title": "Rẽ nhánh", "template": "treasure-hunt", "questions": [],
+        "treasureHunt": { "stages": [
+            { "id": "s1", "name": "Một", "story": "", "points": 10, "attempts": 0, "nextStageId": "s3",
+              "question": { "prompt": "Câu 1", "options": [{"id":"a","text":"A"},{"id":"b","text":"B"}], "correctOptionId": "a", "explanation": "" } },
+            { "id": "s2", "name": "Hai", "story": "", "points": 10, "attempts": 0, "nextStageId": null,
+              "question": { "prompt": "Câu 2", "options": [{"id":"a","text":"A"},{"id":"b","text":"B"}], "correctOptionId": "a", "explanation": "" } },
+            { "id": "s3", "name": "Ba", "story": "", "points": 10, "attempts": 0, "nextStageId": null,
+              "question": { "prompt": "Câu 3", "options": [{"id":"a","text":"A"},{"id":"b","text":"B"}], "correctOptionId": "a", "explanation": "" } }
+        ] }
+    });
+    for (id, title, data) in [("t1", "Kho báu", treasure), ("t2", "Rẽ nhánh", branchy)] {
+        connection
+            .execute(
+                "INSERT INTO games (id, title, subject, grade, topic, template, created_at, updated_at, data_json)
+                 VALUES (?1,?2,'','','','treasure-hunt','2026-12-01T08:00:00.000Z','2026-12-01T08:00:00.000Z',?3)",
+                rusqlite::params![id, title, data.to_string()],
+            )
+            .unwrap();
+    }
+    drop(connection);
+
+    let moved = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("move-stage").arg("t1").arg("--index").arg("0").arg("--delta").arg("1")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(moved.status.success(), "{}", String::from_utf8_lossy(&moved.stderr));
+    let text = String::from_utf8(moved.stdout).expect("stdout UTF-8");
+    assert!(text.starts_with("Chặng 1 · Hai"), "chặng 2 phải lên trước: {text}");
+
+    // Điểm mấu chốt: LIÊN KẾT được dựng lại theo thứ tự mới.
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở lại sqlite");
+    let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='t1'", [], |row| row.get(0)).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let stages = value["treasureHunt"]["stages"].as_array().unwrap();
+    assert_eq!(stages[0]["id"], "s2");
+    assert_eq!(stages[0]["nextStageId"], "s1", "chặng đầu phải trỏ tới chặng kế");
+    assert!(stages[1]["nextStageId"].is_null(), "chặng cuối là kết thúc");
+    assert_eq!(stages[0]["question"]["prompt"], "Câu 2", "câu hỏi đi theo chặng");
+
+    // Rẽ nhánh ⇒ từ chối, tệp không đổi.
+    let before = std::fs::read(dir.join("edugame.sqlite")).unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("move-stage").arg("t2").arg("--index").arg("0").arg("--delta").arg("1")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("chuỗi thẳng"));
+    assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before);
+
+    // --delta chỉ nhận ±1.
+    let bad = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("move-stage").arg("t1").arg("--index").arg("0").arg("--delta").arg("3")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(bad.status.code(), Some(2));
+    let _ = std::fs::remove_dir_all(&dir);
+}

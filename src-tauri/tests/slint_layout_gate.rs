@@ -615,7 +615,7 @@ fn trang_đường_đua_và_kho_báu_lưu_và_xoá_hai_lần() {
     let saved: std::rc::Rc<std::cell::RefCell<(String, Vec<String>, i32, String)>> =
         std::rc::Rc::new(std::cell::RefCell::new((String::new(), Vec::new(), -1, String::new())));
     let saved_sink = saved.clone();
-    ui.on_save_nested(move |prompt, o1, o2, o3, o4, correct, explain| {
+    ui.on_save_nested(move |prompt, o1, o2, o3, o4, correct, explain, _stage_name, _stage_points| {
         *saved_sink.borrow_mut() = (
             prompt.to_string(),
             vec![o1.to_string(), o2.to_string(), o3.to_string(), o4.to_string()],
@@ -632,6 +632,26 @@ fn trang_đường_đua_và_kho_báu_lưu_và_xoá_hai_lần() {
     assert_eq!(options, vec!["Hai".to_string(), "Ba".to_string(), String::new(), String::new()]);
     assert_eq!(correct, 0);
     assert_eq!(explain, "Hai nhịp.", "phải gửi đúng lời giải thích đang có");
+
+    // Kho báu có thêm ô TÊN/ĐIỂM chặng và hai nút đổi thứ tự — phải nằm trong khung và mang đúng giá trị.
+    ui.set_n_stage_name("Cổng thành".into());
+    ui.set_n_stage_points("25".into());
+    for id in ["n-stage-name-input", "n-stage-points-input", "n-up-btn", "n-down-btn"] {
+        let element = single(&ui, id);
+        let pos = element.absolute_position();
+        let size = element.size();
+        assert!(size.width > 0.0 && size.height > 0.0, "'{id}' không có kích thước");
+        assert!(pos.x >= 0.0 && pos.x + size.width <= WINDOW_W + 0.5, "'{id}' tràn phải: x={} w={}", pos.x, size.width);
+        assert!(pos.y >= 0.0 && pos.y + size.height <= WINDOW_H + 0.5, "'{id}' tràn dưới: y={} h={}", pos.y, size.height);
+    }
+    let moves: std::rc::Rc<std::cell::RefCell<Vec<(i32, i32)>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let move_sink = moves.clone();
+    ui.on_move_nested(move |index, delta| { move_sink.borrow_mut().push((index, delta)); });
+    let up = single(&ui, "n-up-btn");
+    let upos = up.absolute_position();
+    let usize_ = up.size();
+    click_at(&ui, upos.x + usize_.width / 2.0, upos.y + usize_.height / 2.0);
+    assert_eq!(*moves.borrow(), vec![(0, -1)], "nút Lên phải gửi (mục đang chọn, -1)");
 
     // Thêm: gửi chỉ số mục đang chọn.
     let added: std::rc::Rc<std::cell::RefCell<Vec<i32>>> = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));

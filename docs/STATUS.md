@@ -7,6 +7,39 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #461 — S5h: đổi thứ tự chặng **thật** (dựng lại liên kết) + tên/điểm chặng trên giao diện
+
+**Việc làm.** Ở #460 tôi đã **từ chối** làm nút "đổi thứ tự chặng" vì hoán vị mảng không đổi thứ tự chơi (thứ tự thật
+do `nextStageId` quyết định). Lượt này làm cho đúng: `move_stage` **hoán vị rồi dựng lại toàn bộ liên kết**, nên học
+sinh thật sự đi thứ tự mới.
+
+**Ba luật:**
+1. **Chỉ nhận chuỗi thẳng.** Nếu cấu trúc rẽ nhánh (chặng trỏ lung tung, hai chặng cùng kết thúc) thì **từ chối**:
+   "đổi thứ tự" trên một cái cây là câu hỏi khác, không có một đáp án đúng duy nhất — thà không làm còn hơn làm mất
+   nhánh của giáo viên.
+2. **Dựng lại liên kết sau khi hoán vị** (`chặng i → chặng i+1`, chặng cuối `null`), nên dữ liệu luôn nhất quán.
+3. **Không tự kẹp** ở đầu/cuối: báo "đã ở đầu/cuối danh sách" thay vì im lặng không làm gì.
+
+**Nội dung câu hỏi đi theo chặng**, không theo vị trí — test kiểm `stages[0].question.prompt` sau khi đổi.
+
+**Giao diện:** trang Đường đua/Kho báu có thêm hàng **Tên chặng + Điểm** (chỉ hiện với kho báu) và hàng **Lên /
+Xuống**. Nút **Lưu** giờ lưu **tên/điểm chặng TRƯỚC**, rồi mới lưu câu hỏi — nếu tên rỗng hay điểm không phải số thì
+dừng ngay, **không ghi dở** câu hỏi.
+
+**Cổng.** `cargo test --lib` **279 → 281/281** · `cli_library_gate` **15 → 16/16** (đổi thứ tự ⇒ liên kết mới đúng,
+câu hỏi đi theo chặng, rẽ nhánh bị từ chối và tệp không đổi, `--delta` khác ±1 ⇒ mã thoát 2) · `slint_layout_gate`
+**10/10** (ô tên/điểm và hai nút Lên/Xuống nằm trong khung ở 900×600; bấm **Lên** ⇒ gửi đúng `(mục, -1)`).
+
+**Ảnh `tests/ui/shots/slint-nested-stage.png`:** hàng tên/điểm hiện `Cổng thành · 10`, sáu nút (Lưu / Thêm chặng /
+Xoá chặng / Xong / Lên / Xuống), không gì bị cắt.
+
+**Đã chạy.** `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm.** Giao diện Rust vẫn **không** nằm trong bản phát hành · đổi thứ tự **câu của đường đua** chưa có (chỉ
+chặng của kho báu) · chưa sửa được cấu trúc rẽ nhánh của kho báu.
+
+
+
 ### #460 — S5g: xoá câu đường đua, sửa tên/điểm chặng, và một chỗ cố ý KHÔNG làm
 
 **Việc làm.** Hai thứ giáo viên cần sau khi sửa nội dung: **bỏ một câu** của đường đua, và **đặt tên/điểm** cho chặng
@@ -37,8 +70,6 @@ chặn bằng thông báo). Cổng bố cục **10/10** vẫn xanh.
 
 **Chưa làm.** Chưa có ô **tên/điểm chặng** trên giao diện (model + CLI đã sẵn) · chưa đổi thứ tự chặng (xem lý do) ·
 giao diện Rust vẫn **không** nằm trong bản phát hành.
-
-
 
 ### #459 — S5f phần 2: trang ĐƯỜNG ĐUA / KHO BÁU trong Slint (trang thứ sáu)
 
@@ -71,26 +102,3 @@ ba trong dự án; kết luận từ ảnh luôn phải đối chiếu nguồn.
 
 **Chưa làm.** Chưa xoá được câu của **đường đua** · chưa đổi **thứ tự chặng/câu** · chưa sửa **tên/điểm** của chặng ·
 giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).
-
-### #458 — S5f phần 1: thêm/xoá CHẶNG kho báu, có nối lại chuỗi chặng
-
-**Vì sao là "chặng" chứ không phải "câu":** câu hỏi của kho báu thuộc về từng chặng. Muốn thêm một câu, giáo viên
-phải thêm một chặng — nên thao tác đúng là `add_stage`.
-
-**Luật quan trọng nhất — chuỗi chặng không được đứt:**
-1. **Thêm chặng thì nối chặng cuối cũ vào chặng mới.** Nếu không, chặng mới **không bao giờ tới được**: giáo viên
-   thấy "đã thêm" mà học sinh không gặp. Chặng mới là chặng kết thúc (`nextStageId: null`). Có test kiểm cả hai.
-2. **Xoá chặng thì nối lại:** mọi chặng đang trỏ tới chặng bị xoá được trỏ sang chặng kế của nó, nên các chặng sau
-   vẫn tới được. Không có bước này, xoá một chặng làm **mất luôn phần sau** của bài.
-3. **Không xoá chặng cuối cùng** — kho báu sẽ không còn chặng nào để chơi.
-4. **Chặng mới hợp lệ ngay** (câu hỏi + 2 phương án + đáp án đúng + `hint` rỗng), mã chặng không trùng.
-
-**CLI:** `nested add-stage <id>` · `nested delete-stage <id> --index N`. Cổng `cli_library_gate` **13 → 14/14**:
-thêm chặng ⇒ chặng 1 trỏ tới chặng 2, chặng 2 là kết thúc; xoá chặng 1 ⇒ chuỗi nối lại; còn một chặng ⇒ **từ chối**
-và tệp không đổi; gọi trên trò không phải kho báu ⇒ từ chối rõ ràng.
-
-**Đã chạy.** `cargo test --lib` **274 → 276/276** (7 test trong `nested_question_model`) · `cli_library_gate`
-**14/14**.
-
-**Chưa làm.** Chưa có **trang giao diện** cho đường đua/kho báu (model + CLI đã sẵn) · chưa đổi **thứ tự chặng**
-(chỉ thêm vào cuối và xoá) · chưa sửa được tên chặng/điểm của chặng.

@@ -52,6 +52,10 @@ pub struct NestedQuestion {
     pub index: usize,
     pub label: String,
     pub question: QuestionView,
+    /// Tên chặng — chỉ kho báu có; `None` với đường đua.
+    pub stage_name: Option<String>,
+    /// Điểm của chặng — chỉ kho báu có.
+    pub stage_points: Option<i64>,
 }
 
 fn open_rw(path: &Path) -> Result<Connection, String> {
@@ -125,6 +129,8 @@ pub fn nested_from(game: &Value, kind: NestedKind) -> Vec<NestedQuestion> {
                         index,
                         label: format!("Câu {}", index + 1),
                         question: question_view(index, node),
+                        stage_name: None,
+                        stage_points: None,
                     })
                     .collect()
             })
@@ -145,7 +151,13 @@ pub fn nested_from(game: &Value, kind: NestedKind) -> Vec<NestedQuestion> {
                         } else {
                             format!("Chặng {} · {name}", index + 1)
                         };
-                        Some(NestedQuestion { index, label, question: question_view(index, node) })
+                        Some(NestedQuestion {
+                            index,
+                            label,
+                            question: question_view(index, node),
+                            stage_name: Some(name.to_string()),
+                            stage_points: stage.get("points").and_then(Value::as_i64),
+                        })
                     })
                     .collect()
             })
@@ -376,6 +388,73 @@ pub fn set_stage(
     write_nested(&transaction, game_id, &game)?;
     transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
     read_nested(db_path, game_id, NestedKind::Treasure)
+}
+
+/// Đổi thứ tự **chặng** kho báu: `delta` = -1 lên, +1 xuống.
+///
+/// Đây là chỗ dễ làm sai nhất: thứ tự chơi của kho báu do `nextStageId` quyết định, **không** do thứ tự trong mảng.
+/// Hoán vị mảng mà không sửa liên kết thì học sinh vẫn đi theo thứ tự cũ — nút bấm trông như có tác dụng mà không
+/// đổi gì. Vì vậy hàm này:
+///   1. **Chỉ nhận chuỗi thẳng** (mỗi chặng trỏ tới chặng kế, chặng cuối `null`). Cấu trúc rẽ nhánh bị **từ chối**,
+///      vì "đổi thứ tự" trên một cái cây là câu hỏi khác, không có một đáp án đúng duy nhất.
+///   2. Hoán vị hai chặng **rồi dựng lại toàn bộ liên kết** theo thứ tự mới, nên dữ liệu luôn nhất quán.
+pub fn move_stage(db_path: &Path, game_id: &str, index: usize, delta: i64) -> Result<Vec<NestedQuestion>, String> {
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(stages) = game
+        .get_mut("treasureHunt")
+        .and_then(|hunt| hunt.get_mut("stages"))
+        .and_then(Value::as_array_mut)
+    else {
+        return Err("Trò chơi này không phải trò kho báu (không có treasureHunt.stages).".to_string());
+    };
+    if index >= stages.len() {
+        return Err(format!("Kho báu không có chặng {}.", index + 1));
+    }
+    let target = index as i64 + delta;
+    if target < 0 {
+        return Err("Chặng này đã ở đầu danh sách.".to_string());
+    }
+    if target as usize >= stages.len() {
+        return Err("Chặng này đã ở cuối danh sách.".to_string());
+    }
+    if !is_linear_chain(stages) {
+        return Err(
+            "Cấu trúc chặng không phải một chuỗi thẳng (có chặng rẽ nhánh hoặc liên kết lạ) — chưa đổi thứ tự an toàn được."
+                .to_string(),
+        );
+    }
+    stages.swap(index, target as usize);
+    relink_chain(stages);
+    write_nested(&transaction, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_nested(db_path, game_id, NestedKind::Treasure)
+}
+
+/// Chuỗi thẳng nghĩa là: chặng i trỏ tới chặng i+1, chặng cuối là `null`. Thiếu `nextStageId` được coi là `null`.
+fn is_linear_chain(stages: &[Value]) -> bool {
+    for (position, stage) in stages.iter().enumerate() {
+        let next = stage.get("nextStageId").and_then(Value::as_str);
+        let expected = stages.get(position + 1).and_then(|next_stage| next_stage.get("id")).and_then(Value::as_str);
+        match (next, expected) {
+            (Some(actual), Some(expected)) if actual == expected => {}
+            (None, None) => {}
+            _ => return false,
+        }
+    }
+    true
+}
+
+/// Dựng lại toàn bộ liên kết theo thứ tự trong mảng.
+fn relink_chain(stages: &mut [Value]) {
+    let ids: Vec<String> = stages.iter().map(|stage| stage.get("id").and_then(Value::as_str).unwrap_or("").to_string()).collect();
+    for (position, stage) in stages.iter_mut().enumerate() {
+        match ids.get(position + 1) {
+            Some(next) => stage["nextStageId"] = Value::String(next.clone()),
+            None => stage["nextStageId"] = Value::Null,
+        }
+    }
 }
 
 fn next_stage_id(stages: &[Value]) -> String {
@@ -635,6 +714,52 @@ mod tests {
         assert!(save_nested(&path, "q1", NestedKind::Race, 0, "Câu", &["A".into(), "B".into()], 0, None)
             .unwrap_err()
             .contains("không phải trò đường đua"));
+        assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn đổi_thứ_tự_chặng_dựng_lại_liên_kết_nên_thứ_tự_chơi_thật_sự_đổi() {
+        let (dir, path) = temp_db("stage-move");
+        // Dựng chuỗi thẳng: s1 -> s2 (chặng cuối null).
+        let connection = Connection::open(&path).unwrap();
+        let mut value: Value = serde_json::from_str::<Value>(
+            &connection.query_row("SELECT data_json FROM games WHERE id='t1'", [], |row| row.get::<_, String>(0)).unwrap(),
+        )
+        .unwrap();
+        value["treasureHunt"]["stages"][0]["nextStageId"] = Value::String("s2".to_string());
+        connection
+            .execute("UPDATE games SET data_json = ?2 WHERE id = ?1", rusqlite::params!["t1", value.to_string()])
+            .unwrap();
+        drop(connection);
+
+        let rows = move_stage(&path, "t1", 0, 1).expect("đổi được");
+        assert_eq!(rows[0].label, "Chặng 1 · Hầm", "chặng 2 lên trước");
+        assert_eq!(rows[1].label, "Chặng 2 · Cổng thành");
+
+        // Điểm mấu chốt: LIÊN KẾT phải được dựng lại theo thứ tự mới, nếu không học sinh vẫn đi đường cũ.
+        let value = stored(&path, "t1");
+        let stages = value["treasureHunt"]["stages"].as_array().unwrap();
+        assert_eq!(stages[0]["id"], "s2");
+        assert_eq!(stages[1]["id"], "s1");
+        assert_eq!(stages[0]["nextStageId"], "s1", "chặng đầu phải trỏ tới chặng sau nó");
+        assert!(stages[1]["nextStageId"].is_null(), "chặng cuối phải là kết thúc");
+        // Nội dung câu hỏi đi theo chặng, không theo vị trí.
+        assert_eq!(stages[0]["question"]["prompt"], "Hầm tối không?");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn đổi_thứ_tự_chặng_bị_từ_chối_khi_rẽ_nhánh_hoặc_ra_ngoài_danh_sách() {
+        let (dir, path) = temp_db("stage-move-guard");
+        // Fixture không có `nextStageId` ⇒ coi là null hết ⇒ KHÔNG phải chuỗi thẳng liên tục.
+        let branch = move_stage(&path, "t1", 0, 1).expect_err("phải từ chối");
+        assert!(branch.contains("chuỗi thẳng"), "{branch}");
+
+        let before = std::fs::read(&path).unwrap();
+        assert!(move_stage(&path, "t1", 0, -1).unwrap_err().contains("đầu danh sách"));
+        assert!(move_stage(&path, "t1", 1, 1).unwrap_err().contains("cuối danh sách"));
+        assert!(move_stage(&path, "r1", 0, 1).unwrap_err().contains("không phải trò kho báu"));
         assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
         let _ = std::fs::remove_dir_all(&dir);
     }

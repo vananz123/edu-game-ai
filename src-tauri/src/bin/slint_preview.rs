@@ -20,7 +20,8 @@ use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
 // Component sinh trong lib (một bản duy nhất, để cổng đo bố cục đo đúng thứ người dùng thấy).
 use edugame_studio_tauri_lib::nested_question_model::{
-    add_nested, add_stage, delete_nested, delete_stage, read_nested, save_nested, NestedKind, NestedQuestion,
+    add_nested, add_stage, delete_nested, delete_stage, move_stage, read_nested, save_nested, set_stage, NestedKind,
+    NestedQuestion,
 };
 use edugame_studio_tauri_lib::pair_edit_model::{add_pair, delete_pair, read_pairs, save_pair, PairView};
 use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, PairRow, QuestionRow};
@@ -489,6 +490,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.set_n_option_4(slots[3].clone().into());
         ui.set_n_correct(question.correct_index.max(0) as i32);
         ui.set_n_explain(question.explain.clone().into());
+        ui.set_n_stage_name(row.stage_name.clone().unwrap_or_default().into());
+        ui.set_n_stage_points(
+            row.stage_points.map(|points| points.to_string()).unwrap_or_default().into(),
+        );
     }
 
     fn nested_rows(rows: &[NestedQuestion]) -> Vec<QuestionRow> {
@@ -560,7 +565,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let editing_for_save = editing.clone();
         let cache_for_save = nested_cache.clone();
         let kind_for_save = nested_kind.clone();
-        ui.on_save_nested(move |prompt, o1, o2, o3, o4, correct, explain| {
+        ui.on_save_nested(move |prompt, o1, o2, o3, o4, correct, explain, stage_name, stage_points| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let Some(id) = editing_for_save.borrow().clone() else {
                 ui.set_n_message("Chưa chọn trò chơi.".into());
@@ -573,6 +578,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(|value| value.to_string())
                 .filter(|value| !value.trim().is_empty())
                 .collect();
+            // Kho báu: lưu TÊN/ĐIỂM CHẶNG trước. Nếu tên rỗng hoặc điểm vô lý thì dừng ngay, không ghi dở câu hỏi.
+            if kind == NestedKind::Treasure {
+                let points = match stage_points.trim() {
+                    "" => None,
+                    text => match text.parse::<i64>() {
+                        Ok(value) => Some(value),
+                        Err(_) => {
+                            ui.set_n_message("Điểm của chặng phải là số.".into());
+                            return;
+                        }
+                    },
+                };
+                if let Err(error) = set_stage(&db_for_save, &id, index, Some(stage_name.as_str()), points) {
+                    ui.set_n_message(error.into());
+                    return;
+                }
+            }
             match save_nested(&db_for_save, &id, kind, index, prompt.as_str(), &options, correct as i64, Some(explain.as_str())) {
                 Ok(rows) => {
                     ui.set_nested(std::rc::Rc::new(slint::VecModel::from(nested_rows(&rows))).into());
@@ -652,6 +674,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     fill_nested_form(&ui, &rows, position);
                     ui.set_n_message(format!("Đã xoá chặng {} · còn {} chặng", removed + 1, rows.len()).into());
                     *cache_for_delete.borrow_mut() = rows;
+                }
+                Err(error) => ui.set_n_message(error.into()),
+            }
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        let db_for_move = db_path.clone();
+        let editing_for_move = editing.clone();
+        let cache_for_move = nested_cache.clone();
+        let kind_for_move = nested_kind.clone();
+        ui.on_move_nested(move |index, delta| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let Some(id) = editing_for_move.borrow().clone() else {
+                ui.set_n_message("Chưa chọn trò chơi.".into());
+                return;
+            };
+            if *kind_for_move.borrow() != NestedKind::Treasure {
+                ui.set_n_message("Đổi thứ tự chỉ áp dụng cho chặng của kho báu.".into());
+                return;
+            }
+            let from = index.max(0) as usize;
+            match move_stage(&db_for_move, &id, from, delta as i64) {
+                Ok(rows) => {
+                    let position = (from as i64 + delta as i64).max(0) as usize;
+                    ui.set_nested(std::rc::Rc::new(slint::VecModel::from(nested_rows(&rows))).into());
+                    fill_nested_form(&ui, &rows, position);
+                    ui.set_n_message(format!("Đã chuyển chặng tới vị trí {}", position + 1).into());
+                    *cache_for_move.borrow_mut() = rows;
                 }
                 Err(error) => ui.set_n_message(error.into()),
             }

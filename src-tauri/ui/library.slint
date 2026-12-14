@@ -144,12 +144,18 @@ export component LibraryWindow inherits Window {
     in-out property <string> n-explain;
     in property <string> n-message;
     in-out property <bool> n-delete-armed;
+    /// Tên và điểm của CHẶNG (chỉ kho báu dùng). Lưu cùng nút "Lưu" để giáo viên không phải bấm hai lần.
+    in-out property <string> n-stage-name;
+    in-out property <string> n-stage-points;
     callback open-nested(string);
     callback pick-nested(int);
-    callback save-nested(string, string, string, string, string, int, string);
+    /// Chín tham số: nội dung, bốn phương án, vị trí đáp án, giải thích, tên chặng, điểm chặng.
+    callback save-nested(string, string, string, string, string, int, string, string, string);
     /// Đường đua: thêm câu. Kho báu: thêm CHẶNG (vì câu thuộc về chặng).
     callback add-nested(int);
     callback delete-nested(int);
+    /// Đổi thứ tự chặng (chỉ kho báu): -1 lên, 1 xuống.
+    callback move-nested(int, int);
     callback back-to-nested();
 
     HorizontalLayout {
@@ -1195,6 +1201,20 @@ export component LibraryWindow inherits Window {
                         VerticalLayout {
                             padding: 14px;
                             spacing: 8px;
+                            if root.nested-kind == "treasure" : HorizontalLayout {
+                                spacing: 8px;
+                                n-stage-name-input := LineEdit {
+                                    placeholder-text: "Tên chặng";
+                                    text: root.n-stage-name;
+                                    edited(text) => { root.n-stage-name = text; }
+                                }
+                                n-stage-points-input := LineEdit {
+                                    width: 80px;
+                                    placeholder-text: "Điểm";
+                                    text: root.n-stage-points;
+                                    edited(text) => { root.n-stage-points = text; }
+                                }
+                            }
                             n-prompt-input := LineEdit {
                                 placeholder-text: "Nội dung câu hỏi";
                                 text: root.n-prompt;
@@ -1302,7 +1322,7 @@ export component LibraryWindow inherits Window {
                                         vertical-alignment: center;
                                     }
                                     TouchArea {
-                                        clicked => { root.save-nested(root.n-prompt, root.n-option-1, root.n-option-2, root.n-option-3, root.n-option-4, root.n-correct, root.n-explain); }
+                                        clicked => { root.save-nested(root.n-prompt, root.n-option-1, root.n-option-2, root.n-option-3, root.n-option-4, root.n-correct, root.n-explain, root.n-stage-name, root.n-stage-points); }
                                     }
                                 }
                                 n-add-btn := Rectangle {
@@ -1363,6 +1383,41 @@ export component LibraryWindow inherits Window {
                                         vertical-alignment: center;
                                     }
                                     TouchArea { clicked => { root.back-to-nested(); } }
+                                }
+                            }
+                            if root.nested-kind == "treasure" : HorizontalLayout {
+                                spacing: 10px;
+                                n-up-btn := Rectangle {
+                                    width: 80px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: "Lên";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.n-delete-armed = false; root.move-nested(root.nested-index, -1); }
+                                    }
+                                }
+                                n-down-btn := Rectangle {
+                                    width: 80px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #eef1f8;
+                                    Text {
+                                        text: "Xuống";
+                                        font-size: 13px;
+                                        color: #3b5bdb;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.n-delete-armed = false; root.move-nested(root.nested-index, 1); }
+                                    }
                                 }
                             }
                             Rectangle { vertical-stretch: 1; background: transparent; }
