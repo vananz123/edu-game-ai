@@ -20,7 +20,7 @@ use edugame_studio_tauri_lib::settings_view_model::{read_view, set_density};
 use edugame_studio_tauri_lib::slint_model::{read_library, LibraryRowData};
 // Component sinh trong lib (một bản duy nhất, để cổng đo bố cục đo đúng thứ người dùng thấy).
 use edugame_studio_tauri_lib::nested_question_model::{
-    add_nested, add_stage, delete_stage, read_nested, save_nested, NestedKind, NestedQuestion,
+    add_nested, add_stage, delete_nested, delete_stage, read_nested, save_nested, NestedKind, NestedQuestion,
 };
 use edugame_studio_tauri_lib::pair_edit_model::{add_pair, delete_pair, read_pairs, save_pair, PairView};
 use edugame_studio_tauri_lib::{LibraryRow, LibraryWindow, PairRow, QuestionRow};
@@ -639,12 +639,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             let kind = *kind_for_delete.borrow();
             let removed = index.max(0) as usize;
-            if kind == NestedKind::Race {
-                // Chưa có luật xoá câu của đường đua; nói rõ thay vì im lặng không làm gì.
-                ui.set_n_message("Chưa xoá được câu của đường đua — hãy sửa nội dung thay vì xoá.".into());
-                return;
-            }
-            match delete_stage(&db_for_delete, &id, removed) {
+            // Kho báu: xoá CHẶNG (có nối lại chuỗi). Đường đua: xoá CÂU (không xoá câu cuối).
+            let outcome = if kind == NestedKind::Treasure {
+                delete_stage(&db_for_delete, &id, removed)
+            } else {
+                delete_nested(&db_for_delete, &id, kind, removed)
+            };
+            match outcome {
                 Ok(rows) => {
                     let position = removed.min(rows.len().saturating_sub(1));
                     ui.set_nested(std::rc::Rc::new(slint::VecModel::from(nested_rows(&rows))).into());

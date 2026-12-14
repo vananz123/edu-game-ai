@@ -7,6 +7,39 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #460 — S5g: xoá câu đường đua, sửa tên/điểm chặng, và một chỗ cố ý KHÔNG làm
+
+**Việc làm.** Hai thứ giáo viên cần sau khi sửa nội dung: **bỏ một câu** của đường đua, và **đặt tên/điểm** cho chặng
+kho báu.
+
+**Luật:**
+1. **Xoá câu đường đua không xoá câu cuối cùng** — đường đua không còn câu nào thì không chơi được. Từ chối, tệp
+   không đổi.
+2. **Kho báu không đi đường này:** câu của kho báu thuộc về chặng, nên xoá phải là **xoá chặng** (có nối lại chuỗi,
+   #458). Gọi nhầm ⇒ *"Kho báu: xoá câu phải là xoá CHẶNG (dùng delete_stage) để nối lại chuỗi chặng."*
+3. **Sửa tên/điểm chặng chỉ chạm đúng hai trường ấy:** tên cắt khoảng trắng, ≤ 60 ký tự, không rỗng; điểm 0–1000.
+   `None` = **không chạm** (dùng lại khuôn `Option` của #449). Câu hỏi, `hint`, `story`, `attempts` và **khoá nối
+   chuỗi** nguyên vẹn; test còn kiểm rằng ta **không tự thêm** `nextStageId` khi nó vốn không có.
+
+**Cố ý KHÔNG làm — đổi thứ tự chặng:** thứ tự chơi của kho báu do `nextStageId` quyết định, **không** do thứ tự
+trong mảng. Đổi thứ tự mảng sẽ là một nút bấm **trông như có tác dụng mà không đổi gì** cho học sinh. Muốn làm đúng
+phải sửa chính chuỗi liên kết — việc riêng, chưa làm, và ghi ở đây thay vì làm nửa vời.
+
+**CLI:** `nested delete <race> <id> --index N` · `nested stage <id> --index N [--name …] [--points …]`. Cổng
+`cli_library_gate` **14 → 15/15**: xoá câu đường đua rồi từ chối xoá câu cuối, kho báu bị từ chối đúng thông báo, đổi
+tên + điểm chặng giữ câu hỏi/gợi ý/`story`, điểm ngoài khoảng bị từ chối.
+
+**Giao diện:** nút **Xoá câu** của trang Đường đua/Kho báu **giờ chạy thật** cho cả hai loại (trước đó đường đua bị
+chặn bằng thông báo). Cổng bố cục **10/10** vẫn xanh.
+
+**Đã chạy.** `cargo test --lib` **276 → 279/279** · `cli_library_gate` **15/15** · `slint_layout_gate` **10/10** ·
+`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
+
+**Chưa làm.** Chưa có ô **tên/điểm chặng** trên giao diện (model + CLI đã sẵn) · chưa đổi thứ tự chặng (xem lý do) ·
+giao diện Rust vẫn **không** nằm trong bản phát hành.
+
+
+
 ### #459 — S5f phần 2: trang ĐƯỜNG ĐUA / KHO BÁU trong Slint (trang thứ sáu)
 
 **Việc làm.** Một trang cho cả hai loại có câu hỏi nằm sâu; **loại trò do TEMPLATE của trò quyết định**, không do
@@ -39,8 +72,6 @@ ba trong dự án; kết luận từ ảnh luôn phải đối chiếu nguồn.
 **Chưa làm.** Chưa xoá được câu của **đường đua** · chưa đổi **thứ tự chặng/câu** · chưa sửa **tên/điểm** của chặng ·
 giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).
 
-
-
 ### #458 — S5f phần 1: thêm/xoá CHẶNG kho báu, có nối lại chuỗi chặng
 
 **Vì sao là "chặng" chứ không phải "câu":** câu hỏi của kho báu thuộc về từng chặng. Muốn thêm một câu, giáo viên
@@ -63,30 +94,3 @@ và tệp không đổi; gọi trên trò không phải kho báu ⇒ từ chối
 
 **Chưa làm.** Chưa có **trang giao diện** cho đường đua/kho báu (model + CLI đã sẵn) · chưa đổi **thứ tự chặng**
 (chỉ thêm vào cuối và xoá) · chưa sửa được tên chặng/điểm của chặng.
-
-### #457 — S5e phần 2: trang CẶP GHÉP trong Slint (trang thứ năm của giao diện Rust)
-
-**Việc làm.** Trang Cặp ghép dùng đúng model của #455, nối bằng chuột thật: từ khung chi tiết bấm **Cặp ghép** ⇒
-danh sách cặp thật (`Xe buýt → Chở nhiều người`) ⇒ chọn một cặp ⇒ sửa **hai vế** ⇒ **Lưu cặp**; có **Thêm cặp**,
-**Xoá cặp** (bấm hai lần) và **Xong**.
-
-**Chi tiết đáng giữ:**
-- Mỗi dòng trong danh sách nói rõ **cặp nào có hình/tài nguyên riêng** (`cặp 1 · có hình/tài nguyên riêng`) — vì
-  luật của #455 là giữ nguyên tài nguyên khi sửa chữ; giáo viên cần thấy điều đó trước khi sửa.
-- **Xoá hai bước** giữ nguyên nguyên tắc #450: lần đầu chỉ bật `pair-delete-armed` (nút đổi thành "Xoá thật?" màu
-  đỏ), lần hai mới gọi sản phẩm. Cổng kiểm bằng chuột thật rằng lần đầu **không** xoá gì.
-- Sau khi thêm/xoá, form chuyển sang cặp kế tiếp (hoặc cặp cuối) — không trỏ vào cặp đã mất.
-
-**Cổng.** `slint_layout_gate` **8 → 9/9**: nút "Cặp ghép" gửi **đúng mã trò** đang chọn; sáu phần tử của trang nằm
-trong khung ở 900×600; bấm "Lưu cặp" ⇒ sản phẩm nhận đúng hai vế đang có trong ô; bấm "Xoá cặp" lần đầu **không**
-xoá, lần hai xoá đúng cặp đang chọn và tắt chế độ chờ.
-
-**Đo trên dữ liệu thật:** thư viện thật **không có trò ghép cặp** (13 trắc nghiệm + 12 tình huống), nên ảnh
-`tests/ui/shots/slint-pairs.png` chụp trên **bản sao cơ sở dữ liệu có một trò ghép cặp dựng sẵn** (4 cặp) — đã ghi
-rõ để không ai tưởng đây là bài thật của giáo viên.
-
-**Đã chạy.** `cargo test --lib` **274/274** · `cli_library_gate` **13/13** · `slint_layout_gate` **9/9** ·
-`slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm.** Chưa có trang cho **đường đua/kho báu** (model + CLI của #456 đã sẵn) · chưa thêm/xoá **chặng** kho
-báu · giao diện Rust vẫn **không** nằm trong bản phát hành (feature tắt).

@@ -1156,6 +1156,10 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   trường, thiếu `percent` thì tính lại, `percent` rác kẹp 0–100, JSON hỏng bỏ dòng, limit 1000; `stats_for_game`
   trả số lượt + điểm cao nhất kèm mẫu số. CLI `sessions list|stats`. `cargo test --lib` **219/219** ·
   `cli_library_gate` **4/4**.
+- [x] **#460 — S5g: xoá câu đường đua + tên/điểm chặng**: không xoá câu cuối cùng; kho báu phải đi đường xoá
+  **chặng**; tên ≤ 60 ký tự, điểm 0–1000, `None` = không chạm. **Không** làm "đổi thứ tự chặng" vì thứ tự thật do
+  `nextStageId` quyết định. `cargo test --lib` **279/279** · `cli_library_gate` **15/15**.
+- [ ] **S5h**: ô tên/điểm chặng trên giao diện · sửa **chuỗi liên kết** chặng (đổi thứ tự thật).
 - [x] **#459 — S5f phần 2: trang Đường đua/Kho báu trong Slint**: loại trò do **template** quyết định (không có
   đường ghi nhầm khuôn), chữ nút đổi theo loại (Thêm chặng/Xoá chặng vs Thêm câu/Xoá câu), từ chối rõ khi chưa có
   luật (xoá câu đường đua). `slint_layout_gate` **10/10** (chuột thật).

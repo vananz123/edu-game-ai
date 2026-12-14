@@ -301,6 +301,83 @@ pub fn delete_stage(db_path: &Path, game_id: &str, index: usize) -> Result<Vec<N
     read_nested(db_path, game_id, NestedKind::Treasure)
 }
 
+/// Xoá một câu hỏi của **đường đua**. Không xoá câu cuối cùng: một đường đua không còn câu nào thì không chơi được.
+///
+/// Kho báu không dùng đường này: câu của kho báu thuộc về chặng, nên xoá phải là `delete_stage` (có nối lại chuỗi).
+pub fn delete_nested(db_path: &Path, game_id: &str, kind: NestedKind, index: usize) -> Result<Vec<NestedQuestion>, String> {
+    if kind == NestedKind::Treasure {
+        return Err("Kho báu: xoá câu phải là xoá CHẶNG (dùng delete_stage) để nối lại chuỗi chặng.".to_string());
+    }
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(rows) = game.get_mut("race").and_then(|race| race.get_mut("questions")).and_then(Value::as_array_mut) else {
+        return Err("Trò chơi này không phải trò đường đua (không có race.questions).".to_string());
+    };
+    if index >= rows.len() {
+        return Err(format!("Đường đua không có câu số {}.", index + 1));
+    }
+    if rows.len() == 1 {
+        return Err("Không xoá được câu cuối cùng — đường đua sẽ không còn câu nào để hỏi.".to_string());
+    }
+    rows.remove(index);
+    write_nested(&transaction, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_nested(db_path, game_id, kind)
+}
+
+/// Sửa **tên và điểm** của một chặng kho báu (phần khung của chặng, không phải câu hỏi bên trong).
+/// `name = None` / `points = None` nghĩa là **không chạm** trường ấy.
+pub fn set_stage(
+    db_path: &Path,
+    game_id: &str,
+    index: usize,
+    name: Option<&str>,
+    points: Option<i64>,
+) -> Result<Vec<NestedQuestion>, String> {
+    let trimmed_name = match name {
+        Some(name) => {
+            let trimmed = name.trim().to_string();
+            if trimmed.is_empty() {
+                return Err("Tên chặng không được để trống.".to_string());
+            }
+            if trimmed.chars().count() > 60 {
+                return Err("Tên chặng dài tối đa 60 ký tự.".to_string());
+            }
+            Some(trimmed)
+        }
+        None => None,
+    };
+    if let Some(points) = points {
+        if !(0..=1000).contains(&points) {
+            return Err("Điểm của chặng phải trong khoảng 0–1000.".to_string());
+        }
+    }
+
+    let mut connection = open_rw(db_path)?;
+    let transaction = connection.transaction().map_err(|error| format!("không mở được transaction: {error}"))?;
+    let mut game = load_game(&transaction, game_id)?;
+    let Some(stages) = game
+        .get_mut("treasureHunt")
+        .and_then(|hunt| hunt.get_mut("stages"))
+        .and_then(Value::as_array_mut)
+    else {
+        return Err("Trò chơi này không phải trò kho báu (không có treasureHunt.stages).".to_string());
+    };
+    let Some(stage) = stages.get_mut(index) else {
+        return Err(format!("Kho báu không có chặng {}.", index + 1));
+    };
+    if let Some(name) = trimmed_name {
+        stage["name"] = Value::String(name);
+    }
+    if let Some(points) = points {
+        stage["points"] = Value::Number(points.into());
+    }
+    write_nested(&transaction, game_id, &game)?;
+    transaction.commit().map_err(|error| format!("không ghi xong được thay đổi: {error}"))?;
+    read_nested(db_path, game_id, NestedKind::Treasure)
+}
+
 fn next_stage_id(stages: &[Value]) -> String {
     let used: Vec<&str> = stages.iter().filter_map(|stage| stage.get("id").and_then(Value::as_str)).collect();
     let mut candidate = stages.len() + 1;
@@ -558,6 +635,59 @@ mod tests {
         assert!(save_nested(&path, "q1", NestedKind::Race, 0, "Câu", &["A".into(), "B".into()], 0, None)
             .unwrap_err()
             .contains("không phải trò đường đua"));
+        assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn xoá_câu_đường_đua_nhưng_không_xoá_câu_cuối_và_không_dùng_cho_kho_báu() {
+        let (dir, path) = temp_db("delete-race");
+        let left = delete_nested(&path, "r1", NestedKind::Race, 0).expect("xoá được");
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].question.prompt, "Đèn đỏ thì sao?", "câu sau dồn lên");
+
+        let before = std::fs::read(&path).unwrap();
+        let last = delete_nested(&path, "r1", NestedKind::Race, 0).expect_err("phải từ chối");
+        assert!(last.contains("câu cuối cùng"), "{last}");
+        assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
+
+        let treasure = delete_nested(&path, "t1", NestedKind::Treasure, 0).expect_err("phải từ chối");
+        assert!(treasure.contains("xoá CHẶNG"), "{treasure}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sửa_tên_và_điểm_của_chặng_giữ_nguyên_câu_hỏi_và_chuỗi() {
+        let (dir, path) = temp_db("stage-meta");
+        let rows = set_stage(&path, "t1", 0, Some("  Cổng phía Đông  "), Some(25)).expect("sửa được");
+        assert_eq!(rows[0].label, "Chặng 1 · Cổng phía Đông", "nhãn phải đổi theo tên mới");
+
+        let value = stored(&path, "t1");
+        let stage = &value["treasureHunt"]["stages"][0];
+        assert_eq!(stage["name"], "Cổng phía Đông", "phải cắt khoảng trắng");
+        assert_eq!(stage["points"], 25);
+        assert_eq!(stage["question"]["prompt"], "Cổng có mấy nhịp?", "câu hỏi trong chặng phải nguyên vẹn");
+        assert_eq!(stage["question"]["hint"], "Đếm trên hình");
+        assert_eq!(stage["story"], "…", "phần khung của chặng phải nguyên vẹn");
+        assert_eq!(stage["attempts"], 0);
+        assert!(stage.get("nextStageId").is_none(), "không được TỰ THÊM khoá nối chuỗi khi sửa tên/điểm");
+
+        // `None` = không chạm.
+        let rows = set_stage(&path, "t1", 1, None, Some(5)).expect("sửa điểm được");
+        assert_eq!(rows[1].label, "Chặng 2 · Hầm", "không truyền tên thì tên giữ nguyên");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tên_chặng_rỗng_hoặc_điểm_vô_lý_bị_từ_chối_và_tệp_không_đổi() {
+        let (dir, path) = temp_db("stage-validate");
+        let before = std::fs::read(&path).unwrap();
+        assert!(set_stage(&path, "t1", 0, Some("   "), None).unwrap_err().contains("không được để trống"));
+        assert!(set_stage(&path, "t1", 0, Some(&"x".repeat(61)), None).unwrap_err().contains("60 ký tự"));
+        assert!(set_stage(&path, "t1", 0, None, Some(-1)).unwrap_err().contains("0–1000"));
+        assert!(set_stage(&path, "t1", 0, None, Some(1001)).unwrap_err().contains("0–1000"));
+        assert!(set_stage(&path, "t1", 9, Some("Tên"), None).unwrap_err().contains("không có chặng 10"));
+        assert!(set_stage(&path, "r1", 0, Some("Tên"), None).unwrap_err().contains("không phải trò kho báu"));
         assert_eq!(std::fs::read(&path).unwrap(), before, "tệp không được đổi");
         let _ = std::fs::remove_dir_all(&dir);
     }

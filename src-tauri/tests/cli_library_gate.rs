@@ -879,3 +879,94 @@ fn cli_thêm_và_xoá_chặng_kho_báu_nối_lại_chuỗi() {
     assert!(String::from_utf8_lossy(&wrong.stderr).contains("không phải trò kho báu"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// S5g — `nested delete` (đường đua) và `nested stage` (tên + điểm chặng kho báu): xoá được nhưng không xoá câu cuối,
+/// đổi tên/điểm mà không đụng câu hỏi bên trong và không tự thêm khoá nối chuỗi.
+#[test]
+fn cli_xoá_câu_đường_đua_và_sửa_tên_điểm_chặng() {
+    use serde_json::json;
+
+    let dir = std::env::temp_dir().join(format!("eg-cli-stage-meta-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    seed(&dir);
+
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở sqlite");
+    let race = json!({
+        "id": "r1", "title": "Đường đua", "template": "race", "questions": [],
+        "race": { "trackLength": 20, "questions": [
+            { "id": "rq1", "prompt": "Câu một", "options": [{"id":"a","text":"A"},{"id":"b","text":"B"}], "correctOptionId": "a", "explanation": "" },
+            { "id": "rq2", "prompt": "Câu hai", "options": [{"id":"a","text":"A"},{"id":"b","text":"B"}], "correctOptionId": "b", "explanation": "" }
+        ] }
+    });
+    let treasure = json!({
+        "id": "t1", "title": "Kho báu", "template": "treasure-hunt", "questions": [],
+        "treasureHunt": { "stages": [
+            { "id": "s1", "name": "Cổng thành", "story": "…", "points": 10, "attempts": 0,
+              "question": { "prompt": "Cổng có mấy nhịp?", "hint": "Đếm", "explanation": "",
+                            "options": [{"id":"a","text":"Hai"},{"id":"b","text":"Ba"}], "correctOptionId": "a" } }
+        ] }
+    });
+    for (id, title, template, data) in [("r1", "Đường đua", "race", race), ("t1", "Kho báu", "treasure-hunt", treasure)] {
+        connection
+            .execute(
+                "INSERT INTO games (id, title, subject, grade, topic, template, created_at, updated_at, data_json)
+                 VALUES (?1,?2,'','','',?3,'2026-12-01T08:00:00.000Z','2026-12-01T08:00:00.000Z',?4)",
+                rusqlite::params![id, title, template, data.to_string()],
+            )
+            .unwrap();
+    }
+    drop(connection);
+
+    // Xoá câu đường đua ⇒ còn một câu; xoá tiếp ⇒ từ chối, tệp không đổi.
+    let deleted = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("delete").arg("race").arg("r1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(deleted.status.success(), "{}", String::from_utf8_lossy(&deleted.stderr));
+    assert!(String::from_utf8(deleted.stdout).unwrap().contains("Câu 1	Câu hai"), "câu sau dồn lên");
+
+    let before = std::fs::read(dir.join("edugame.sqlite")).unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("delete").arg("race").arg("r1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("câu cuối cùng"));
+    assert_eq!(std::fs::read(dir.join("edugame.sqlite")).unwrap(), before);
+
+    // Xoá câu cho KHO BÁU ⇒ từ chối, chỉ đường xoá chặng.
+    let treasure_delete = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("delete").arg("treasure").arg("t1").arg("--index").arg("0").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(treasure_delete.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&treasure_delete.stderr).contains("xoá CHẶNG"));
+
+    // Sửa tên + điểm của chặng: đổi nhãn, giữ câu hỏi và gợi ý.
+    let renamed = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("stage").arg("t1").arg("--index").arg("0")
+        .arg("--name").arg("  Cổng phía Đông  ").arg("--points").arg("25").arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert!(renamed.status.success(), "{}", String::from_utf8_lossy(&renamed.stderr));
+    assert!(String::from_utf8(renamed.stdout).unwrap().starts_with("Chặng 1 · Cổng phía Đông	Cổng có mấy nhịp?"));
+
+    let connection = rusqlite::Connection::open(dir.join("edugame.sqlite")).expect("mở lại sqlite");
+    let raw: String = connection.query_row("SELECT data_json FROM games WHERE id='t1'", [], |row| row.get(0)).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let stage = &value["treasureHunt"]["stages"][0];
+    assert_eq!(stage["name"], "Cổng phía Đông");
+    assert_eq!(stage["points"], 25);
+    assert_eq!(stage["question"]["hint"], "Đếm", "câu hỏi trong chặng phải nguyên vẹn");
+    assert_eq!(stage["story"], "…");
+
+    // Điểm ngoài khoảng ⇒ từ chối.
+    let bad_points = Command::new(env!("CARGO_BIN_EXE_edugame-cli"))
+        .arg("nested").arg("stage").arg("t1").arg("--index").arg("0").arg("--points").arg("5000")
+        .arg("--data-dir").arg(&dir)
+        .output()
+        .expect("chạy được edugame-cli");
+    assert_eq!(bad_points.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&bad_points.stderr).contains("0–1000"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

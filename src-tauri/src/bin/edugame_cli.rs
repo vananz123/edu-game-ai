@@ -17,7 +17,7 @@ use edugame_studio_tauri_lib::ai_service_model::{parse_questions, prepare, redac
 use edugame_studio_tauri_lib::game_edit_model::{read_game, save_meta};
 use edugame_studio_tauri_lib::lesson_ro_model::read_lessons;
 use edugame_studio_tauri_lib::nested_question_model::{
-    add_nested, add_stage, delete_stage, read_nested, save_nested, NestedKind, NestedQuestion,
+    add_nested, add_stage, delete_nested, delete_stage, read_nested, save_nested, set_stage, NestedKind, NestedQuestion,
 };
 use edugame_studio_tauri_lib::pair_edit_model::{add_pair, delete_pair, read_pairs, save_pair, PairView};
 use edugame_studio_tauri_lib::question_edit_model::{
@@ -46,6 +46,8 @@ const USAGE: &str = "dùng: edugame-cli library list [--data-dir <thư mục edu
      edugame-cli nested add <race|treasure> <id> [--after <số>] [--data-dir <dir>]
      edugame-cli nested add-stage <id> [--data-dir <dir>]      (chỉ trò kho báu — thêm câu = thêm chặng)
      edugame-cli nested delete-stage <id> --index <số> [--data-dir <dir>]
+     edugame-cli nested delete <race> <id> --index <số> [--data-dir <dir>]     (xoá một câu của đường đua)
+     edugame-cli nested stage <id> --index <số> [--name <tên chặng>] [--points <0–1000>] [--data-dir <dir>]
      edugame-cli pairs list <id> [--data-dir <dir>]
      edugame-cli pairs set <id> --index <số> --left <vế trái> --right <vế phải> [--data-dir <dir>]
      edugame-cli pairs add <id> [--after <số>] [--data-dir <dir>]
@@ -101,6 +103,8 @@ fn main() -> ExitCode {
     let mut file_arg: Option<String> = None;
     let mut url_arg: Option<String> = None;
     let mut left_arg: Option<String> = None;
+    let mut name_arg: Option<String> = None;
+    let mut points_arg: Option<String> = None;
     let mut right_arg: Option<String> = None;
     let mut token_file_arg: Option<String> = None;
     let mut index = 0;
@@ -173,6 +177,26 @@ fn main() -> ExitCode {
                 }
                 None => {
                     eprintln!("--correct cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--name" => match args.get(index + 1) {
+                Some(value) => {
+                    name_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--name cần một giá trị");
+                    return ExitCode::from(2);
+                }
+            },
+            "--points" => match args.get(index + 1) {
+                Some(value) => {
+                    points_arg = Some(value.clone());
+                    index += 2;
+                }
+                None => {
+                    eprintln!("--points cần một giá trị");
                     return ExitCode::from(2);
                 }
             },
@@ -514,13 +538,46 @@ fn main() -> ExitCode {
                 || subcommand == "set"
                 || subcommand == "add"
                 || subcommand == "add-stage"
-                || subcommand == "delete-stage" =>
+                || subcommand == "delete-stage"
+                || subcommand == "delete"
+                || subcommand == "stage" =>
         {
             let Some(kind_text) = positional.first().cloned() else {
                 eprintln!("nested cần loại trò: race hoặc treasure");
                 return ExitCode::from(2);
             };
             // Hai lệnh thêm/xoá CHẶNG chỉ có nghĩa với kho báu, nên chúng nhận mã trò ở vị trí đầu.
+            if subcommand == "stage" {
+                let game_id = kind_text;
+                let Some(index_text) = index_arg.clone() else {
+                    eprintln!("nested stage cần --index");
+                    return ExitCode::from(2);
+                };
+                let Ok(index) = index_text.trim().parse::<usize>() else {
+                    eprintln!("--index phải là số thứ tự chặng (bắt đầu từ 0)");
+                    return ExitCode::from(2);
+                };
+                let points = match points_arg.clone() {
+                    Some(text) => match text.trim().parse::<i64>() {
+                        Ok(value) => Some(value),
+                        Err(_) => {
+                            eprintln!("--points phải là số");
+                            return ExitCode::from(2);
+                        }
+                    },
+                    None => None,
+                };
+                return match set_stage(&db, &game_id, index, name_arg.as_deref(), points) {
+                    Ok(rows) => {
+                        print_nested(&rows);
+                        ExitCode::SUCCESS
+                    }
+                    Err(error) => {
+                        eprintln!("edugame-cli: {error}");
+                        ExitCode::from(1)
+                    }
+                };
+            }
             if subcommand == "add-stage" || subcommand == "delete-stage" {
                 let game_id = kind_text;
                 let outcome = if subcommand == "add-stage" {
@@ -557,6 +614,17 @@ fn main() -> ExitCode {
             };
             let outcome = match subcommand.as_str() {
                 "list" => read_nested(&db, &game_id, kind),
+                "delete" => {
+                    let Some(index_text) = index_arg.clone() else {
+                        eprintln!("nested delete cần --index");
+                        return ExitCode::from(2);
+                    };
+                    let Ok(index) = index_text.trim().parse::<usize>() else {
+                        eprintln!("--index phải là số thứ tự câu (bắt đầu từ 0)");
+                        return ExitCode::from(2);
+                    };
+                    delete_nested(&db, &game_id, kind, index)
+                }
                 "set" => {
                     let (Some(index_text), Some(prompt)) = (index_arg.clone(), prompt_arg.clone()) else {
                         eprintln!("nested set cần --index và --prompt");
