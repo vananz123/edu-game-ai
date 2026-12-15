@@ -46,6 +46,16 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Pager trang Giáo án dính đáy cột cuộn (#469, 2026-12-15)
+
+- **Triệu chứng đo được:** phân trang #122 **có** nhưng pager nằm ở **y=2326** trong cửa sổ **700px** (12 thẻ cao
+  2378px trong cột cuộn 648px) — giáo viên phải cuộn hết danh sách mới bấm được "Sau".
+- **Sửa:** `position: sticky; bottom: 0` + nền `var(--bg)` + đường kẻ trên, chỉ trong `@media (min-width: 1181px)`
+  (đúng ngưỡng #373 biến cột danh sách thành nơi cuộn duy nhất). Giữ nguyên 12 thẻ/trang của #122.
+- **Đo lại:** pager ở **y 598–668** và **vẫn thấy** khi cuộn giữa, cuộn đáy, và sau khi đổi trang.
+- **Cổng:** `npm run check:lesson-pager-ui` **9/9**; đối chứng âm (`position: static !important`) **6/9**.
+- **Ảnh:** `tests/ui/shots/lesson-pager-469.png` (thư mục `shots/` bị gitignore — ảnh chỉ có trên máy chạy).
+
 ## Đường dẫn trang theo mẫu Windows Settings (#409, 2026-12-02)
 
 - Cha **xám** (`--muted`, weight 600), `›` mảnh 11px opacity .85, trang hiện tại **đậm** (700/800 mực chính).

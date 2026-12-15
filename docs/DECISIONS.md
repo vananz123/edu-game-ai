@@ -7205,3 +7205,22 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   `npx electron . --remote-debugging-port=…` — sai vỏ (app là Tauri/WebView2). Đã thay bằng
   `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=…` + `EDUGAME_USER_DATA` mới, để lần sau không ai
   phải đoán.
+
+## #469 — Phân trang có sẵn mà không dùng được: pager phải DÍNH ĐÁY cột cuộn
+
+- **Bối cảnh đo được** (máy thật, 35 giáo án, cửa sổ 700px cao): `[data-lesson-pager]` **có** từ #122
+  ("Trang 1/3 · 35 giáo án · 12 mỗi trang") và bấm "Sau" đổi đúng trang. Nhưng 12 thẻ cao **2378px** trong cột cuộn
+  cao **648px**, nên pager nằm ở **y=2326** — ngoài cửa sổ. Giáo viên phải cuộn hết danh sách mới thấy nút phân
+  trang, tức "đã làm phân trang" mà thực tế không dùng được.
+- **Quyết định:** pager **`position: sticky; bottom: 0`** ngay trong cột cuộn (chỉ từ 1181px — đúng ngưỡng mà
+  #373 biến cột danh sách thành nơi cuộn duy nhất), nền đục `var(--bg)` và một đường kẻ trên. Không đổi kích thước
+  trang **12** của #122, không đổi markup, không thêm JS.
+- **Vì sao sticky chứ không phải footer ngoài vùng cuộn:** footer thật đòi bọc thêm một `div` cuộn quanh danh sách
+  và đổi cấu trúc mà `renderer-load-order.test` đang ghim; sticky cho cùng kết quả đo được với một rule CSS.
+- **Đo lại sau khi sửa** (cùng cửa sổ, 15 tài liệu tổng hợp): pager ở **y 598–668** trong cửa sổ 700px, và **vẫn
+  ở đó** khi cuộn giữa danh sách, khi cuộn tới đáy, và sau khi bấm "Sau" sang trang 2. Cổng mới
+  `tests/ui/ui-lesson-pager-sticky-check.js` (`npm run check:lesson-pager-ui`) **9/9**.
+- **Đối chứng âm bắt buộc:** tiêm `.lesson-list-col [data-lesson-pager]{position:static !important}` → **6/9**, đúng
+  ba kiểm tra "pager nằm trong cửa sổ" đỏ (`top 812` ngoài cửa sổ 700). Nạp lại trang → **9/9**.
+- **Bài học:** một tính năng "đã có" phải được **đo ở vị trí nó thực sự xuất hiện**, không chỉ kiểm "phần tử có
+  trong DOM". Kiểm tồn tại (`!!document.querySelector(...)`) đã xanh suốt trong khi giáo viên không bấm được nút.

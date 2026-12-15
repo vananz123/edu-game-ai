@@ -8,6 +8,43 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #469 — Trang Giáo án: pager dính đáy cột cuộn (phân trang dùng được thật)
+
+**Yêu cầu:** "phân trang cho trang giáo án của tôi". Kiểm ra thì phân trang **đã có** từ #122 — vấn đề là nó
+**không dùng được**.
+
+**Đo trước khi sửa** (app thật, 35 giáo án, cửa sổ 700px): pager tồn tại ("Trang 1/3 · 35 giáo án · 12 mỗi trang"),
+bấm "Sau" đổi đúng trang, nhưng pager ở **y=2326** — ngoài cửa sổ. 12 thẻ cao **2378px** trong cột cuộn **648px**,
+nên phải cuộn hết danh sách mới thấy nút.
+
+**Đã đổi**
+- `src/renderer/styles/lesson-chat.css`: pager **`position: sticky; bottom: 0`** + nền `var(--bg)` + `border-top`,
+  trong `@media (min-width: 1181px)` (đúng ngưỡng #373). Không đổi markup, không đổi 12 thẻ/trang (#122), không JS.
+- `tests/ui/ui-lesson-pager-sticky-check.js`: cổng mới, tự tạo 15 tài liệu tổng hợp trên **hồ sơ cổng** rồi dọn.
+- `package.json`: `check:lesson-pager-ui`.
+- `tests/ui/shots/lesson-pager-469.png`: ảnh sau khi sửa (thư mục `shots/` bị gitignore nên ảnh không vào commit).
+
+**Đo sau khi sửa** (cùng cửa sổ): pager ở **y 598–668** trong 700px, **vẫn thấy** khi cuộn giữa danh sách, khi cuộn
+tới đáy, và sau khi bấm "Sau" sang trang 2.
+
+**Lệnh đã chạy**
+- `node tests/ui/ui-lesson-pager-sticky-check.js 9473` → **9/9** (app dựng bằng `cargo tauri build --no-bundle`,
+  dữ liệu cách ly `EDUGAME_TAURI_GATE=1` + thư mục tạm).
+- Đối chứng âm: tiêm `.lesson-list-col [data-lesson-pager]{position:static !important}` → **6/9**, đỏ đúng ba kiểm
+  tra vị trí (`top 812` ngoài cửa sổ 700); nạp lại trang → **9/9**.
+- `npm run check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 hàm thiếu · `check:ui-test-syntax`
+  **93 tệp** · `npm test` **132/132**.
+
+**Một bẫy đã sập (ghi lại):** `npm run build:tauri` **không** đọc CSS từ `src/` — nó lấy từ `dist/`. Thiếu
+`npm run build` trước đó thì rule mới **không vào bundle**, và cổng đo đúng bản cũ (`position: static`). Tôi đã
+tưởng CSS sai trong khi thật ra là bước dựng thiếu. Trình tự đúng: `npm run build` → `npm run build:tauri` →
+`cargo tauri build --no-bundle`.
+
+**Chưa kiểm:** chưa xem ở 1366×768 thật/máy chiếu (máy này 1280×700); dưới 1181px pager vẫn ở cuối danh sách (trang
+cuộn theo body — chưa đo có cần dính không).
+
+
+
 ### #468 — Đăng ký `check:race-treasure-ui` (cổng có tệp nhưng chưa có lệnh)
 
 **Mã đã đổi:** `package.json` (+1 lệnh), `tests/ui/ui-race-treasure-check.js` (chú thích cách chạy).
@@ -26,8 +63,6 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 **92 tệp, 0 lỗi** · `npm run check` sạch · `npm test` **132/132**.
 
 **Còn mở:** cổng này mới đo ở viewport CDP (một máy), **chưa** đo trên máy chiếu thật — nợ #207b/c giữ nguyên.
-
-
 
 ### #467 — `docs/ROADMAP.md`: thêm mốc phát hành + danh sách việc đang mở
 
@@ -48,40 +83,18 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 **Không chạy lại cổng mã:** không đụng mã, cấu hình, phiên bản. (`ui-race-treasure-check.js` **vẫn chưa** đăng ký —
 cố ý để nguyên trong lượt tài liệu này, vì phải chạy thử nó trước khi thêm vào `package.json`.)
 
-### #466 — Rà lại `docs/STATUS.md`: tiêu đề đúng việc và bảng tra cứu gọn
-
-**Việc làm (chỉ tài liệu).**
-1. **Sửa tiêu đề sai việc:** mục "## Mục lục bàn giao" thật ra đang chứa **ba bàn giao**, không phải mục lục — nay là
-   "## Bàn giao gần nhất", đúng như câu quy ước ở đầu tệp.
-2. **Thêm bảng tra cứu 4 dòng** thay vì liệt kê 41 tệp: theo tháng, kèm số tệp, số mục và khoảng mã việc lấy từ
-   tiêu đề `### #N`. Kèm **một lệnh grep** để tìm nhanh một mã việc.
-3. **Nói rõ chỗ không trích được:** vài tệp lưu trữ đầu dùng định dạng tiêu đề khác, nên cột "khoảng mã" để trống
-   thay vì đoán.
-4. Chuyển bàn giao cũ nhất (#463) sang `docs/handoff/status/2026-12-14.md`, giữ đúng luật "3 mục gần nhất".
-
-**Đã kiểm.** `grep -n "^### " docs/STATUS.md` = **3** mục (#466 · #465 · #464) · `### #463` có **1** lần trong tệp
-lưu trữ, **0** lần trong `docs/STATUS.md` · bảng tra cứu khớp số đếm thật: **41** tệp (12 tháng 10 · 21 tháng 11 ·
-7 tháng 12 · 1 không ngày), **296** mục.
-
-**Một lỗi tự gây ra trong chính lượt này (ghi lại vì đáng nhớ).** Lần dựng tệp đầu tiên cắt đầu tệp bằng
-`s[:starts[0]]` — chỉ số **dòng** dùng như chỉ số **ký tự**, nên tiêu đề bị cắt còn "# Trạng t" và mục #466 mất
-chữ. Cổng duy nhất bắt được là `grep -n "^### "` (ra 2 mục thay vì 3). Bài học: sau mỗi lần dựng lại một tệp văn
-bản bằng script, **đếm lại tiêu đề** chứ đừng tin là đã ghi đúng.
-
-**Không chạy lại cổng mã:** lượt này không đụng mã, cấu hình hay phiên bản.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#468** nằm trong 41 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#469** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 7 | 81 | #401–#465 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 8 | 82 | #401–#466 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#468):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#469):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

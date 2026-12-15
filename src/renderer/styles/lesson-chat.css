@@ -762,4 +762,18 @@ html[data-lesson-docs="shown"] [data-lesson-docs-show]{display:none}
     /* Chừa chỗ cho thanh cuộn để thẻ không bị cắt mất mép: cùng lý do như #314. */
     padding-right: 2px;
   }
+  /* #469 — PAGER PHẢI LUÔN NHÌN THẤY. Đo trên máy thật (35 giáo án): 12 thẻ cao ~2380px trong
+     cột cuộn cao 648px, nên pager nằm ở y=2326 — ngoài cửa sổ 700px. Giáo viên phải cuộn hết
+     danh sách mới bấm được "Sau", nên phân trang #122 có mà như không dùng được.
+     Dính đáy cột cuộn (`sticky bottom:0`), nền đục để thẻ trôi bên dưới không đọc xuyên qua,
+     và một đường kẻ trên để thấy nó là thanh điều hướng chứ không phải một thẻ nữa. */
+  .lesson-list-col [data-lesson-pager] {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-top: 8px;
+    padding: 8px 0 6px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
 }
