@@ -7236,5 +7236,14 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
 - **Kiểm trước khi đăng:** app dựng ra phải **khởi động được** và CSS của bản sửa phải **có trong bundle đang chạy**
   (kiểm bằng `document.styleSheets`, không chỉ tin `dist/`). Gateway `workers.dev` có thể trả **bản cũ vài phút** sau
   khi deploy xong — đọc `/health` hai lần cách nhau vài giây trước khi kết luận deploy hỏng.
+- **Kết quả đã đăng:** release id **482572459** — `https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.12`,
+  asset `EduGame-Studio-0.5.12-x64-setup.exe` **16.561.651 B**, tải lại từ GitHub cho **SHA-256 trùng** với tệp đã
+  dựng. Tag `v0.5.12` trỏ đúng commit phát hành `59accdc`.
+- **Bẫy mới (đã sập một lần trong chính lượt này):** chuỗi `git add -A -- . ':!<tệp bị ignore>' && git commit && git
+  tag && git push` **không commit** — `git add` thoát mã khác 0 vì đường dẫn bị ignore, nên `&&` dừng chuỗi, trong
+  khi dấu nhắc chỉ in ra một dòng "hint" trông như thông báo. Kết quả: một tag `v0.5.12` được tạo và **đẩy lên trỏ
+  vào commit CŨ** (thiếu bản tăng phiên bản). Đã xoá tag trên remote (`git push origin :refs/tags/v0.5.12`) rồi làm
+  lại. **Luật:** trước khi `git tag`, đọc `git log --oneline -1` và xác nhận đúng commit phát hành; đừng tin một
+  chuỗi lệnh dài.
 - **Điều không đổi:** chưa cài trên máy thứ hai, chưa thử `/S` — khoảng trống của cả dòng 0.5.x, ghi rõ trong
   `docs/releases/v0.5.12.md` thay vì coi là đã xong.

@@ -29,8 +29,14 @@ năng, không đổi dữ liệu/định dạng → thay bản cũ được, kh�
 - **App dựng ra chạy thật:** mở bằng CDP trên hồ sơ cổng, `readyState=complete`, trang chủ render, **0 lỗi**, và
   rule CSS `data-lesson-pager` **có trong stylesheet đang chạy** (không chỉ nằm trong `dist/`).
 
-**Bài học ghi vào #470:** thiếu `npm run build` thì CSS mới không vào bundle mà cổng UI vẫn xanh — "xanh giả" nguy
-hiểm hơn đỏ; và `/health` của workers.dev có thể trả bản cũ vài giây sau khi deploy.
+**Đã đăng:** release id **482572459** — `https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.12` · tag
+`v0.5.12` → `59accdc` · asset `EduGame-Studio-0.5.12-x64-setup.exe` **16.561.651 B**, tải lại từ GitHub cho
+**SHA-256 trùng** (`09acb925…`) · trang release **HTTP 200**.
+
+**Bài học ghi vào #470:** (1) thiếu `npm run build` thì CSS mới không vào bundle mà cổng UI vẫn xanh — "xanh giả"
+nguy hiểm hơn đỏ; (2) `/health` của workers.dev có thể trả bản cũ vài giây sau khi deploy; (3) chuỗi
+`git add ... && git commit && git tag && git push` **đã đẩy một tag sai** trong lượt này vì `git add` thoát mã khác 0
+khi có đường dẫn bị ignore — phải đọc `git log --oneline -1` **trước khi** tạo tag (đã xoá tag sai và làm lại).
 
 **Chưa kiểm:** chưa cài bộ cài này trên máy thứ hai, chưa thử `/S` (khoảng trống của cả dòng 0.5.x); chưa đo pager ở
 1366×768 thật.
