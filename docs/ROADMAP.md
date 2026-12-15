@@ -1165,88 +1165,12 @@ Chủ dự án yêu cầu: *"xóa release cũ ở máy, tạo release mới và 
   **`backup-before-removal`** (`01b2ccb`). Cổng sau khi gỡ: lib **204/204** · unit **132/132** · build release OK.
 - [ ] **Quyết định hướng tiếp sau khi gỡ**: (a) tiếp tục bản Tauri/WebView (#410 kiểu việc cũ), (b) kiểm bộ cài trên
   máy thứ hai, (c) làm lại phần giao diện Rust **theo quyết định mới** nếu sau này cần.
-- [x] **#461 — S5h: đổi thứ tự chặng THẬT + tên/điểm chặng trên giao diện**: `move_stage` hoán vị **rồi dựng lại
-  `nextStageId`** (chỉ nhận chuỗi thẳng, rẽ nhánh thì từ chối); form có hàng Tên chặng + Điểm, nút Lên/Xuống; Lưu
-  chặng trước rồi mới lưu câu hỏi. `cargo test --lib` **281/281** · `cli_library_gate` **16/16** · `slint_layout_gate`
-  **10/10**.
-- ~~Còn lại của Slint~~ — **đã gỡ ở #462** cùng toàn bộ phần prototype.
-- [x] **#460 — S5g: xoá câu đường đua + tên/điểm chặng**: không xoá câu cuối cùng; kho báu phải đi đường xoá
-  **chặng**; tên ≤ 60 ký tự, điểm 0–1000, `None` = không chạm. **Không** làm "đổi thứ tự chặng" vì thứ tự thật do
-  `nextStageId` quyết định. `cargo test --lib` **279/279** · `cli_library_gate` **15/15**.
-- [ ] **S5h**: ô tên/điểm chặng trên giao diện · sửa **chuỗi liên kết** chặng (đổi thứ tự thật).
-- [x] **#459 — S5f phần 2: trang Đường đua/Kho báu trong Slint**: loại trò do **template** quyết định (không có
-  đường ghi nhầm khuôn), chữ nút đổi theo loại (Thêm chặng/Xoá chặng vs Thêm câu/Xoá câu), từ chối rõ khi chưa có
-  luật (xoá câu đường đua). `slint_layout_gate` **10/10** (chuột thật).
-- [ ] **S5g**: xoá câu đường đua, đổi thứ tự chặng/câu, sửa tên + điểm chặng.
-- [x] **#458 — S5f phần 1: thêm/xoá chặng kho báu**: thêm chặng thì **nối chặng cuối cũ vào chặng mới** (nếu không
-  chặng mới mồ côi), xoá chặng thì **nối lại chuỗi** (nếu không mất phần sau của bài), không xoá chặng cuối cùng.
-  CLI `nested add-stage|delete-stage`. `cargo test --lib` **276/276** · `cli_library_gate` **14/14**.
-- [ ] **S5f phần 2**: trang giao diện cho đường đua/kho báu (model đã sẵn); đổi thứ tự chặng; sửa tên/điểm chặng.
-- [x] **#457 — S5e phần 2: trang Cặp ghép trong Slint**: danh sách cặp thật (nói rõ cặp nào có tài nguyên riêng),
-  sửa hai vế, thêm cặp, xoá **hai lần**. `slint_layout_gate` **9/9** (chuột thật) · ảnh `slint-pairs.png` trên bản
-  sao dữ liệu có trò ghép cặp dựng sẵn (thư viện thật không có trò ghép cặp nào).
-- [ ] **S5f**: trang cho **đường đua/kho báu** (model #456 đã sẵn) · thêm/xoá **chặng** kho báu.
-- [x] **#456 — S5e phần 1: câu hỏi nằm sâu**: `nested_question_model` cho **đường đua** (`race.questions`) và
-  **kho báu** (`stages[i].question`) — ghi đúng khoá `explanation`, giữ `difficulty`/`hint`/cài đặt trò, thêm câu chỉ
-  ở đường đua. CLI `nested list|set|add`. `cargo test --lib` **274/274** · `cli_library_gate` **13/13**.
-- [ ] **S5e phần 2**: trang **Cặp ghép** trong Slint + trang cho đường đua/kho báu (model đã sẵn).
-- [x] **#455 — S5d: sửa cặp ghép**: `pair_edit_model` (trộn — giữ `id`/emoji/cài đặt trò, không xoá dưới 2 cặp,
-  hai vế không được giống nhau, đúng loại trò) + CLI `pairs list|set|add|delete`. `cargo test --lib` **269/269** ·
-  `cli_library_gate` **12/12**.
-- [ ] **S5e**: trang CẶP GHÉP trong Slint (model đã sẵn) và luật cho **kho báu** (`stages[i].question`) / **đường
-  đua** (`race.questions`) — hai khuôn dùng khoá `explanation`, không gộp vào trang Câu hỏi được.
-- [x] **#454 — Phát hành v0.5.10**: tăng phiên bản sáu chỗ, đẩy gateway (`/health` = 0.5.10), bộ cài **26,71 MiB**,
-  release notes `docs/releases/v0.5.10.md`. Sửa lỗi **chặn phát hành** do #439/#442 gây ra (`cargo tauri build` không
-  tìm thấy binary chính vì có thêm `[[bin]]`) bằng `default-run`.
-- [x] **#453 — S3 phần 2: transport HTTP thật**: POST + `Authorization` + đọc `Content-Length`/`chunked` + đo độ
-  trễ + ánh xạ lỗi; token qua `--token-file` (không qua argv), không có `--url` thì từ chối; cổng `ai live` chạy trọn
-  đường mạng trên **máy chủ giả loopback**. `cargo test --lib` **263/263** · `cli_library_gate` **11/11**.
-- [ ] **Chặn thật của AI**: gateway chưa có `/v1/generate` cho câu hỏi · cần TLS · cần token đăng nhập · **chưa đo
-  chi phí một lần sinh** · nút "Sinh câu hỏi" trong Slint chưa có.
-- [x] **#452 — S3 phần 1: `AiService` Rust (chưa gọi mạng)**: `prepare` từ `settings.json` thật (từ chối ngoại
-  tuyến / thiếu khoá / chưa chọn mô hình / số câu ngoài 1–20), `parse_questions` loại câu sai khuôn, `redact` che
-  khoá (kể cả mẫu `AIza…`), transport là **trait** để test offline. CLI `ai prepare` / `ai parse`. `cargo test --lib`
-  **258/258** · `cli_library_gate` **10/10**.
-- [ ] **S3 phần 2**: transport HTTP thật (Gemini qua gateway) + đếm/hạn mức + nút "Sinh câu hỏi" trong Slint.
-- [x] **#451 — S5c: ô giải thích + đổi thứ tự câu**: `move_question` (±1, không tự kẹp ở đầu/cuối), ô
-  `explain` sửa được trên giao diện (`Some(..)`; để trống = chủ ý xoá). Cổng bố cục bắt ba lỗi thật (hàng nút quá
-  rộng, form cao quá khung, và vòng lặp binding khi ép bề rộng thẻ). `cargo test --lib` **250/250** ·
-  `cli_library_gate` **9/9** · `slint_layout_gate` **8/8**.
-- [ ] **S5d**: sửa được câu hỏi của trò ghép cặp / kho báu / đường đua (mỗi loại một khuôn dữ liệu).
-- [x] **#450 — S5b: thêm / xoá câu**: câu mới hợp lệ ngay, mã câu không trùng, **không xoá được câu cuối cùng**;
-  giao diện xoá phải bấm **hai lần** (`delete-armed`), bốn nút chia hai hàng vì một hàng làm tràn cửa sổ 900px.
-  `cargo test --lib` **248/248** · `cli_library_gate` **8/8** · `slint_layout_gate` **7/7**.
-- [ ] **S5c**: sửa ô **giải thích** trên giao diện, đổi thứ tự câu; sau đó trò ghép cặp/kho báu/đường đua.
-- [x] **#449 — S5 mở màn: sửa CÂU HỎI bằng Slint**: danh sách câu + form (nội dung, 4 phương án, 4 nút đáp án
-  đúng) lưu thật vào `games.data_json`; giữ id phương án cũ, trộn, kiểm trước khi ghi; `explain: Option<&str>` để
-  không xoá mất lời giải thích. `cargo test --lib` **244/244** · `cli_library_gate` **7/7** · `slint_layout_gate`
-  **6/6**.
-- [ ] **S5 tiếp**: thêm/xoá câu, sửa ô giải thích trên giao diện; sau đó trò ghép cặp/kho báu/đường đua.
-- [x] **#448 — S4 trang Sửa trò bằng Slint**: sửa tiêu đề/môn/lớp và **lưu thật** vào `games.data_json` trong
-  một transaction, trộn (câu hỏi + minh hoạ nguyên vẹn), kiểm trước khi ghi, không sinh trò rác; CLI `games
-  show|set-meta`. `cargo test --lib` **237/237** · `cli_library_gate` **6/6** · `slint_layout_gate` **5/5**.
-- [ ] **S5 (mở màn)**: sửa CÂU HỎI trong Slint (danh sách câu + form một câu), cùng luật trộn/transaction.
-- [x] **#447 — S4 trang Cài đặt bằng Slint**: sidebar hai mục; đọc `settings.json` thật (mode/provider/model/
-  hasKey), ghi **duy nhất** `slintPreview.density` theo kiểu trộn + đổi tên nguyên tử; giá trị lạ bị từ chối, tệp
-  hỏng được sao lưu chứ không ghi đè. `cargo test --lib` **232/232** · `slint_layout_gate` **4/4**.
-- [x] **#446 — S4: tương tác trong prototype**: bấm thẻ ⇒ chọn + khung chi tiết neo phải + nút Đóng; cổng dùng
-  **chuột thật** (`Window::dispatch_event`) và kiểm khung nằm bên phải danh sách, tiêu đề đúng thẻ, Đóng bỏ chọn.
-  `slint_layout_gate` **3/3** · lib **225/225** · cli **5/5**.
-- [x] **#445 — thẻ thư viện Slint có thống kê phiên**: dòng thứ ba "đã chơi N lượt · cao nhất X/Y" từ
-  `SessionService`; `stats_label` có test 4 trạng thái; cổng bố cục kiểm thêm `stats-text` ở 900×600 và 620×420.
-- [x] **#444 — S3d: `LessonService` bằng Rust**: `lesson_ro_model.rs` đọc `game_lessons` + `game_lesson_progress`
-  (chỉ đọc), ghép một lượt, đếm chặng `completed`, câu tiến trình 3 trạng thái; `cargo test --lib` **224/224** ·
-  `cli_library_gate` **5/5**.
-- [ ] **S3 (còn lại)**: `AiService` bằng Rust (mạng + khoá + hạn mức — rủi ro cao nhất trong ba dịch vụ).
-- [x] **#441 — S2c: cổng đo bố cục Slint**: `cargo test --features slint-preview --test slint_layout_gate`
-  **2/2** — viên đếm/thẻ/tiêu đề nằm trong cửa sổ ở 900×600 và 620×420; **đối chứng âm** (pill 2000px ⇒ đỏ
-  đúng câu) đã chạy. Cần `SLINT_EMIT_DEBUG_INFO=1` (nay `build.rs` tự đặt).
-- [x] **#439 — S2: prototype Slint đọc THẬT thư viện** (`slint-preview`, feature riêng, binary riêng): 25 trò
-  từ `edugame.sqlite`, tiếng Việt đúng, 125/150 % đọc được; đọc DB 10–22 ms, tạo cửa sổ 64–96 ms; `cargo test
-  --lib slint_model` **7/7**. Ba lỗi thật (ScrollView import, vòng lặp ràng buộc khi ghim bề rộng, preferred
-  1100 quá lớn) + một lỗi ĐO (chụp ảnh không DPI-aware).
-- [ ] **S2b — quyết định bộ kiểm thử cho Slint**: chọn giữa tách logic (đã có 7/7) + so ảnh, và AccessKit;
-  phải có **một** cổng chạy được trước khi S3 bắt đầu.
+- [x] **#439–#461 — nhánh "giao diện Rust/Slint" (ĐÃ GỠ ở #462)**: prototype Slint sáu trang (thư viện, cài đặt,
+  sửa trò, câu hỏi, cặp ghép, đường đua/kho báu), `edugame-cli` và 10 module Rust (thư viện · phiên · bài học · cài
+  đặt · sửa câu/cặp/chặng · `AiService` + transport HTTP). Toàn bộ mã vẫn đọc được từ commit `01b2ccb`; chi tiết
+  từng nhát nằm trong `docs/handoff/status/2026-12-08.md`, quyết định kỹ thuật trong
+  `docs/handoff/decisions/2026-12-14-slint-removed.md`.
+- [x] **#454 — Phát hành v0.5.10** (ghi ở `docs/releases/v0.5.10.md`): gateway `/health` = 0.5.10.
 - [x] **#438 — trạng thái chuyển Rust**: đo lại toàn kho (Rust 20 900 · renderer 33 000 · services 17 134 dòng);
   `slint` chưa có trong build ⇒ **UI 0 % bằng Rust**, backend đã ra khỏi WebView (deno_core). S1 xong, S2 chưa
   bắt đầu — chặn bởi quyết định "bộ kiểm thử cho Slint".

@@ -1470,6 +1470,7 @@ Bảy điều trong một đoạn, và điều khó nhất không phải giao di
 - `npm run check:renderer-globals`: 0 undefined globals qua 64 scripts (931 hàm, 7540 call sites).
 - `npm run check`: TypeScript `--noEmit` 0 lỗi.
 - `npm run build`: Exit code 0 sạch sẽ, tailwind v4 minified thành công.
+
 ## #194 — Animation Tier 2: Pháo hoa chúc mừng canvas-confetti offline, hiệu ứng chuyển câu hỏi trượt ngang và bộ đếm điểm số tăng dần
 
 **Yêu cầu, nguyên văn.** *"Tiến hành hạng mục còn lại trong kế hoạch — Animation Tier 2"* — hoàn thành các tính năng ăn mừng và chuyển động trò chơi thuộc Tier 2 trong Kế hoạch phát triển UI/UX.
@@ -3449,7 +3450,6 @@ Installer `EduGame-Studio-Setup-0.4.2.exe` có kích thước 92,597,265 byte, S
 - WAL còn mở: một tệp chép nguyên `.sqlite` mà SOURCE còn `-wal` chưa checkpoint sẽ mất phần cuối. Bản sao trong phép đo được chép khi tiến trình Electron đã đóng; giai đoạn 4 (migration profile) bắt buộc phải xử lý cả `-wal`.
 
 **Việc kế tiếp.** Bước 2/6: port `library:*` (`get`, `save-game`, `delete-game`, `delete-games`, `save-session`, `delete-sessions`) sang `storage` — giữ nguyên kiểm tra dữ liệu, chuẩn hoá `createdAt`/`updatedAt` của `upsertGameRow`, giới hạn 500/1000 id, và dọn ảnh sau khi xoá.
-
 
 ## Giai đoạn 2 — Tách API desktop khỏi renderer: facade một cửa, hai adapter, không còn `window.eduGame` trong vỏ Tauri (2026-11-09)
 
@@ -6917,33 +6917,6 @@ chặng.
    phép sửa tệp bằng script phải `assert` số lần khớp; lượt này thiếu đúng một `assert` và cái giá là một ảnh chụp
    sai bố cục.
 
-## #441 — cổng bố cục của Slint đo HÌNH HỌC bằng id, và phải có đối chứng âm
-
-1. **Đo bằng `ElementHandle` (hình học), không bằng ảnh.** Ảnh phụ thuộc DPI/font của máy và đã từng cho một kết
-   luận SAI (#439: PowerShell không DPI-aware). Hình học của phần tử thì tất định: viên đếm/thẻ/tiêu đề phải nằm
-   trong khung, tiêu đề phải có bề rộng tường minh (điều kiện để `elide` cắt) và cao > 0.
-2. **Component để đo phải sinh trong `lib.rs`,** không phải trong binary — nếu không, cổng đo một bản sao.
-3. **`SLINT_EMIT_DEBUG_INFO=1` là điều kiện sống còn:** thiếu nó `ElementHandle` trả rỗng và test đỏ với lý do
-   trông như "sai id" trong khi thật ra là sai cấu hình dựng. Nay `build.rs` tự đặt khi bật feature.
-4. **Mọi cổng mới phải chứng minh nó ĐỎ được.** Đã chạy đối chứng âm: pill 2000px ⇒ cả hai test đỏ kèm câu
-   "viên đếm tràn ra ngoài cửa sổ: x=226 w=2000 (cửa sổ 900)".
-
-## #439 — S2 dùng binary riêng + feature riêng; và ĐO bằng dụng cụ DPI-aware
-
-1. **Prototype Slint không nằm trong app phát hành.** `[[bin]] slint-preview` với `required-features`, `slint`
-   là dependency optional, `slint-build` chỉ được gọi trong `build.rs` khi có `CARGO_FEATURE_SLINT_PREVIEW`.
-   Bản Tauri xanh y như trước; nếu S2 thất bại thì xoá feature là sạch.
-2. **Dữ liệu cho giao diện Rust là module THUẦN** (`slint_model.rs`: không Slint, không Tauri) để `cargo test`
-   kiểm được logic mà không cần mở cửa sổ. Đây là câu trả lời cho rủi ro lớn nhất của kế hoạch ("mất bộ kiểm
-   thử"): phần lớn luật hiển thị (nhãn loại trò, đơn vị đếm, mốc thời gian, thứ tự) kiểm được mà không cần UI.
-3. **Ảnh chụp phải DPI-aware.** Lần đo đầu kết luận "bố cục tràn cửa sổ", nhưng nguyên nhân là PowerShell
-   không DPI-aware: `GetWindowRect` trả kích thước ảo hoá và ảnh chỉ là một góc cửa sổ. Từ nay mọi phép đo bằng
-   ảnh phải `SetProcessDpiAwareness(2)` trước khi đọc kích thước. Không được ghi một kết luận bố cục dựa trên
-   ảnh chụp chưa xác nhận hệ số DPI của dụng cụ.
-4. **Ba cách ghim chiều rộng trong Slint, hai cách sai**: `content-width: self.width` / `width: parent.width`
-   tạo vòng lặp ràng buộc với kích thước do layout sinh ra. Đúng: bề rộng phần tử = `root.width - lề`, còn
-   `Text` cần bề rộng tường minh để `elide`, và viên đếm dùng bề rộng cố định.
-
 ## #434 — phiên dạy nhiều chặng phải được ĐO như một chuỗi, không phải từng chặng rời
 
 Một cổng đo một chặng sẽ không bao giờ thấy ba kiểu hỏng của phiên dài: tiến trình chặng không được ghi, tiến
@@ -7186,17 +7159,6 @@ Kèm theo: ô kéo-thả và nút phải **cùng một hàng, cùng chiều cao*
    sang trang riêng nên trên hồ sơ cổng sạch nó đứng ở "không có #lessonGamePasteTitle". Một cổng dựa vào
    trạng thái do lượt đo TRƯỚC để lại sẽ đỏ/xanh tuỳ lịch sử máy — nay nó bấm mở bảng tạo trước khi đo.
 
-## #453 — Transport AI: đo bằng máy chủ giả, và nói rõ ba thứ còn thiếu
-
-- **Quyết định:** viết transport HTTP thật **trước** khi có đường gateway cho câu hỏi, và đo nó trên **máy chủ giả
-  loopback** trong test. Lý do: mã sẽ chạy với gateway thật (socket, header, mã trạng thái, độ trễ, `chunked`) kiểm
-  được **hôm nay** mà không cần token, không cần TLS, không tốn tiền; phần còn thiếu trở thành một dòng chặn rõ
-  ràng thay vì một lời hứa.
-- **Token không bao giờ qua argv** (mọi tiến trình trên máy đọc được argv) — chỉ qua tệp.
-- **Không có `--url` thì từ chối**, để một lệnh thử không vô tình gọi ra Internet.
-- **Chưa làm TLS** và nói thẳng trong thông báo lỗi. Gọi gateway `https://` phải chờ quyết định dùng `reqwest`
-  (đang có trong cây phụ thuộc) thay vì `std::net`.
-
 ## #454 — Bản phát hành phải được dựng bằng `cargo tauri build`, không phải `cargo build`
 
 - **Quyết định:** lần kiểm cuối trước khi phát hành **bắt buộc** gồm `cargo tauri build` (bundle). Lý do: thêm
@@ -7217,5 +7179,13 @@ Kèm theo: ô kéo-thả và nút phải **cùng một hàng, cùng chiều cao*
 - **Luật mới rút ra:** khi gỡ một nhánh việc lớn, **tạo tag dự phòng trước** (`backup-before-removal`) và **kiểm lại
   các giá trị dùng chung giữa nhiều tệp** (phiên bản!) sau khi hoàn nguyên — hoàn nguyên cả tệp dễ kéo theo thứ
   không định bỏ. Cổng `brand-assets` đã bắt đúng lỗi này trong lượt gỡ.
-- **Điều KHÔNG thay đổi:** người dùng cuối không mất gì — giao diện Rust chưa từng nằm trong bộ cài. Nếu sau này
-  muốn làm lại, tag dự phòng giữ nguyên toàn bộ mã và 16 bộ cổng đã viết.
+- **Điều KHÔNG thay đổi:** người dùng cuối không mất gì — giao diện Rust chưa từng nằm trong bộ cài.
+- **Tag dự phòng đã xoá (#464) theo yêu cầu**, nhưng **không mất mã**: #462 là commit nối tiếp nên mọi tệp vẫn đọc
+  được từ commit `01b2ccb` (`git show 01b2ccb:<đường dẫn>`).
+
+## #465 — Quyết định của nhánh Rust/Slint đã chuyển sang tệp lưu trữ
+
+Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ ở #462, nên đã chuyển sang
+`docs/handoff/decisions/2026-12-14-slint-removed.md` (không xoá — bài học vẫn đúng). `DECISIONS.md` chỉ còn quyết
+định áp dụng cho mã đang chạy.
+

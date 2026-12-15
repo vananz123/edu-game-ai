@@ -7,6 +7,26 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #465 — Gọn tài liệu: quyết định của nhánh đã gỡ chuyển sang tệp lưu trữ
+
+**Việc làm (chỉ tài liệu, không đụng mã).** `docs/DECISIONS.md` từ **7221 → 7190 dòng**; `docs/ROADMAP.md` từ
+**1333 → 1257 dòng**.
+
+1. **Ba quyết định nói về mã đã gỡ** (#439 kiểu binary riêng + DPI, #441 cổng đo hình học, #453 transport AI) được
+   chuyển sang `docs/handoff/decisions/2026-12-14-slint-removed.md` — **không xoá**, kèm phần mở đầu nói rõ bốn bài
+   học vẫn dùng được khi mã đã gỡ. `DECISIONS.md` để lại một dòng trỏ tới tệp ấy (#465).
+2. **ROADMAP gộp 82 dòng của #439–#461 thành một mục** "nhánh giao diện Rust/Slint (ĐÃ GỠ ở #462)", giữ riêng dòng
+   **#454 — phát hành v0.5.10** vì đó là mốc phát hành thật.
+3. Sửa chỗ **không còn đúng**: mục #462 vẫn nói tag dự phòng "giữ nguyên toàn bộ mã" — nay ghi rõ tag đã xoá ở #464
+   nhưng mã vẫn đọc được từ commit `01b2ccb` (vì #462 là commit nối tiếp).
+
+**Đã kiểm:** `grep -c "^## #439|#441|#453"` = **0** trong `DECISIONS.md`, **3** trong tệp lưu trữ · tổng số mục
+trong `DECISIONS.md` vẫn đủ (261 mục cũ + 1 mục trỏ mới) · ROADMAP không mất mục nào khác (đã đọc lại vùng gộp).
+
+**Không chạy lại cổng mã** vì lượt này chỉ sửa `.md` — không có mã, cấu hình hay phiên bản nào thay đổi.
+
+
+
 ### #464 — Xoá tag dự phòng `backup-before-removal` theo yêu cầu
 
 Tag `backup-before-removal` (đã tạo ở #462, trỏ `01b2ccb`) đã **xoá ở máy và trên remote**; remote chỉ còn
@@ -15,8 +35,6 @@ Tag `backup-before-removal` (đã tạo ở #462, trỏ `01b2ccb`) đã **xoá �
 **Không mất mã nào.** #462 là commit **nối tiếp**, không viết lại lịch sử, nên toàn bộ tệp đã gỡ vẫn đọc được từ
 commit `01b2ccb` (đã kiểm: `git show 01b2ccb:src-tauri/ui/library.slint` đọc được). Tag chỉ là con trỏ tiện tay —
 khôi phục bằng `git checkout 01b2ccb -- <đường dẫn>`.
-
-
 
 ### #463 — Dọn mã rác + phát hành v0.5.11
 
@@ -46,38 +64,3 @@ khôi phục bằng `git checkout 01b2ccb -- <đường dẫn>`.
 `check:renderer-globals` 0 hàm thiếu · `check:ui-test-syntax` 92 tệp OK · `cargo check` sạch không cảnh báo ·
 `cargo test --lib` **204/204** · `build:tauri` **214 tệp** · `cargo tauri build` OK · smoke 10 giây trên binary
 phát hành với dữ liệu mới.
-
-### #462 — GỠ toàn bộ kế hoạch giao diện Rust/Slint theo yêu cầu; app về lại đúng bản Tauri
-
-**Yêu cầu.** "Xoá bản kế hoạch vừa rồi, đưa về bản Tauri cũ" — chọn mức **C**: bỏ phần việc **#439–#461**.
-
-**Đã gỡ (16 tệp):**
-`docs/PLAN_SLINT_PLAYER_SPLIT.md` · `src-tauri/ui/library.slint` · `src-tauri/src/bin/{slint_preview,edugame_cli}.rs` ·
-`src-tauri/src/{slint_model, session_model, lesson_ro_model, settings_view_model, game_edit_model,
-question_edit_model, pair_edit_model, nested_question_model, ai_service_model, ai_http_transport}.rs` ·
-`src-tauri/tests/{slint_preview_gate, slint_layout_gate, cli_library_gate}.rs` · ảnh chụp `tests/ui/shots/slint-*.png`.
-
-**Đã hoàn nguyên về mốc `6651c61` (#438):** `src-tauri/Cargo.toml` (bỏ feature `slint-preview`, hai `[[bin]]`, phụ
-thuộc `slint`/`slint-build`/`i-slint-backend-testing`), `src-tauri/build.rs` (bỏ bước biên dịch Slint và
-`SLINT_EMIT_DEBUG_INFO`), `src-tauri/src/lib.rs` (bỏ 11 khai báo `mod`), `package.json` (bỏ 5 script
-`check:slint-*`/`build:slint-preview`/`check:cli-library`), `src-tauri/Cargo.lock`.
-
-**Đã GIỮ có chủ ý:** toàn bộ **#420–#437** (trình chơi tách tiến trình + ba lỗi thật + các cổng người dùng), phiên bản
-**0.5.10** đã phát hành (ở `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `/health`, worker),
-`docs/releases/v0.5.10.md`, và `src-tauri/Cargo.toml` không cần `default-run` nữa vì chỉ còn một binary.
-
-**Gỡ an toàn:** tạo tag **`backup-before-removal`** tại `01b2ccb` **trước khi** xoá, đã đẩy lên remote — mọi thứ gỡ
-hôm nay khôi phục được bằng `git checkout backup-before-removal -- <đường dẫn>`.
-
-**Một lỗi tự gây ra và cách phát hiện:** khi hoàn nguyên `package.json`, tôi lấy cả phiên bản ⇒ `package.json` về
-0.5.9 trong khi `package-lock.json`/`tauri.conf.json` là 0.5.10. Cổng `brand-assets.test` bắt được ngay
-(`'0.5.10' !== '0.5.9'`); đã nâng lại 0.5.10. Bài học: hoàn nguyên cả tệp thì **phải kiểm lại các giá trị chung**
-giữa các tệp, không chỉ phần mình định bỏ.
-
-**Cổng sau khi gỡ (đã chạy):** `cargo check` sạch · `cargo test --lib` **204/204** (giảm từ 281 vì 77 test của
-module đã gỡ) · `tsc` sạch · `npm run check` sạch · `check:renderer-globals` **0 hàm chưa khai báo** ·
-`check:ui-test-syntax` 92 tệp không lỗi · unit TS **132/132** · `build:tauri` **214 tệp** · `cargo tauri build
---no-bundle` **OK** (đã dựng lại bản release, có chạy thử khởi động).
-
-**Không thay đổi gì với người dùng cuối:** bản phát hành v0.5.10 **vốn không chứa** giao diện Rust (nằm sau feature
-tắt), nên gỡ đi không làm mất tính năng nào đang chạy. Bản cài đã phát hành không bị gỡ khỏi trang release.
