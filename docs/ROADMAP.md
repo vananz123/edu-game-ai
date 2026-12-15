@@ -14,6 +14,7 @@ và ngày. **Mục mới nhất ở trên cùng.**
 
 | Bản | Ngày (theo tag) | Ghi chú | Chi tiết |
 |---|---|---|---|
+| **v0.5.12** | 2026-12-15 | Trang Giáo án: pager dính đáy cột cuộn (#469); đăng ký cổng race/treasure (#468) | `docs/releases/v0.5.12.md` |
 | **v0.5.11** | 2026-12-14 | Dọn mã rác (20 khai báo thừa → 0); đã gỡ nhánh Rust/Slint (#462) | `docs/releases/v0.5.11.md` |
 | **v0.5.10** | 2026-12-13 | Bản dựng bằng `cargo tauri build`; sửa lỗi chặn phát hành `failed to find main binary` | `docs/releases/v0.5.10.md` |
 | **v0.5.9** | 2026-12-08 | Chia trình phát, cổng sản phẩm, chặng bài học trong trình phát | `docs/releases/v0.5.9.md` |

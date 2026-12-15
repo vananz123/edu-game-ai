@@ -8,6 +8,35 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #470 — Phát hành v0.5.12 (bộ cài NSIS 15,79 MiB)
+
+**Nội dung:** một sửa lỗi người dùng thấy (#469 pager trang Giáo án) + đăng ký một cổng cũ (#468). Không thêm tính
+năng, không đổi dữ liệu/định dạng → thay bản cũ được, không cần chuyển dữ liệu.
+
+**Bản phát hành**
+- Bộ cài `EduGame-Studio-0.5.12-x64-setup.exe` — **15,79 MiB** (16.561.651 B),
+  SHA-256 `09acb925…793add4c`; `ProductVersion` của exe = **0.5.12**.
+- Gateway `https://ai-gateway.dovanan-bth2017.workers.dev/health` → `version: 0.5.12` (lần đọc đầu còn trả 0.5.11 —
+  biên Cloudflare trễ vài giây sau deploy).
+- Phiên bản đã đổi ở **6 chỗ**: `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`,
+  `src-tauri/Cargo.toml`, `server/index.ts` (`/health`), `worker/index.ts` (`DEFAULT_VERSION`) + test
+  `tests/unit/worker-gateway.test.ts`. `grep -rn "0.5.11"` trong mã = **0**.
+
+**Đã kiểm**
+- `npm run check` sạch · `npm test` **132/132** · `verify:css` **66/66** · `check:renderer-globals` 0 · `check:ui-test-syntax`
+  **93 tệp**.
+- `npm run build` → `npm run build:tauri` (**214 tệp**) → `cargo tauri build` → 1 bundle NSIS.
+- **App dựng ra chạy thật:** mở bằng CDP trên hồ sơ cổng, `readyState=complete`, trang chủ render, **0 lỗi**, và
+  rule CSS `data-lesson-pager` **có trong stylesheet đang chạy** (không chỉ nằm trong `dist/`).
+
+**Bài học ghi vào #470:** thiếu `npm run build` thì CSS mới không vào bundle mà cổng UI vẫn xanh — "xanh giả" nguy
+hiểm hơn đỏ; và `/health` của workers.dev có thể trả bản cũ vài giây sau khi deploy.
+
+**Chưa kiểm:** chưa cài bộ cài này trên máy thứ hai, chưa thử `/S` (khoảng trống của cả dòng 0.5.x); chưa đo pager ở
+1366×768 thật.
+
+
+
 ### #469 — Trang Giáo án: pager dính đáy cột cuộn (phân trang dùng được thật)
 
 **Yêu cầu:** "phân trang cho trang giáo án của tôi". Kiểm ra thì phân trang **đã có** từ #122 — vấn đề là nó
@@ -43,8 +72,6 @@ tưởng CSS sai trong khi thật ra là bước dựng thiếu. Trình tự đ�
 **Chưa kiểm:** chưa xem ở 1366×768 thật/máy chiếu (máy này 1280×700); dưới 1181px pager vẫn ở cuối danh sách (trang
 cuộn theo body — chưa đo có cần dính không).
 
-
-
 ### #468 — Đăng ký `check:race-treasure-ui` (cổng có tệp nhưng chưa có lệnh)
 
 **Mã đã đổi:** `package.json` (+1 lệnh), `tests/ui/ui-race-treasure-check.js` (chú thích cách chạy).
@@ -63,25 +90,6 @@ cuộn theo body — chưa đo có cần dính không).
 **92 tệp, 0 lỗi** · `npm run check` sạch · `npm test` **132/132**.
 
 **Còn mở:** cổng này mới đo ở viewport CDP (một máy), **chưa** đo trên máy chiếu thật — nợ #207b/c giữ nguyên.
-
-### #467 — `docs/ROADMAP.md`: thêm mốc phát hành + danh sách việc đang mở
-
-**Đã làm (chỉ tài liệu).** `docs/ROADMAP.md` **1257 → 1279 dòng**, thêm ba khối ở đầu tệp:
-1. **"Cách đọc nhanh"** — nói thẳng: mục mới nhất ở trên, nhưng **thứ tự không tăng đều theo mã** (mục cùng chủ đề
-   được giữ cạnh nhau, đúng ý người viết trước), nên muốn tìm thì `grep -n "^## .*#402"` chứ đừng suy từ số.
-2. **Bảng mốc phát hành v0.5.2 → v0.5.11 + 0.4.x/0.5.0/0.5.1**, ngày lấy từ **tag** (`git log -1 --date=short`),
-   kèm tệp `docs/releases/v0.5.7…v0.5.11.md`. Có ghi chú: ngày tag có thể lệch ngày trong mục roadmap.
-3. **"Việc còn mở — 6 món đáng làm trước"** xếp theo rủi ro cho giáo viên thật (cài trên máy thứ hai · updater trên
-   bản đã cài · tiết thật 1366×768 · llama.cpp thật · cổng chưa đăng ký · ký Authenticode).
-
-**Đã kiểm lại ba điều trước khi viết, hai điều hoá ra SAI trong tài liệu cũ:**
-- `## .*#243` **không tồn tại** — bản 0.5.2 chỉ có mục "Phát hành 0.5.2 …" không mang mã, nên bảng ghi theo tên mục.
-- Nợ #207/#208 nói **ba** cổng chưa đăng ký; thực tế `ui-play-surface-check.js` **đã** có lệnh
-  (`check:play-surface-ui`), chỉ `ui-race-treasure-check.js` là chưa. Đã sửa lại câu chữ.
-- `grep -c "^- [ ]"` = **76** — con số này ghi trong tệp, sẽ lệch khi thêm việc mới (chấp nhận, nó là ảnh chụp).
-
-**Không chạy lại cổng mã:** không đụng mã, cấu hình, phiên bản. (`ui-race-treasure-check.js` **vẫn chưa** đăng ký —
-cố ý để nguyên trong lượt tài liệu này, vì phải chạy thử nó trước khi thêm vào `package.json`.)
 
 ## Tra cứu bàn giao cũ
 

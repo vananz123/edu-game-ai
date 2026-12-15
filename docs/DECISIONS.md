@@ -7224,3 +7224,17 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   ba kiểm tra "pager nằm trong cửa sổ" đỏ (`top 812` ngoài cửa sổ 700). Nạp lại trang → **9/9**.
 - **Bài học:** một tính năng "đã có" phải được **đo ở vị trí nó thực sự xuất hiện**, không chỉ kiểm "phần tử có
   trong DOM". Kiểm tồn tại (`!!document.querySelector(...)`) đã xanh suốt trong khi giáo viên không bấm được nút.
+
+## #470 — Bản phát hành v0.5.12: chỉ một lỗi dùng được, và trình tự dựng đã được ghim
+
+- **Nội dung:** một sửa lỗi người dùng thấy (#469 pager trang Giáo án) + đăng ký một cổng cũ (#468). **Không** thêm
+  tính năng, **không** đổi dữ liệu, **không** đổi định dạng `.egame` hay SQLite — nên bản cài này thay bản trước
+  được mà không cần chuyển dữ liệu.
+- **Trình tự dựng đã ghim** (lỗi thật của #469): `npm run build` → `npm run build:tauri` → `cargo tauri build`.
+  Bỏ `npm run build` thì `dist/` cũ, CSS mới **không vào bundle**, và mọi cổng UI sẽ đo bản cũ mà vẫn xanh — một
+  kiểu "xanh giả" nguy hiểm hơn đỏ.
+- **Kiểm trước khi đăng:** app dựng ra phải **khởi động được** và CSS của bản sửa phải **có trong bundle đang chạy**
+  (kiểm bằng `document.styleSheets`, không chỉ tin `dist/`). Gateway `workers.dev` có thể trả **bản cũ vài phút** sau
+  khi deploy xong — đọc `/health` hai lần cách nhau vài giây trước khi kết luận deploy hỏng.
+- **Điều không đổi:** chưa cài trên máy thứ hai, chưa thử `/S` — khoảng trống của cả dòng 0.5.x, ghi rõ trong
+  `docs/releases/v0.5.12.md` thay vì coi là đã xong.

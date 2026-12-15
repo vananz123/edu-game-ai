@@ -194,3 +194,6 @@ tests/manual/out/
 tmp-*
 .tmp-art*
 .git-commit-msg-*
+
+# Bộ cài dựng ra: chỉ đăng lên GitHub Releases, không vào git
+EduGame-Studio-*-setup.exe
