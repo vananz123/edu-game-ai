@@ -13,11 +13,15 @@
 //      scrollable overflow and that scrolling it actually reaches the bottom
 //      control.
 //
-// Run against a built app started with --remote-debugging-port:
-//   npm run build
-//   $env:EDUGAME_USER_DATA="tests/.ui-check-profile"
-//   npx electron . --remote-debugging-port=9341
-//   node tests/ui/ui-race-treasure-check.js 9341
+// Run against the built Tauri app with WebView2 remote debugging on (#468):
+//   npm run build:tauri && cargo build --release --manifest-path src-tauri/Cargo.toml
+//   set EDUGAME_USER_DATA=<profile dir>
+//   set WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9471
+//   src-tauri\target\release\edugame-studio-tauri.exe
+//   node tests/ui/ui-race-treasure-check.js 9471
+// Registered as `check:race-treasure-ui` (#468). Negative control: inject
+// `.game-stage { overflow: hidden }` — "treasure: stage is a scroll container"
+// must go RED (measured 17/18, exit 1).
 const { check, connect, results } = require('../manual/lib/ui-check-lib');
 
 /** Contrast helpers, injected into the page (WCAG 2.1 ratio, 1..21). */

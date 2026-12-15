@@ -7189,3 +7189,19 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
 `docs/handoff/decisions/2026-12-14-slint-removed.md` (không xoá — bài học vẫn đúng). `DECISIONS.md` chỉ còn quyết
 định áp dụng cho mã đang chạy.
 
+## #468 — Cổng có tệp mà không có lệnh thì coi như không có; và phải chạy nó trước khi đăng ký
+
+- **Bối cảnh:** `tests/ui/ui-race-treasure-check.js` tồn tại từ #207 nhưng **chưa từng** được đăng ký vào
+  `package.json` — không ai chạy, nên "đã có cổng" chỉ là niềm tin. Tài liệu còn ghi **hai** cổng chưa đăng ký;
+  kiểm lại thì chỉ **một** (`ui-play-surface-check.js` đã có lệnh từ trước).
+- **Quyết định 1: đăng ký là một phần của cổng.** Một tệp kiểm thử không có lệnh trong `package.json` **không** được
+  tính là cổng trong báo cáo; nói "cổng X xanh" mà lệnh không tồn tại là báo cáo sai.
+- **Quyết định 2: chạy TRƯỚC, đăng ký SAU.** Đăng ký một cổng chưa từng chạy là đưa một cái đỏ tiềm tàng vào
+  `npm test` của người khác. Trình tự đúng: dựng app mới → chạy tay → **đối chứng âm** → rồi mới thêm lệnh.
+- **Quyết định 3: đối chứng âm phải nhắm đúng điều kiện cổng đo.** Ở đây tiêm `.game-stage { overflow: hidden }`
+  và cổng xuống **17/18, exit 1** với đúng dòng `treasure: stage is a scroll container — hidden`; nạp lại trang thì
+  về **18/18**. Không dùng "sửa một chỗ khác rồi thấy đỏ" làm bằng chứng.
+- **Quyết định 4: cách chạy ghi ngay trong đầu tệp cổng, theo app HIỆN TẠI.** Chú thích cũ hướng dẫn
+  `npx electron . --remote-debugging-port=…` — sai vỏ (app là Tauri/WebView2). Đã thay bằng
+  `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=…` + `EDUGAME_USER_DATA` mới, để lần sau không ai
+  phải đoán.

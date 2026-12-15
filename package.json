@@ -40,6 +40,7 @@
     "check:game-background-ui": "node tests/ui/ui-game-background-check.js",
     "check:stage-illustration-ui": "node tests/ui/ui-stage-illustration-check.js",
     "check:play-surface-ui": "node tests/ui/ui-play-surface-check.js",
+    "check:race-treasure-ui": "node tests/ui/ui-race-treasure-check.js",
     "check:presentation-ui": "node tests/ui/ui-presentation-check.js",
     "launch:ui": "powershell -ExecutionPolicy Bypass -File tests/ui/launch-app.ps1",
     "build:embedded": "node scripts/build-embedded-js.js",
