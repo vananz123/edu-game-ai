@@ -8,6 +8,27 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #467 — `docs/ROADMAP.md`: thêm mốc phát hành + danh sách việc đang mở
+
+**Đã làm (chỉ tài liệu).** `docs/ROADMAP.md` **1257 → 1279 dòng**, thêm ba khối ở đầu tệp:
+1. **"Cách đọc nhanh"** — nói thẳng: mục mới nhất ở trên, nhưng **thứ tự không tăng đều theo mã** (mục cùng chủ đề
+   được giữ cạnh nhau, đúng ý người viết trước), nên muốn tìm thì `grep -n "^## .*#402"` chứ đừng suy từ số.
+2. **Bảng mốc phát hành v0.5.2 → v0.5.11 + 0.4.x/0.5.0/0.5.1**, ngày lấy từ **tag** (`git log -1 --date=short`),
+   kèm tệp `docs/releases/v0.5.7…v0.5.11.md`. Có ghi chú: ngày tag có thể lệch ngày trong mục roadmap.
+3. **"Việc còn mở — 6 món đáng làm trước"** xếp theo rủi ro cho giáo viên thật (cài trên máy thứ hai · updater trên
+   bản đã cài · tiết thật 1366×768 · llama.cpp thật · cổng chưa đăng ký · ký Authenticode).
+
+**Đã kiểm lại ba điều trước khi viết, hai điều hoá ra SAI trong tài liệu cũ:**
+- `## .*#243` **không tồn tại** — bản 0.5.2 chỉ có mục "Phát hành 0.5.2 …" không mang mã, nên bảng ghi theo tên mục.
+- Nợ #207/#208 nói **ba** cổng chưa đăng ký; thực tế `ui-play-surface-check.js` **đã** có lệnh
+  (`check:play-surface-ui`), chỉ `ui-race-treasure-check.js` là chưa. Đã sửa lại câu chữ.
+- `grep -c "^- [ ]"` = **76** — con số này ghi trong tệp, sẽ lệch khi thêm việc mới (chấp nhận, nó là ảnh chụp).
+
+**Không chạy lại cổng mã:** không đụng mã, cấu hình, phiên bản. (`ui-race-treasure-check.js` **vẫn chưa** đăng ký —
+cố ý để nguyên trong lượt tài liệu này, vì phải chạy thử nó trước khi thêm vào `package.json`.)
+
+
+
 ### #466 — Rà lại `docs/STATUS.md`: tiêu đề đúng việc và bảng tra cứu gọn
 
 **Việc làm (chỉ tài liệu).**
@@ -30,7 +51,6 @@ bản bằng script, **đếm lại tiêu đề** chứ đừng tin là đã ghi
 
 **Không chạy lại cổng mã:** lượt này không đụng mã, cấu hình hay phiên bản.
 
-
 ### #465 — Gọn tài liệu: quyết định của nhánh đã gỡ chuyển sang tệp lưu trữ
 
 **Việc làm (chỉ tài liệu, không đụng mã).** `docs/DECISIONS.md` từ **7221 → 7190 dòng**; `docs/ROADMAP.md` từ
@@ -49,27 +69,18 @@ trong `DECISIONS.md` vẫn đủ (261 mục cũ + 1 mục trỏ mới) · ROADMA
 
 **Không chạy lại cổng mã** vì lượt này chỉ sửa `.md` — không có mã, cấu hình hay phiên bản nào thay đổi.
 
-### #464 — Xoá tag dự phòng `backup-before-removal` theo yêu cầu
-
-Tag `backup-before-removal` (đã tạo ở #462, trỏ `01b2ccb`) đã **xoá ở máy và trên remote**; remote chỉ còn
-`v0.5.9`, `v0.5.10`, `v0.5.11`.
-
-**Không mất mã nào.** #462 là commit **nối tiếp**, không viết lại lịch sử, nên toàn bộ tệp đã gỡ vẫn đọc được từ
-commit `01b2ccb` (đã kiểm: `git show 01b2ccb:src-tauri/ui/library.slint` đọc được). Tag chỉ là con trỏ tiện tay —
-khôi phục bằng `git checkout 01b2ccb -- <đường dẫn>`.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#466** nằm trong 41 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#467** nằm trong 41 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 7 | 79 | #401–#463 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 7 | 80 | #401–#464 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#466):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#467):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

@@ -1,27 +1,50 @@
 # Roadmap
 
+Tệp này ghi **việc đã làm cùng việc còn mở**, không phải kế hoạch tương lai: mỗi mục là một nhát việc, kèm mã `#id`
+và ngày. **Mục mới nhất ở trên cùng.**
 
+## Cách đọc nhanh
 
+- **Tìm theo mã việc:** `grep -n "^## .*#402" docs/ROADMAP.md`. Các mục xếp **mới trước** nhưng **không tăng đều
+  theo mã** — mục cùng chủ đề (và mốc phát hành) được giữ cạnh nhau, nên đừng suy ra vị trí từ số.
+- **Việc còn mở:** mọi dòng `- [ ]` (hiện **76**), xem danh sách ngắn ngay dưới.
+- **Quyết định kỹ thuật:** `docs/DECISIONS.md` · **bàn giao theo ngày:** `docs/handoff/status/`.
 
+## Mốc phát hành (vỏ Tauri — thứ đang chạy)
 
+| Bản | Ngày (theo tag) | Ghi chú | Chi tiết |
+|---|---|---|---|
+| **v0.5.11** | 2026-12-14 | Dọn mã rác (20 khai báo thừa → 0); đã gỡ nhánh Rust/Slint (#462) | `docs/releases/v0.5.11.md` |
+| **v0.5.10** | 2026-12-13 | Bản dựng bằng `cargo tauri build`; sửa lỗi chặn phát hành `failed to find main binary` | `docs/releases/v0.5.10.md` |
+| **v0.5.9** | 2026-12-08 | Chia trình phát, cổng sản phẩm, chặng bài học trong trình phát | `docs/releases/v0.5.9.md` |
+| v0.5.8 | 2026-12-02 | Bài học trò chơi: chặng, sửa câu hỏi, AI | `docs/releases/v0.5.8.md` |
+| v0.5.7 | 2026-11-29 | Ẩn/hiện cột, thanh công cụ câu hỏi | `docs/releases/v0.5.7.md` |
+| v0.5.6 | 2026-11-26 | Hạn mức AI, thông báo lượt | trong tệp này (#387) |
+| v0.5.5 | 2026-11-25 | Sửa cặp ghép, chọn trò | trong tệp này (#394–#397) |
+| v0.5.4 | 2026-11-25 | Một trình soạn cho cả bài học | trong tệp này (#397) |
+| v0.5.3 | 2026-11-24 | Ghép trò có sẵn thành bài học, "chạy cả bài" | trong tệp này (#388–#392) |
+| v0.5.2 | 2026-11-24 | Bản sửa lỗi đầu của vỏ Tauri | mục *Phát hành 0.5.2* |
+| 0.5.1 · 0.5.0 · 0.4.x | 2026-11-13 … 2026-11-05 | Vỏ Electron (đã bỏ) — giữ để tra lịch sử | mục #200–#205, #226 |
 
+*Ngày ở cột hai là ngày của **tag** (`git log -1 --date=short <tag>`), nên có bản lệch với ngày ghi trong mục
+roadmap — mục được viết lúc làm, tag tạo lúc phát hành.*
 
+## Việc còn mở — 6 món đáng làm trước
 
+Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dưới đây xếp theo **rủi ro cho giáo viên thật**:
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+1. **Cài bản đóng gói trên máy thứ hai / VM.** v0.5.9, v0.5.10, v0.5.11 **chưa từng được cài** ở máy khác, `/S`
+   (cài im lặng) cũng chưa kiểm — rủi ro lớn nhất hiện tại.
+2. **`quitAndInstall()` + "Kiểm tra cập nhật" trên bản đã cài.** Cần chủ dự án đồng ý vì nó cài phần mềm lên máy;
+   nợ #187/#188.
+3. **Một tiết thật trên 1366×768 / máy chiếu.** Nhiều nợ đo lường (#177–#184, #207–#208) mới dừng ở viewport mô
+   phỏng qua CDP.
+4. **Chạy llama.cpp thật (local).** Nhánh local dựng xong nhưng **chưa chạy lần nào** (nợ #182/#186).
+5. **Đăng ký cổng còn thiếu vào `package.json`.** Đã kiểm lại hôm nay: `ui-play-surface-check.js` **đã** có lệnh
+   (`check:play-surface-ui`), còn **`ui-race-treasure-check.js` thì chưa** — tệp có, lệnh không, nên nó chỉ chạy khi
+   có người nhớ (nợ #207/#208 ghi ba tên, thực tế còn đúng một).
+6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
+   cần quyết định của chủ dự án (nợ #188c).
 
 ## Đường dẫn trang theo mẫu Windows Settings (#409, 2026-12-02)
 
