@@ -7,6 +7,17 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 
 ## Mục lục bàn giao
 
+### #464 — Xoá tag dự phòng `backup-before-removal` theo yêu cầu
+
+Tag `backup-before-removal` (đã tạo ở #462, trỏ `01b2ccb`) đã **xoá ở máy và trên remote**; remote chỉ còn
+`v0.5.9`, `v0.5.10`, `v0.5.11`.
+
+**Không mất mã nào.** #462 là commit **nối tiếp**, không viết lại lịch sử, nên toàn bộ tệp đã gỡ vẫn đọc được từ
+commit `01b2ccb` (đã kiểm: `git show 01b2ccb:src-tauri/ui/library.slint` đọc được). Tag chỉ là con trỏ tiện tay —
+khôi phục bằng `git checkout 01b2ccb -- <đường dẫn>`.
+
+
+
 ### #463 — Dọn mã rác + phát hành v0.5.11
 
 **Yêu cầu.** "Dọn dẹp code rác, file rác" rồi đưa vào bản phát hành mới nhất.
@@ -35,8 +46,6 @@ chuyển mục cũ nhất vào file lưu trữ đúng ngày của nó và cập 
 `check:renderer-globals` 0 hàm thiếu · `check:ui-test-syntax` 92 tệp OK · `cargo check` sạch không cảnh báo ·
 `cargo test --lib` **204/204** · `build:tauri` **214 tệp** · `cargo tauri build` OK · smoke 10 giây trên binary
 phát hành với dữ liệu mới.
-
-
 
 ### #462 — GỠ toàn bộ kế hoạch giao diện Rust/Slint theo yêu cầu; app về lại đúng bản Tauri
 
@@ -72,34 +81,3 @@ module đã gỡ) · `tsc` sạch · `npm run check` sạch · `check:renderer-g
 
 **Không thay đổi gì với người dùng cuối:** bản phát hành v0.5.10 **vốn không chứa** giao diện Rust (nằm sau feature
 tắt), nên gỡ đi không làm mất tính năng nào đang chạy. Bản cài đã phát hành không bị gỡ khỏi trang release.
-
-### #461 — S5h: đổi thứ tự chặng **thật** (dựng lại liên kết) + tên/điểm chặng trên giao diện
-
-**Việc làm.** Ở #460 tôi đã **từ chối** làm nút "đổi thứ tự chặng" vì hoán vị mảng không đổi thứ tự chơi (thứ tự thật
-do `nextStageId` quyết định). Lượt này làm cho đúng: `move_stage` **hoán vị rồi dựng lại toàn bộ liên kết**, nên học
-sinh thật sự đi thứ tự mới.
-
-**Ba luật:**
-1. **Chỉ nhận chuỗi thẳng.** Nếu cấu trúc rẽ nhánh (chặng trỏ lung tung, hai chặng cùng kết thúc) thì **từ chối**:
-   "đổi thứ tự" trên một cái cây là câu hỏi khác, không có một đáp án đúng duy nhất — thà không làm còn hơn làm mất
-   nhánh của giáo viên.
-2. **Dựng lại liên kết sau khi hoán vị** (`chặng i → chặng i+1`, chặng cuối `null`), nên dữ liệu luôn nhất quán.
-3. **Không tự kẹp** ở đầu/cuối: báo "đã ở đầu/cuối danh sách" thay vì im lặng không làm gì.
-
-**Nội dung câu hỏi đi theo chặng**, không theo vị trí — test kiểm `stages[0].question.prompt` sau khi đổi.
-
-**Giao diện:** trang Đường đua/Kho báu có thêm hàng **Tên chặng + Điểm** (chỉ hiện với kho báu) và hàng **Lên /
-Xuống**. Nút **Lưu** giờ lưu **tên/điểm chặng TRƯỚC**, rồi mới lưu câu hỏi — nếu tên rỗng hay điểm không phải số thì
-dừng ngay, **không ghi dở** câu hỏi.
-
-**Cổng.** `cargo test --lib` **279 → 281/281** · `cli_library_gate` **15 → 16/16** (đổi thứ tự ⇒ liên kết mới đúng,
-câu hỏi đi theo chặng, rẽ nhánh bị từ chối và tệp không đổi, `--delta` khác ±1 ⇒ mã thoát 2) · `slint_layout_gate`
-**10/10** (ô tên/điểm và hai nút Lên/Xuống nằm trong khung ở 900×600; bấm **Lên** ⇒ gửi đúng `(mục, -1)`).
-
-**Ảnh `tests/ui/shots/slint-nested-stage.png`:** hàng tên/điểm hiện `Cổng thành · 10`, sáu nút (Lưu / Thêm chặng /
-Xoá chặng / Xong / Lên / Xuống), không gì bị cắt.
-
-**Đã chạy.** `slint_preview_gate` **2/2** · unit TS **132/132** · `cargo check` mặc định sạch.
-
-**Chưa làm.** Giao diện Rust vẫn **không** nằm trong bản phát hành · đổi thứ tự **câu của đường đua** chưa có (chỉ
-chặng của kho báu) · chưa sửa được cấu trúc rẽ nhánh của kho báu.

@@ -7210,6 +7210,10 @@ Kèm theo: ô kéo-thả và nút phải **cùng một hàng, cùng chiều cao*
 - **Quyết định của chủ dự án:** xoá bản kế hoạch và đưa ứng dụng về đúng bản Tauri/WebView. Đã làm ở mức **C**
   (#439–#461), **không** động vào #420–#437 (trình chơi tách tiến trình và các lỗi thật đã sửa) và **không** gỡ bản
   phát hành v0.5.10.
+- **#464 — tag dự phòng đã xoá theo yêu cầu.** `backup-before-removal` (trỏ tới `01b2ccb`) đã bị xoá ở cả máy và
+  remote. **Không mất mã:** #462 là một commit *nối tiếp*, không viết lại lịch sử, nên mọi tệp đã gỡ vẫn đọc được từ
+  chính commit `01b2ccb` (ví dụ `git show 01b2ccb:src-tauri/ui/library.slint`) — tag chỉ là con trỏ tiện tay. Nếu sau
+  này muốn khôi phục, dùng `git checkout 01b2ccb -- <đường dẫn>`, không cần tag.
 - **Luật mới rút ra:** khi gỡ một nhánh việc lớn, **tạo tag dự phòng trước** (`backup-before-removal`) và **kiểm lại
   các giá trị dùng chung giữa nhiều tệp** (phiên bản!) sau khi hoàn nguyên — hoàn nguyên cả tệp dễ kéo theo thứ
   không định bỏ. Cổng `brand-assets` đã bắt đúng lỗi này trong lượt gỡ.
