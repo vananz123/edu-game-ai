@@ -8,6 +8,35 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #471 — Đóng gói MSIX cho Microsoft Store (Tauri 2 không có đích này)
+
+**Yêu cầu:** đóng gói thành `.msix` để đưa lên Windows Store.
+
+**Đã thêm**
+- `src-tauri/msix/AppxManifest.xml` — mẫu manifest, kiểu `packagedClassicApp`, **chỉ** `runFullTrust` (không khai
+  `internetClient` để khỏi kéo về câu hỏi quyền riêng tư).
+- `scripts/build-msix.js` + `npm run msix:build` — phiên bản 4 phần số, chép exe + 3 DLL VC runtime + 5 logo, thay
+  chỗ trống, gọi `makeappx.exe` (Windows SDK 10.0.26100). Identity/publisher là **tham số**; dùng giá trị mẫu thì
+  **cảnh báo** là gói không nộp được.
+- `src-tauri/icons/Wide310x150Logo.png` — logo ngói rộng (sinh từ icon trên nền tím thương hiệu).
+- `docs/MSIX_STORE.md` — cách lấy ba giá trị từ Partner Center, dựng gói, nộp Store, và những điều phải biết
+  (dữ liệu trong hộp cách ly — bản Store **không thấy** thư viện của bản NSIS; không tự cập nhật; WebView2).
+
+**Đã đo**
+- `npm run msix:build` → `EduGame-Studio-0.5.12-x64.msix` **23,22 MiB** (24.343.186 B); `makeappx unpack` vòng lại
+  đủ 9 tệp + `AppxManifest.xml` + blockmap + `[Content_Types].xml`; `ProductVersion` trong gói = **0.5.12**.
+- **Exe giải nén từ gói chạy thật:** trang render (readyState complete, 4 khối nội dung, `desktop` facade có),
+  tạo `edugame.sqlite` + `settings.json` + `logs`.
+
+**Chưa kiểm (nói thẳng)** — **chưa cài thử** bằng `Add-AppxPackage`: `signtool` của SDK ký **được** `.exe` nhưng ký
+**MSIX** báo `0x8007000b` (đã thử cert `/sha1`, PFX, có/không timestamp, cert 2048-bit SHA256 — cùng lỗi), nên
+không có bản ký để cài. Gói hợp lệ theo `makeappx` và nội dung chạy được khi giải nén, nhưng **chưa chứng minh ở
+dạng đã cài**. Khi nộp Store, Microsoft ký lại nên không cần ký ở máy.
+
+**Lệnh đã chạy:** `npm run check` sạch · `check:ui-test-syntax` 93 tệp · `node scripts/build-msix.js` (thành công).
+
+
+
 ### #470 — Phát hành v0.5.12 (bộ cài NSIS 15,79 MiB)
 
 **Nội dung:** một sửa lỗi người dùng thấy (#469 pager trang Giáo án) + đăng ký một cổng cũ (#468). Không thêm tính
@@ -40,8 +69,6 @@ khi có đường dẫn bị ignore — phải đọc `git log --oneline -1` **t
 
 **Chưa kiểm:** chưa cài bộ cài này trên máy thứ hai, chưa thử `/S` (khoảng trống của cả dòng 0.5.x); chưa đo pager ở
 1366×768 thật.
-
-
 
 ### #469 — Trang Giáo án: pager dính đáy cột cuộn (phân trang dùng được thật)
 
@@ -78,37 +105,18 @@ tưởng CSS sai trong khi thật ra là bước dựng thiếu. Trình tự đ�
 **Chưa kiểm:** chưa xem ở 1366×768 thật/máy chiếu (máy này 1280×700); dưới 1181px pager vẫn ở cuối danh sách (trang
 cuộn theo body — chưa đo có cần dính không).
 
-### #468 — Đăng ký `check:race-treasure-ui` (cổng có tệp nhưng chưa có lệnh)
-
-**Mã đã đổi:** `package.json` (+1 lệnh), `tests/ui/ui-race-treasure-check.js` (chú thích cách chạy).
-
-1. **Chạy cổng trên app dựng mới trước đã:** `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9471`,
-   hồ sơ `EDUGAME_USER_DATA` mới, binary `src-tauri/target/release/edugame-studio-tauri.exe` → **18/18**.
-2. **Đối chứng âm (bắt buộc trước khi đăng ký):** tiêm `.game-stage { overflow: hidden }` → **17/18, exit 1**, đúng
-   dòng `treasure: stage is a scroll container — hidden`; nạp lại trang → **18/18**. Cổng chứng minh được nó ĐỎ.
-3. **Đăng ký:** `"check:race-treasure-ui": "node tests/ui/ui-race-treasure-check.js"` — chạy lại qua npm đúng **18/18**.
-4. **Sửa chú thích sai vỏ trong chính cổng:** đầu tệp vẫn hướng dẫn `npx electron . --remote-debugging-port=…`
-   (app là Tauri/WebView2) → nay ghi lệnh Tauri + biến môi trường, kèm câu đối chứng âm để lần sau khỏi đoán.
-5. **Đóng hai dòng nợ sai trong `docs/ROADMAP.md`** (#207a, #208d): nay chỉ còn các dụng cụ `tests/manual/` (nợ
-   #203e) là chưa có lệnh.
-
-**Lệnh đã chạy:** cổng `18/18` (hai lần, trước và sau khi đăng ký) · đối chứng âm `17/18` · `check:ui-test-syntax`
-**92 tệp, 0 lỗi** · `npm run check` sạch · `npm test` **132/132**.
-
-**Còn mở:** cổng này mới đo ở viewport CDP (một máy), **chưa** đo trên máy chiếu thật — nợ #207b/c giữ nguyên.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#469** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#471** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 8 | 82 | #401–#466 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 8 | 84 | #401–#468 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#469):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#471):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

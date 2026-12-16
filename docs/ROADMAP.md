@@ -47,6 +47,16 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Đóng gói MSIX cho Microsoft Store (#471, 2026-12-15)
+
+- **Tauri 2 không có đích MSIX** ⇒ `scripts/build-msix.js` (`npm run msix:build`) dựng gói bằng `makeappx.exe`,
+  kiểu `packagedClassicApp` + `runFullTrust`, chỉ khai `runFullTrust`.
+- **Identity/publisher là tham số** lấy từ Partner Center; dùng giá trị mẫu thì script **cảnh báo**.
+- **Đo được:** `makeappx pack` **OK** (23,22 MiB) · `unpack` vòng lại đủ tệp · exe trong gói **0.5.12** · exe giải
+  nén từ gói **chạy thật** (tạo `edugame.sqlite`, `settings.json`, `logs`).
+- **Chưa cài thử**: `signtool` ký MSIX lỗi `0x8007000b` trên máy này (ký `.exe` thì được) ⇒ `Add-AppxPackage` chưa
+  chạy. Hướng dẫn: `docs/MSIX_STORE.md`.
+
 ## Pager trang Giáo án dính đáy cột cuộn (#469, 2026-12-15)
 
 - **Triệu chứng đo được:** phân trang #122 **có** nhưng pager nằm ở **y=2326** trong cửa sổ **700px** (12 thẻ cao

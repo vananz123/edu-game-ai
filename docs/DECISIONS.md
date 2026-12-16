@@ -7247,3 +7247,25 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   chuỗi lệnh dài.
 - **Điều không đổi:** chưa cài trên máy thứ hai, chưa thử `/S` — khoảng trống của cả dòng 0.5.x, ghi rõ trong
   `docs/releases/v0.5.12.md` thay vì coi là đã xong.
+
+## #471 — MSIX cho Microsoft Store: tự dựng bằng `makeappx`, và không tự ký khi chưa ký được
+
+- **Bối cảnh:** Tauri 2 **không có** đích MSIX (chỉ NSIS `.exe` và WiX `.msi` — xem tài liệu chính thức
+  v2.tauri.app/distribute/microsoft-store, ở đó họ hướng dẫn nộp kiểu liên kết tới bộ cài EXE). Muốn nộp đúng gói
+  MSIX thì phải tự dựng.
+- **Quyết định 1: dựng bằng `makeappx.exe` của Windows SDK, kiểu `packagedClassicApp` + `runFullTrust`.** Script
+  `scripts/build-msix.js` (`npm run msix:build`) lấy **đúng exe release đã dựng** (không dựng lại), thêm manifest +
+  5 logo + 3 DLL VC runtime. Tauri không tham gia — nên không lệ thuộc bản Tauri có hỗ trợ MSIX hay không.
+- **Quyết định 2: manifest chỉ khai `runFullTrust`, KHÔNG khai `internetClient`.** Full-trust đã gọi mạng được; khai
+  thêm capability chỉ làm Store tự đặt câu hỏi quyền riêng tư và đòi URL chính sách cho một thứ không cần.
+- **Quyết định 3: identity/publisher là THAM SỐ, có cảnh báo khi dùng giá trị mẫu.** Ba giá trị đó phải khớp
+  Product identity trong Partner Center; gói mẫu chỉ để thử cục bộ. Script **không** im lặng xuất một gói trông
+  như nộp được.
+- **Quyết định 4: không ký gói nộp Store.** Store ký lại; chỉ khi muốn cài thử mới cần `--sign`. Trên máy này
+  `signtool` ký **được** `.exe` nhưng ký **MSIX** báo `0x8007000b` — nên bước cài thử `Add-AppxPackage` **chưa làm
+  được**. Thà ghi rõ chưa cài được còn hơn nói "MSIX chạy rồi" dựa trên một gói chưa từng cài.
+- **Đã đo được:** `makeappx pack` OK (23,22 MiB) · `unpack` vòng lại đủ 9 tệp + manifest · `ProductVersion` trong
+  gói 0.5.12 · **exe giải nén từ gói chạy thật** (trang render, tạo `edugame.sqlite`/`settings.json`/`logs`).
+- **Hệ quả người dùng cần biết:** bản MSIX chạy trong hộp cách ly dữ liệu của Windows nên **không thấy** thư viện
+  của bản NSIS trên cùng máy. Ứng dụng không tự cập nhật (chỉ kiểm tra phiên bản + mở trang phát hành), nên không
+  phạm chính sách 10.2.5 của Store.

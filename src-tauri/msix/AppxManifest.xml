@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mẫu manifest MSIX cho EduGame Studio — `scripts/build-msix.js` thay các chỗ `__...__` rồi đóng gói.
+
+  Vì sao viết tay: Tauri 2 chỉ sinh bộ cài NSIS (.exe) và WiX MSI (.msi); KHÔNG có đích MSIX.
+  Muốn lên Microsoft Store thì phải tự dựng gói bằng `makeappx.exe` (Windows SDK) — xem
+  docs/MSIX_STORE.md.
+
+  Ba giá trị phải lấy từ Partner Center (Product management → Product identity) và dán vào lúc
+  dựng: __IDENTITY_NAME__, __PUBLISHER__, __PUBLISHER_DISPLAY_NAME__. Gói có ba giá trị này không
+  khớp bản đăng ký thì Store từ chối.
+
+  `runFullTrust` là bắt buộc với ứng dụng Win32 đóng gói kiểu "packagedClassicApp": thiếu nó
+  makeappx hoặc Store sẽ từ chối, vì exe chạy ngoài AppContainer.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="__IDENTITY_NAME__"
+    Publisher="__PUBLISHER__"
+    Version="__VERSION4__"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>__DISPLAY_NAME__</DisplayName>
+    <PublisherDisplayName>__PUBLISHER_DISPLAY_NAME__</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>__DESCRIPTION__</Description>
+  </Properties>
+
+  <Dependencies>
+    <!-- Windows 10 1809 (17763) trở lên; MaxVersionTested chỉ là mức đã thử, không phải yêu cầu. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="vi-VN" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <!-- EntryPoint="Windows.FullTrustApplication": ứng dụng Win32 thường, chạy ngoài AppContainer. -->
+    <Application Id="EduGameStudio" Executable="__EXECUTABLE__" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="__DISPLAY_NAME__"
+        Description="__DESCRIPTION__"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square310x310Logo="Assets\Square310x310Logo.png" ShortName="EduGame" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <!-- Chỉ `runFullTrust`: ứng dụng full-trust vốn đã gọi mạng được, nên KHÔNG khai `internetClient`
+       (khai thêm chỉ làm Store hỏi về quyền riêng tư mà không đổi gì). -->
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
