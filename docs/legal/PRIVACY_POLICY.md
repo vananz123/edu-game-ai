@@ -2,9 +2,6 @@
 
 **Last updated: 17 December 2026**
 
-<!-- NOTE (remove this comment before publishing): replace __CONTACT_EMAIL__ with a real address you
-     monitor — Microsoft Store requires a working privacy-policy contact. -->
-
 EduGame Studio ("the App") is a Windows desktop application that helps teachers turn lesson plans and
 documents into educational games. It is published by **VANAN** ("we", "us"), who is the data controller for
 the information described below.
@@ -114,7 +111,7 @@ when required by law.
 - **On-device data** stays until you delete it in the App or uninstall the App.
 - **Account, usage counters and order records** are kept while your account is active and afterwards only for
   as long as needed for accounting/tax obligations.
-- **Deleting your account:** email us at **__CONTACT_EMAIL__** from the address linked to your account. We
+- **Deleting your account:** email us at dovanan.bth2017@gmail.com from the address linked to your account. We
   delete your account data (email, usage counters, sign-in record) within **30 days**, except order records
   we must keep for accounting/tax purposes, and reply to confirm.
 
@@ -146,7 +143,7 @@ You may ask us to:
 - withdraw consent for cloud features (you can keep using the App offline without an account);
 - complain to your competent data-protection authority.
 
-Contact us at **__CONTACT_EMAIL__**. We answer within 30 days.
+Contact us at dovanan.bth2017@gmail.com. We answer within 30 days.
 
 ---
 
@@ -161,4 +158,4 @@ you accept the updated policy.
 ## 10. Contact
 
 **VANAN** — developer of EduGame Studio
-Email: **__CONTACT_EMAIL__**
+Email: dovanan.bth2017@gmail.com

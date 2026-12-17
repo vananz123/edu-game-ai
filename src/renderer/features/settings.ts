@@ -76,7 +76,8 @@ async function saveSettings() {
       localModelId: state.settings.ai?.localModelId
     };
   }
-  toast('Đã lưu cài đặt.');
+  if (typeof applyLocale === 'function') applyLocale(state.settings && state.settings.preferences && state.settings.preferences.language);
+  toast(typeof t === 'function' ? t('toast.settingsSaved') : 'Đã lưu cài đặt.');
   if (state.page === 'settings') render();
 }
 /**

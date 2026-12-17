@@ -176,6 +176,11 @@ document.addEventListener('click', event => {
 window.addEventListener('scroll', () => {
   if (typeof closeGameMenus === 'function') closeGameMenus();
 }, true);
+// #474: đổi ngôn ngữ áp dụng NGAY (không đợi bấm "Lưu cài đặt") vì chính nhãn nút Lưu cũng đổi theo.
+document.addEventListener('change', event => {
+  const target = event.target;
+  if (target && target.id === 'settingLanguage' && typeof setLocale === 'function') setLocale(target.value);
+});
 window.addEventListener('resize', () => {
   if (typeof closeGameMenus === 'function') closeGameMenus();
 });
@@ -184,6 +189,9 @@ window.addEventListener('resize', () => {
     state.db = await desktop.call('getLibrary');
     state.settings = await desktop.call('getSettings');
     applyTheme(state.settings && state.settings.preferences && state.settings.preferences.theme);
+    // #474: ngôn ngữ áp TRƯỚC lần vẽ đầu, cùng lý do với theme — nếu không, thanh bên nhá tiếng Việt
+    // rồi mới đổi sang ngôn ngữ đã chọn.
+    if (typeof applyLocale === 'function') applyLocale(state.settings && state.settings.preferences && state.settings.preferences.language);
     // DECISIONS #161: the static shell (sidebar) carries `data-icon` hooks instead
     // of emoji, because index.html cannot call uiIcon(). Painted before the first
     // render() so no chrome ever flashes an unpainted placeholder.

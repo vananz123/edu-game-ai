@@ -7269,3 +7269,24 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
 - **Hệ quả người dùng cần biết:** bản MSIX chạy trong hộp cách ly dữ liệu của Windows nên **không thấy** thư viện
   của bản NSIS trên cùng máy. Ứng dụng không tự cập nhật (chỉ kiểm tra phiên bản + mở trang phát hành), nên không
   phạm chính sách 10.2.5 của Store.
+
+## #474 — i18n cho renderer: lớp dịch tối giản, thiếu khoá thì rơi về tiếng Việt, và KHÔNG dịch dữ liệu người dùng
+
+- **Phạm vi bước đầu, nói thẳng:** renderer có ~4.000 chuỗi tiếng Việt. Không thể dịch hết trong một lượt, nên
+  bước này dựng **cơ chế** + dịch **thanh điều hướng và tab Giao diện của Cài đặt**; chỗ chưa dịch **giữ tiếng
+  Việt** (có ghi chú ngay trong Cài đặt). Mở rộng từng trang sau, không phải viết lại kiến trúc.
+- **Cơ chế:** `renderer/shared/i18n.ts` (plain global script, nạp ngay sau `shared.js`) với `t(key, vars)`,
+  `i18nText(key, fallback)` (chuỗi Việt dự phòng tại chỗ gọi), `applyLocale`, `setLocale`. Chữ tĩnh trong
+  `index.html` mang `data-i18n` để `applyLocale` dịch — không thay `index.html` bằng template JS.
+- **Thiếu khoá ở ngôn ngữ đang chọn ⇒ rơi về `vi`; thiếu ở cả `vi` ⇒ trả chính khoá.** Không in `undefined` ra màn
+  hình. Có test đỏ nếu bộ khoá của một ngôn ngữ lệch bộ khoá của `vi`.
+- **Ngôn ngữ:** Tiếng Việt (mặc định), English, 简体中文, 日本語, 한국어, ไทย. Đặt ở
+  `settings.preferences.language`; đổi **áp dụng ngay** (`change` uỷ quyền ở `document`) vì chính nhãn nút Lưu đổi
+  theo — không bắt người dùng bấm Lưu mới thấy.
+- **`setLocale` ghi `preferences` ĐẦY ĐỦ (spread)** — vì `saveSettings` ở Rust **thay** cả object `preferences`
+  chứ không trộn từng khoá (#447). Thiếu spread là một lần đổi ngôn ngữ xoá sạch `theme`/`sound`.
+- **KHÔNG dịch dữ liệu người dùng:** tên tệp giáo án, nội dung giáo án, tên trò chơi người dùng đặt — đó là nội
+  dung, không phải chữ giao diện. Chỉ dịch chữ của sản phẩm.
+- **Đo:** cổng `npm run check:language-ui` **15/15** (đổi sang en/ja/zh/ko/th đổi đúng chữ, ghi settings, giữ
+  `theme`/`sound`, về lại vi). Đối chứng âm (`applyLocale` thành no-op) **8/15**. Mở lại app sau khi chọn English:
+  `html lang=en`, thanh bên "Game library" — nhớ đúng.

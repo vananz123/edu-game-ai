@@ -82,13 +82,19 @@ function settingsProviderCard(provider, inputCls, labelCls, hintCls, btnSecondar
  * failure than a separate window or an abbreviated label.
  */
 const SETTINGS_TABS = [
-  { id: 'ai', icon: 'bot', tab: 'Nhà cung cấp AI', title: 'Nhà cung cấp AI' },
-  { id: 'teaching', icon: 'palette', tab: 'Phong cách', title: 'Phong cách giảng dạy' },
-  { id: 'interface', icon: 'settings', tab: 'Giao diện', title: 'Giao diện' },
-  { id: 'tasks', icon: 'list-checks', tab: 'Tác vụ', title: 'Tác vụ dùng AI' },
-  { id: 'diagnostics', icon: 'stethoscope', tab: 'Chẩn đoán', title: 'Chẩn đoán trực trặc (log)' },
-  { id: 'about', icon: 'info', tab: 'Giới thiệu', title: 'Giới thiệu và cập nhật' }
+  { id: 'ai', icon: 'bot', tab: 'Nhà cung cấp AI', title: 'Nhà cung cấp AI', i18n: 'settings.tab.ai' },
+  { id: 'teaching', icon: 'palette', tab: 'Phong cách', title: 'Phong cách giảng dạy', i18n: 'settings.tab.teaching' },
+  { id: 'interface', icon: 'settings', tab: 'Giao diện', title: 'Giao diện', i18n: 'settings.tab.interface' },
+  { id: 'tasks', icon: 'list-checks', tab: 'Tác vụ', title: 'Tác vụ dùng AI', i18n: 'settings.tab.tasks' },
+  { id: 'diagnostics', icon: 'stethoscope', tab: 'Chẩn đoán', title: 'Chẩn đoán trực trặc (log)', i18n: 'settings.tab.diagnostics' },
+  { id: 'about', icon: 'info', tab: 'Giới thiệu', title: 'Giới thiệu và cập nhật', i18n: 'settings.tab.about' }
 ];
+
+/** #474: nhãn tab theo ngôn ngữ đang chọn — `i18n` thiếu thì trả nhãn Việt đã viết trong bảng. */
+function settingsTabText(tab, field) {
+  if (typeof t !== 'function' || !tab || !tab.i18n) return tab ? tab[field] : '';
+  return t(tab.i18n);
+}
 
 const SETTINGS_SECTION_IDS = SETTINGS_TABS.map(tab => tab.id);
 
@@ -119,7 +125,7 @@ const SETTINGS_AI_TABS = [
 function settingsTabStripHtml(cfg) {
   return `<div class="${cfg.cls} settings-tablist flex items-center gap-1 flex-wrap" role="tablist" aria-label="${escapeHtml(cfg.ariaLabel)}">`
     + cfg.tabs.map(tab => `<button type="button" role="tab" id="${cfg.idPrefix}-${tab.id}" class="settings-tab" data-${cfg.attr}="${tab.id}" aria-selected="${cfg.selected === tab.id ? 'true' : 'false'}" aria-controls="${cfg.panelPrefix}-${tab.id}" tabindex="${cfg.selected === tab.id ? '0' : '-1'}">`
-      + `<span>${tab.icon ? `<span class="mr-1 text-[#5f6a7d]" data-icon="${tab.icon}" data-icon-size="14"></span>` : ''}${escapeHtml(tab.tab)}</span>${tab.chip || ''}</button>`).join('')
+      + `<span>${tab.icon ? `<span class="mr-1 text-[#5f6a7d]" data-icon="${tab.icon}" data-icon-size="14"></span>` : ''}${escapeHtml(settingsTabText(tab, 'tab'))}</span>${tab.chip || ''}</button>`).join('')
     + '</div>';
 }
 
@@ -138,7 +144,7 @@ function settingsTabStripHtml(cfg) {
  */
 function settingsPanelHeader(tab, chipHtml) {
   return `<div class="flex items-center justify-between gap-3 flex-wrap mb-3">
-    <h3 class="m-0 text-[15px] font-bold flex items-center gap-[7px]">${tab.icon ? `<span data-icon="${tab.icon}" data-icon-size="15"></span>` : ''}${escapeHtml(tab.title)}</h3>
+    <h3 class="m-0 text-[15px] font-bold flex items-center gap-[7px]">${tab.icon ? `<span data-icon="${tab.icon}" data-icon-size="15"></span>` : ''}${escapeHtml(settingsTabText(tab, 'title'))}</h3>
     ${chipHtml ? `<div class="flex items-center gap-1.5 flex-wrap">${chipHtml}</div>` : ''}
   </div>`;
 }
@@ -407,40 +413,50 @@ function renderSettings() {
         <div class="grid gap-4">
           <div class="grid grid-cols-3 gap-3">
             <div class="field">
-              <label class="${labelCls}">GIAO DIỆN</label>
+              <label class="${labelCls}">${i18nText('settings.theme', 'GIAO DIỆN')}</label>
               <select id="settingTheme" class="${inputCls}">
-                <option value="light" ${state.settings.preferences?.theme==='light'||!state.settings.preferences?.theme?'selected':''}>Sáng</option>
-                <option value="dark" ${state.settings.preferences?.theme==='dark'?'selected':''}>Tối</option>
-                <option value="system" ${state.settings.preferences?.theme==='system'?'selected':''}>Theo hệ thống</option>
+                <option value="light" ${state.settings.preferences?.theme==='light'||!state.settings.preferences?.theme?'selected':''}>${i18nText('settings.theme.light', 'Sáng')}</option>
+                <option value="dark" ${state.settings.preferences?.theme==='dark'?'selected':''}>${i18nText('settings.theme.dark', 'Tối')}</option>
+                <option value="system" ${state.settings.preferences?.theme==='system'?'selected':''}>${i18nText('settings.theme.system', 'Theo hệ thống')}</option>
               </select>
             </div>
             <div class="field">
-              <label class="${labelCls}">ĐỐI TƯỢNG NGƯỜI CHƠI</label>
-              <select id="settingAudience" class="${inputCls}">
-                <option value="child" ${audience==='child'?'selected':''}>Trẻ em · chữ to, bo tròn</option>
-                <option value="teen" ${audience==='teen'?'selected':''}>Học sinh · mặc định</option>
-                <option value="adult" ${audience==='adult'?'selected':''}>Người lớn · tiết chế</option>
+              <label class="${labelCls}">${i18nText('settings.language', 'NGÔN NGỮ')}</label>
+              <select id="settingLanguage" class="${inputCls}">
+                ${I18N_LANGUAGES.map(lang => `<option value="${lang.code}" ${currentLocale() === lang.code ? 'selected' : ''}>${escapeHtml(lang.label)}</option>`).join('')}
               </select>
             </div>
-            <div class="flex flex-col gap-3 pt-5">
+            <div class="field">
+              <label class="${labelCls}">${i18nText('settings.audience', 'ĐỐI TƯỢNG NGƯỜI CHƠI')}</label>
+              <select id="settingAudience" class="${inputCls}">
+                <option value="child" ${audience==='child'?'selected':''}>${i18nText('settings.audience.child', 'Trẻ em · chữ to, bo tròn')}</option>
+                <option value="teen" ${audience==='teen'?'selected':''}>${i18nText('settings.audience.teen', 'Học sinh · mặc định')}</option>
+                <option value="adult" ${audience==='adult'?'selected':''}>${i18nText('settings.audience.adult', 'Người lớn · tiết chế')}</option>
+              </select>
+            </div>
+          </div>
+          <div class="${hintCls}">${i18nText('settings.languageHint', 'Áp dụng cho thanh điều hướng và Cài đặt trước; phần nội dung chưa dịch sẽ giữ tiếng Việt.')}</div>
+          <div class="grid grid-cols-3 gap-3">
+            <div></div>
+            <div class="flex flex-col gap-3">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="text-[#4f5a6e] dark:text-[#94a3b8]" data-icon="type" data-icon-size="15"></span>
-                  <span class="text-[12px] font-semibold text-[#1e293b] dark:text-[#f1f5f9]">Chữ lớn khi chơi</span>
+                  <span class="text-[12px] font-semibold text-[#1e293b] dark:text-[#f1f5f9]">${i18nText('settings.largeText', 'Chữ lớn khi chơi')}</span>
                 </div>
                 <input type="checkbox" class="switch" id="settingLargeText" ${state.settings.preferences?.largeText!==false?'checked':''}>
               </div>
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="text-[#4f5a6e] dark:text-[#94a3b8]" data-icon="volume-2" data-icon-size="15"></span>
-                  <span class="text-[12px] font-semibold text-[#1e293b] dark:text-[#f1f5f9]">Âm thanh</span>
+                  <span class="text-[12px] font-semibold text-[#1e293b] dark:text-[#f1f5f9]">${i18nText('settings.sound', 'Âm thanh')}</span>
                 </div>
                 <input type="checkbox" class="switch" id="settingSound" ${state.settings.preferences?.sound!==false?'checked':''}>
               </div>
             </div>
           </div>
 
-          <div class="text-[12px] font-bold text-[#1e293b] dark:text-[#f1f5f9]">Dữ liệu trên máy</div>
+          <div class="text-[12px] font-bold text-[#1e293b] dark:text-[#f1f5f9]">${i18nText('settings.dataOnDevice', 'Dữ liệu trên máy')}</div>
           <div class="grid grid-cols-2 gap-3">
             <div class="p-3 bg-[#f8fafc] dark:bg-[#151a30] rounded-lg border border-[#f1f5f9] dark:border-[#2a324b]">
               <strong class="text-[12px] text-[#1e293b] dark:text-[#f1f5f9] flex items-center gap-[6px] mb-1"><span data-icon="lock" data-icon-size="13"></span> Quyền riêng tư</strong>
@@ -507,8 +523,8 @@ function renderSettings() {
       <!-- Nút Lưu cài đặt — sticky. Thẻ nền phẳng (tím nhạt, tự lật theo theme qua bảng
            dịch hex của shell.css) thay cho gradient trước đây. -->
       <section class="bg-[#f8f7ff] border border-[#e4e0ff] rounded-xl p-4">
-        <h3 class="text-[13px] font-bold text-[#1e293b] m-0 mb-2">Lưu thay đổi</h3>
-        <button class="btn btn-primary w-full" id="saveSettingsBtn"><span data-icon="save" data-icon-size="14"></span> Lưu cài đặt</button>
+        <h3 class="text-[13px] font-bold text-[#1e293b] m-0 mb-2">${i18nText('settings.save', 'Lưu thay đổi')}</h3>
+        <button class="btn btn-primary w-full" id="saveSettingsBtn"><span data-icon="save" data-icon-size="14"></span> ${i18nText('settings.save', 'Lưu cài đặt')}</button>
       </section>
 
       <!-- Tóm tắt cấu hình -->

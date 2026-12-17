@@ -8,6 +8,42 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #474 — Chuyển đổi ngôn ngữ: cơ chế i18n + 6 ngôn ngữ (thanh điều hướng & Cài đặt trước)
+
+**Yêu cầu:** "tạo thêm cơ chế chuyển đổi ngôn ngữ và vài ngôn ngữ phổ biến".
+
+**Đã thêm**
+- `src/renderer/shared/i18n.ts` — global script nạp ngay sau `shared.js`: `t(key, vars)`, `i18nText(key, fallback)`,
+  `currentLocale()`, `applyLocale()`, `setLocale()`; bảng `I18N_LANGUAGES` và `I18N_PACKS`.
+- **6 ngôn ngữ:** Tiếng Việt (mặc định) · English · 简体中文 · 日本語 · 한국어 · ไทย (30 khoá mỗi ngôn ngữ).
+- `src/index.html`: 8 nhãn thanh điều hướng mang `data-i18n`; nạp `renderer/shared/i18n.js`.
+- Ô chọn **NGÔN NGỮ** trong Cài đặt → Giao diện (đổi là áp dụng ngay, ghi `settings.preferences.language`).
+- Nhãn tab Cài đặt + các nhãn trong tab Giao diện đi qua `i18nText` (có chuỗi Việt dự phòng).
+- `tests/unit/i18n.test.ts` — bộ khoá mọi ngôn ngữ phải **trùng khít** `vi`; thiếu khoá thì rơi về `vi`; mã lạ ⇒
+  `vi`; `applyLocale` đặt `<html lang>` đúng thẻ BCP-47.
+- Cổng `tests/ui/ui-language-switch-check.js` → `npm run check:language-ui`.
+
+**Phạm vi dịch bước đầu (nói rõ):** thanh điều hướng + nhãn tab/label của Cài đặt trước. Renderer còn ~4.000 chuỗi
+tiếng Việt ở các trang Bài học/Trò chơi/… — chúng **giữ tiếng Việt** (rơi về `vi`), và Cài đặt có dòng ghi chú
+điều đó. Không dịch dữ liệu người dùng (tên tệp, nội dung giáo án, tên trò chơi).
+
+**Lệnh đã chạy**
+- `npm run check` sạch · `npm test` **133/133** (thêm `i18n.test.ts`) · `check:renderer-globals` 0 · `npm run build`
+  → `npm run build:tauri` (216 tệp) → `cargo tauri build --no-bundle`.
+- `node tests/ui/ui-language-switch-check.js 9476` → **15/15** (en/ja/zh/ko/th đổi đúng chữ, ghi settings, giữ
+  `theme`/`sound`, về lại vi).
+- **Đối chứng âm:** ép `applyLocale` thành no-op → **8/15** (đỏ đúng các kiểm tra chữ trên thanh điều hướng).
+- **Mở lại app:** sau khi chọn English và tắt/mở lại, `html lang=en`, thanh bên "Game library" — nhớ đúng.
+
+**Còn kẹt từ lượt trước (không do #474):** `docs/legal/PRIVACY_POLICY.md` người dùng đã điền email liên hệ — đã
+đồng bộ sang `privacy-policy.html` (bản HTML hết `__CONTACT_EMAIL__`).
+
+**Chưa kiểm:** chưa đo chữ dài của tiếng Đức/Nga (không có trong danh sách); chưa xem bằng mắt trạng thái trộn
+Việt–Anh trên các trang khác ngoài Cài đặt (ảnh `tests/ui/shots/i18n-settings-en.png` cho thấy giao diện Cài đặt
+vẫn sạch, có dòng các mục còn tiếng Việt là đúng thiết kế).
+
+
+
 ### #473 — Văn bản chính sách bảo mật tiếng Anh cho Microsoft Store
 
 **Đã thêm:** `docs/legal/PRIVACY_POLICY.md` (nguồn) + `docs/legal/privacy-policy.html` (bản một tệp, CSS nhúng,
@@ -28,8 +64,6 @@ lộ ký hiệu Markdown.
 
 **Chưa chạy lại cổng mã** — không đụng mã, cấu hình hay phiên bản.
 
-
-
 ### #472 — Dựng lại MSIX bằng Product identity thật (`VANAN.edugamestudio`)
 
 **Ba giá trị chủ dự án đưa** (Partner Center → Product identity): Name `VANAN.edugamestudio` · Publisher
@@ -47,45 +81,18 @@ chỉ `runFullTrust`.
 **Chưa kiểm (giữ nguyên từ #471):** chưa cài thử bằng `Add-AppxPackage` (signtool ký MSIX lỗi `0x8007000b` trên
 máy này); gói chưa được Store chứng nhận.
 
-### #471 — Đóng gói MSIX cho Microsoft Store (Tauri 2 không có đích này)
-
-**Yêu cầu:** đóng gói thành `.msix` để đưa lên Windows Store.
-
-**Đã thêm**
-- `src-tauri/msix/AppxManifest.xml` — mẫu manifest, kiểu `packagedClassicApp`, **chỉ** `runFullTrust` (không khai
-  `internetClient` để khỏi kéo về câu hỏi quyền riêng tư).
-- `scripts/build-msix.js` + `npm run msix:build` — phiên bản 4 phần số, chép exe + 3 DLL VC runtime + 5 logo, thay
-  chỗ trống, gọi `makeappx.exe` (Windows SDK 10.0.26100). Identity/publisher là **tham số**; dùng giá trị mẫu thì
-  **cảnh báo** là gói không nộp được.
-- `src-tauri/icons/Wide310x150Logo.png` — logo ngói rộng (sinh từ icon trên nền tím thương hiệu).
-- `docs/MSIX_STORE.md` — cách lấy ba giá trị từ Partner Center, dựng gói, nộp Store, và những điều phải biết
-  (dữ liệu trong hộp cách ly — bản Store **không thấy** thư viện của bản NSIS; không tự cập nhật; WebView2).
-
-**Đã đo**
-- `npm run msix:build` → `EduGame-Studio-0.5.12-x64.msix` **23,22 MiB** (24.343.186 B); `makeappx unpack` vòng lại
-  đủ 9 tệp + `AppxManifest.xml` + blockmap + `[Content_Types].xml`; `ProductVersion` trong gói = **0.5.12**.
-- **Exe giải nén từ gói chạy thật:** trang render (readyState complete, 4 khối nội dung, `desktop` facade có),
-  tạo `edugame.sqlite` + `settings.json` + `logs`.
-
-**Chưa kiểm (nói thẳng)** — **chưa cài thử** bằng `Add-AppxPackage`: `signtool` của SDK ký **được** `.exe` nhưng ký
-**MSIX** báo `0x8007000b` (đã thử cert `/sha1`, PFX, có/không timestamp, cert 2048-bit SHA256 — cùng lỗi), nên
-không có bản ký để cài. Gói hợp lệ theo `makeappx` và nội dung chạy được khi giải nén, nhưng **chưa chứng minh ở
-dạng đã cài**. Khi nộp Store, Microsoft ký lại nên không cần ký ở máy.
-
-**Lệnh đã chạy:** `npm run check` sạch · `check:ui-test-syntax` 93 tệp · `node scripts/build-msix.js` (thành công).
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#473** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#474** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 8 | 86 | #401–#470 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 8 | 87 | #401–#471 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#473):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#474):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

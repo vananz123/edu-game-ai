@@ -47,6 +47,15 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Chuyển đổi ngôn ngữ (i18n) — cơ chế + 6 ngôn ngữ (#474, 2026-12-17)
+
+- `renderer/shared/i18n.ts` (`t`, `i18nText`, `applyLocale`, `setLocale`); chữ tĩnh trong `index.html` mang
+  `data-i18n`. Ngôn ngữ: vi · en · zh · ja · ko · th; lưu ở `settings.preferences.language`, đổi áp dụng ngay.
+- Dịch bước đầu: **thanh điều hướng + tab/label Giao diện của Cài đặt**. Phần còn lại giữ tiếng Việt (có ghi chú
+  trong Cài đặt).
+- **Đo:** `npm run check:language-ui` **15/15**; đối chứng âm **8/15**; mở lại app nhớ `en` (`lang=en`,
+  "Game library"). Unit `tests/unit/i18n.test.ts` (bộ khoá mọi ngôn ngữ phải trùng `vi`).
+
 ## Đóng gói MSIX cho Microsoft Store (#471, 2026-12-15)
 
 - **Tauri 2 không có đích MSIX** ⇒ `scripts/build-msix.js` (`npm run msix:build`) dựng gói bằng `makeappx.exe`,
