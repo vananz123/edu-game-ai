@@ -7290,3 +7290,20 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
 - **Đo:** cổng `npm run check:language-ui` **15/15** (đổi sang en/ja/zh/ko/th đổi đúng chữ, ghi settings, giữ
   `theme`/`sound`, về lại vi). Đối chứng âm (`applyLocale` thành no-op) **8/15**. Mở lại app sau khi chọn English:
   `html lang=en`, thanh bên "Game library" — nhớ đúng.
+
+## #475 — Dịch trang Thư viện + khung hộp chơi: nhãn hiển thị đi qua `i18nText`, và một cái bẫy test
+
+- **Đã dịch thêm 41 khoá** (mỗi khoá 6 ngôn ngữ) cho trang **Thư viện** (tiêu đề, ô tìm, bộ lọc 5 loại, số trò chơi,
+  nhập gói .egame, thanh chọn, pager, trạng thái rỗng) + **thẻ trò chơi** (`gameCard`: chơi ngay, chơi LAN, chỉnh
+  sửa, xuất, xoá, chip môn/lớp/số câu, cách chơi, mô tả mặc định) + **5 tên loại trò chơi** (`templateLabel`) +
+  **khung đầu hộp chơi** (phím tắt, Trình chiếu, đóng). Tổng từ 30 → **71 khoá** mỗi ngôn ngữ.
+- **Tên loại trò chơi:** giữ bảng chữ Việt nguyên dạng `loại: 'nhãn'` trong `TEMPLATE_LABELS_VI`, khoá dịch ở bảng
+  riêng — vì cổng `ui-identity.test` ghim chính chữ hoa/thường ở bảng đó từ #307. Đổi thẳng sang mảng `[khoá, chữ]`
+  làm cổng đỏ; sửa lại thành hai bảng là vừa dịch được vừa giữ ghim cũ.
+- **`i18nText(khoá, chữ Việt dự phòng, vars)`** là cách gọi chuẩn trong template: thiếu khoá ở cả hai bảng thì in
+  đúng chữ Việt cũ, không in khoá ra màn hình.
+- **Cổng `npm run check:library-i18n-ui`** **17/17**: một trò chơi tổng hợp, đọc nhãn tiếng Việt → đổi `en` → tiêu
+  đề/bộ lọc/thẻ/chip/nút/nhãn hộp chơi phải đổi chữ; về `vi` phải trở lại. **Đối chứng âm** (ép
+  `i18nText = (k, fb) => fb`) → **4/17**.
+- **Điều học được khi viết cổng:** đừng ghim số đếm tuyệt đối ("1 games") — hồ sơ cổng có sẵn một trò mẫu nên số
+  là 2; kiểm dạng `/^\d+ games$/`.

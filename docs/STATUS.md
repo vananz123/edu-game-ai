@@ -8,6 +8,28 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #475 — Dịch trang Thư viện + thẻ trò chơi + khung hộp chơi (41 khoá mới)
+
+**Đã thêm:** **41 khoá × 6 ngôn ngữ** (tổng 71): tiêu đề/ô tìm/bộ lọc/số trò chơi/nhập gói/thanh chọn/pager/trạng
+thái rỗng của Thư viện; thẻ trò chơi (`gameCard`); 5 tên loại trò chơi (`templateLabel`); khung đầu hộp chơi (phím
+tắt, Trình chiếu, đóng).
+
+**Đã sửa:** `pages/library.ts`, `shared.ts` (`templateLabel`, `gameCard`), `features/games/result-screen.ts` (play
+head). `templateLabel` giữ bảng chữ Việt nguyên dạng vì cổng `ui-identity.test` ghim chữ hoa/thường ở đó — thêm
+bảng khoá dịch riêng thay vì đổi cấu trúc (đổi xong cổng đỏ, đã sửa lại).
+
+**Cổng mới:** `tests/ui/ui-library-i18n-check.js` → `npm run check:library-i18n-ui` **17/17** (tạo 1 trò chơi tổng
+hợp, đọc tiếng Việt → `en` → mọi nhãn phải đổi → về `vi` lại). **Đối chứng âm:** ép `i18nText = (k, fb) => fb`
+→ **4/17**.
+
+**Lệnh đã chạy:** `npm run check` sạch · `npm test` **133/133** · `npm run build` → `build:tauri` (216 tệp) →
+`cargo tauri build --no-bundle` · `node tests/ui/ui-library-i18n-check.js 9477` 17/17 · đối chứng âm 4/17.
+
+**Còn lại (chưa dịch, vẫn tiếng Việt):** các trang/khối: Giáo án, Bài học trò chơi, Tạo trò chơi, Wizard, hộp
+chơi (thân từng trò: câu hỏi, đáp án, điểm), Lịch sử kết quả, Dự án của tôi, Cài đặt (phần lớn), thông báo/toast.
+
+
+
 ### #474 — Chuyển đổi ngôn ngữ: cơ chế i18n + 6 ngôn ngữ (thanh điều hướng & Cài đặt trước)
 
 **Yêu cầu:** "tạo thêm cơ chế chuyển đổi ngôn ngữ và vài ngôn ngữ phổ biến".
@@ -42,8 +64,6 @@ tiếng Việt ở các trang Bài học/Trò chơi/… — chúng **giữ tiế
 Việt–Anh trên các trang khác ngoài Cài đặt (ảnh `tests/ui/shots/i18n-settings-en.png` cho thấy giao diện Cài đặt
 vẫn sạch, có dòng các mục còn tiếng Việt là đúng thiết kế).
 
-
-
 ### #473 — Văn bản chính sách bảo mật tiếng Anh cho Microsoft Store
 
 **Đã thêm:** `docs/legal/PRIVACY_POLICY.md` (nguồn) + `docs/legal/privacy-policy.html` (bản một tệp, CSS nhúng,
@@ -64,35 +84,18 @@ lộ ký hiệu Markdown.
 
 **Chưa chạy lại cổng mã** — không đụng mã, cấu hình hay phiên bản.
 
-### #472 — Dựng lại MSIX bằng Product identity thật (`VANAN.edugamestudio`)
-
-**Ba giá trị chủ dự án đưa** (Partner Center → Product identity): Name `VANAN.edugamestudio` · Publisher
-`CN=ABC4998F-1A43-44C4-9048-665A9EB69929` · Publisher display name `VANAN` · Display name `EduGame Studio`.
-
-**Đã làm:** chạy lại `node scripts/build-msix.js` với ba giá trị trên (hết cảnh báo "identity mẫu"), giải nén kiểm
-lại manifest đúng từng trường, rồi chép gói ra ngoài thư mục dự án:
-`D:\Laptrinh\EduGame-Studio-0.5.12-x64.msix` — **24.343.230 B** (23,22 MiB), SHA-256 `b02e00b7bb7f9209…`.
-Ghi lại identity + lệnh dựng vào `docs/MSIX_STORE.md` để lần sau khỏi phải hỏi.
-
-**Đã kiểm:** `AppxManifest.xml` trong gói: `Name="VANAN.edugamestudio"`, `Publisher="CN=ABC4998F-…"`,
-`Version="0.5.12.0"`, `ProcessorArchitecture="x64"`, `PublisherDisplayName=VANAN`, `DisplayName=EduGame Studio`,
-chỉ `runFullTrust`.
-
-**Chưa kiểm (giữ nguyên từ #471):** chưa cài thử bằng `Add-AppxPackage` (signtool ký MSIX lỗi `0x8007000b` trên
-máy này); gói chưa được Store chứng nhận.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#474** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#475** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 8 | 87 | #401–#471 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 8 | 88 | #401–#472 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#474):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#475):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

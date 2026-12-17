@@ -47,6 +47,12 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Dịch trang Thư viện + hộp chơi (#475, 2026-12-18)
+
+- Thêm **41 khoá × 6 ngôn ngữ** (tổng 71): trang Thư viện, thẻ trò chơi, 5 tên loại trò chơi, khung đầu hộp chơi.
+- Cổng `npm run check:library-i18n-ui` **17/17**; đối chứng âm (`i18nText` trả chữ Việt) **4/17**.
+- Bẫy: `ui-identity.test` ghim bảng chữ Việt của `templateLabel` → giữ bảng Việt nguyên dạng, thêm bảng khoá dịch.
+
 ## Chuyển đổi ngôn ngữ (i18n) — cơ chế + 6 ngôn ngữ (#474, 2026-12-17)
 
 - `renderer/shared/i18n.ts` (`t`, `i18nText`, `applyLocale`, `setLocale`); chữ tĩnh trong `index.html` mang

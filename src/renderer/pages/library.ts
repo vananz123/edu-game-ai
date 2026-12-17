@@ -34,8 +34,8 @@ function libraryPagerHtml(page, total, pageSize = LIBRARY_PAGE_SIZE) {
     numbers.push(`<button type="button" class="min-w-[26px] h-[26px] rounded-[7px] border text-[12px] font-bold ${index === page ? 'border-[#6258e8] bg-[#6258e8] text-white' : 'border-[#e7eaf2] bg-white text-[#515c72] hover:border-[#c8c3ff]'}" data-action="library-page" data-page-index="${index}" aria-current="${index === page ? 'page' : 'false'}">${index + 1}</button>`);
   }
   return `<div class="flex items-center justify-between gap-[10px] mt-[14px] flex-wrap" data-library-pager>
-    <span class="text-[12px] text-[#5f6a7d]">Trang <b>${page + 1}</b>/${pages} · ${total} trò chơi · ${pageSize} mỗi trang</span>
-    <div class="flex gap-[6px] items-center">${button('<span data-icon="chevron-left" data-icon-size="12"></span> Trước', Math.max(0, page - 1), page === 0, 'libraryPrevBtn')}${numbers.join('')}${button('Sau <span data-icon="chevron-right" data-icon-size="12"></span>', Math.min(pages - 1, page + 1), page >= pages - 1, 'libraryNextBtn')}</div>
+    <span class="text-[12px] text-[#5f6a7d]">${i18nText('library.pager', 'Trang {page}/{pages} · {total} trò chơi · {size} mỗi trang', { page: page + 1, pages, total, size: pageSize })}</span>
+    <div class="flex gap-[6px] items-center">${button('<span data-icon="chevron-left" data-icon-size="12"></span> ' + escapeHtml(i18nText('library.prev', 'Trước')), Math.max(0, page - 1), page === 0, 'libraryPrevBtn')}${numbers.join('')}${button(escapeHtml(i18nText('library.next', 'Sau')) + ' <span data-icon="chevron-right" data-icon-size="12"></span>', Math.min(pages - 1, page + 1), page >= pages - 1, 'libraryNextBtn')}</div>
   </div>`;
 }
 
@@ -45,13 +45,13 @@ function librarySelectionBarHtml(pageGames, selected) {
   const allOnPage = pageGames.every(game => selected.has(game.id));
   return `<div class="lib-selbar" data-library-selection-bar>
     <label class="lib-selbar-all">
-      <input type="checkbox" id="librarySelectAll" class="lesson-check"${allOnPage ? ' checked' : ''} aria-label="Chọn tất cả trò chơi trong trang">
-      <span>Chọn tất cả trang này</span>
+      <input type="checkbox" id="librarySelectAll" class="lesson-check"${allOnPage ? ' checked' : ''} aria-label="${escapeHtml(i18nText('library.selectAllPage', 'Chọn tất cả trò chơi trong trang'))}">
+      <span>${i18nText('library.selectAllPage', 'Chọn tất cả trang này')}</span>
     </label>
     <div class="lib-selbar-actions">
-      <span class="lib-selbar-count" data-library-selected-count>${selected.size ? `Đã chọn ${selected.size} trò chơi` : 'Hoặc tick từng trò chơi để xoá nhiều cùng lúc'}</span>
-      <button type="button" class="btn btn-danger btn-small" id="libraryDeleteSelectedBtn" data-action="library-delete-selected"${selected.size ? '' : ' disabled'}><span data-icon="trash" data-icon-size="13"></span> Xoá đã chọn${selected.size ? ` (${selected.size})` : ''}</button>
-      <button type="button" class="lib-selbar-clear" id="libraryClearSelectionBtn" data-action="library-clear-selection"${selected.size ? '' : ' disabled'}>Bỏ chọn</button>
+      <span class="lib-selbar-count" data-library-selected-count>${selected.size ? escapeHtml(i18nText('library.selectedCount', 'Đã chọn {n} trò chơi', { n: selected.size })) : escapeHtml(i18nText('library.selectHint', 'Hoặc tick từng trò chơi để xoá nhiều cùng lúc'))}</span>
+      <button type="button" class="btn btn-danger btn-small" id="libraryDeleteSelectedBtn" data-action="library-delete-selected"${selected.size ? '' : ' disabled'}><span data-icon="trash" data-icon-size="13"></span> ${i18nText('library.deleteSelected', 'Xoá đã chọn')}${selected.size ? ` (${selected.size})` : ''}</button>
+      <button type="button" class="lib-selbar-clear" id="libraryClearSelectionBtn" data-action="library-clear-selection"${selected.size ? '' : ' disabled'}>${i18nText('library.clearSelection', 'Bỏ chọn')}</button>
     </div>
   </div>`;
 }
@@ -64,8 +64,8 @@ function librarySelectionBarHtml(pageGames, selected) {
 function libraryCardHtml(game, index, selected) {
   const id = escapeHtml(game.id);
   return `<div class="lib-item${selected ? ' is-selected' : ''}" data-library-item="${id}"${selected ? ' data-selected="true"' : ''}>
-    <label class="lib-card-check" title="Chọn trò chơi này">
-      <input type="checkbox" class="lesson-check" data-action="library-select" data-id="${id}"${selected ? ' checked' : ''} aria-label="Chọn ${escapeHtml(game.title || 'trò chơi')}">
+    <label class="lib-card-check" title="${escapeHtml(i18nText('library.selectOne', 'Chọn trò chơi này'))}">
+      <input type="checkbox" class="lesson-check" data-action="library-select" data-id="${id}"${selected ? ' checked' : ''} aria-label="${escapeHtml(i18nText('library.selectGame', 'Chọn {name}', { name: game.title || 'trò chơi' }))}">
     </label>
     ${gameCard(game, index, true)}
   </div>`;
@@ -76,12 +76,12 @@ function renderLibrary() {
   const selected = librarySelectedIds(state.db.games);
   const page = libraryCurrentPage(games.length);
   const pageGames = games.slice(page * LIBRARY_PAGE_SIZE, page * LIBRARY_PAGE_SIZE + LIBRARY_PAGE_SIZE);
-  return `<div class="page-head"><div class="page-head-title"><h1>Thư viện trò chơi</h1></div><div class="page-head-actions"><button class="btn btn-primary btn-small" data-page="create"><span data-icon="circle-plus" data-icon-size="14"></span> Tạo trò chơi</button></div></div>
+  return `<div class="page-head"><div class="page-head-title"><h1>${i18nText('nav.library', 'Thư viện trò chơi')}</h1></div><div class="page-head-actions"><button class="btn btn-primary btn-small" data-page="create"><span data-icon="circle-plus" data-icon-size="14"></span> ${i18nText('nav.create', 'Tạo trò chơi')}</button></div></div>
     <div class="lib-toolbar">
-      <div class="lib-search"><span data-icon="search" data-icon-size="14"></span><input id="librarySearch" placeholder="Tìm theo tên, môn học, lớp..." value="${escapeHtml(state.search)}"></div>
-      <select class="select lib-filter" id="templateFilter"><option value="all">Tất cả thể loại</option><option value="quiz" ${state.filter==='quiz'?'selected':''}>Đấu trường kiến thức</option><option value="scenario" ${state.filter==='scenario'?'selected':''}>Thử thách tình huống</option><option value="matching" ${state.filter==='matching'?'selected':''}>Ghép cặp kiến thức</option><option value="treasure-hunt" ${state.filter==='treasure-hunt'?'selected':''}>Giải mã kho báu</option><option value="race" ${state.filter==='race'?'selected':''}>Đường đua chinh phục</option></select>
-      <span class="lib-count">${games.length} trò chơi</span>
-      <button class="btn btn-secondary btn-small lib-import" data-action="import-game"><span data-icon="upload" data-icon-size="14"></span> Nhập gói .egame</button>
+      <div class="lib-search"><span data-icon="search" data-icon-size="14"></span><input id="librarySearch" placeholder="${escapeHtml(i18nText('library.searchPlaceholder', 'Tìm theo tên, môn học, lớp...'))}" value="${escapeHtml(state.search)}"></div>
+      <select class="select lib-filter" id="templateFilter"><option value="all">${i18nText('library.filterAll', 'Tất cả thể loại')}</option><option value="quiz" ${state.filter==='quiz'?'selected':''}>${i18nText('template.quiz', 'Đấu trường kiến thức')}</option><option value="scenario" ${state.filter==='scenario'?'selected':''}>${i18nText('template.scenario', 'Thử thách tình huống')}</option><option value="matching" ${state.filter==='matching'?'selected':''}>${i18nText('template.matching', 'Ghép cặp kiến thức')}</option><option value="treasure-hunt" ${state.filter==='treasure-hunt'?'selected':''}>${i18nText('template.treasure', 'Giải mã kho báu')}</option><option value="race" ${state.filter==='race'?'selected':''}>${i18nText('template.race', 'Đường đua chinh phục')}</option></select>
+      <span class="lib-count">${escapeHtml(i18nText('library.count', '{n} trò chơi', { n: games.length }))}</span>
+      <button class="btn btn-secondary btn-small lib-import" data-action="import-game"><span data-icon="upload" data-icon-size="14"></span> ${i18nText('library.import', 'Nhập gói .egame')}</button>
     </div>
-    ${games.length ? `${librarySelectionBarHtml(pageGames, selected)}<div class="lib-grid">${pageGames.map((g, i) => libraryCardHtml(g, page * LIBRARY_PAGE_SIZE + i, selected.has(g.id))).join('')}</div>${libraryPagerHtml(page, games.length)}` : emptyState('Không tìm thấy trò chơi','Thử từ khóa khác hoặc tạo trò chơi mới.','Tạo trò chơi','create')}`;
+    ${games.length ? `${librarySelectionBarHtml(pageGames, selected)}<div class="lib-grid">${pageGames.map((g, i) => libraryCardHtml(g, page * LIBRARY_PAGE_SIZE + i, selected.has(g.id))).join('')}</div>${libraryPagerHtml(page, games.length)}` : emptyState(i18nText('library.emptyTitle', 'Không tìm thấy trò chơi'), i18nText('library.emptyDesc', 'Thử từ khóa khác hoặc tạo trò chơi mới.'), i18nText('nav.create', 'Tạo trò chơi'), 'create')}`;
 }

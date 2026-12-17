@@ -169,9 +169,9 @@ function gameCard(game, index = 0, deletable = false) {
   // play mode; absent `gameplayMode` is classic (editorGameplayMode).
   const playMode = template === 'quiz' ? ((game.gameSetup && game.gameSetup.gameplayMode === 'house') ? 'house' : 'classic') : '';
   const playModeChip = playMode === 'house'
-    ? '<span class="lib-mode-pill is-house" data-play-mode="house" title="Cách chơi: Xây nhà — mỗi câu đúng dựng thêm một phần của ngôi nhà 3D">Cách chơi: Xây nhà</span>'
+    ? `<span class="lib-mode-pill is-house" data-play-mode="house" title="${escapeHtml(i18nText('card.modeHouse', 'Cách chơi: Xây nhà'))}">${escapeHtml(i18nText('card.modeHouse', 'Cách chơi: Xây nhà'))}</span>`
     : playMode === 'classic'
-      ? '<span class="lib-mode-pill" data-play-mode="classic" title="Cách chơi: Cổ điển — trả lời câu hỏi nhận điểm">Cách chơi: Cổ điển</span>'
+      ? `<span class="lib-mode-pill" data-play-mode="classic" title="${escapeHtml(i18nText('card.modeClassic', 'Cách chơi: Cổ điển'))}">${escapeHtml(i18nText('card.modeClassic', 'Cách chơi: Cổ điển'))}</span>`
       : '';
   // #168/#171: the constellation board is a MATCHING style, so its chip sits
   // beside the matching label. Mặc định by absence: a board saved before it
@@ -192,35 +192,43 @@ function gameCard(game, index = 0, deletable = false) {
         <!-- The document-level "click outside" guard keys on this wrapper (bootstrap.ts). -->
         <div class="relative shrink-0" data-game-menu-root>
           <button type="button" class="lib-card-menu"
-            data-menu-toggle="${menuId}" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}" title="Thêm lựa chọn"><span data-icon="ellipsis-vertical" data-icon-size="15"></span></button>
+            data-menu-toggle="${menuId}" aria-haspopup="menu" aria-expanded="false" aria-controls="${menuId}" title="${escapeHtml(i18nText('card.moreOptions', 'Thêm lựa chọn'))}"><span data-icon="ellipsis-vertical" data-icon-size="15"></span></button>
           <div id="${menuId}" role="menu" aria-label="Lựa chọn cho ${escapeHtml(game.title)}" hidden
             class="absolute right-0 top-[24px] z-[20] min-w-[168px] py-[4px] bg-white border border-[#e7eaf2] rounded-[10px] shadow-[0_10px_24px_#1e293b1f]">
-            ${item('lan', '<span data-icon="smartphone" data-icon-size="14"></span> Chơi LAN')}
-            ${item('edit', '<span data-icon="pencil" data-icon-size="14"></span> Chỉnh sửa')}
-            ${item('export-game', '<span data-icon="download" data-icon-size="14"></span> Xuất game')}
-            ${deletable ? item('delete', '<span data-icon="trash" data-icon-size="14"></span> Xoá', 'text-[#b42318] hover:bg-[#fff1f2] focus:bg-[#fff1f2]') : ''}
+            ${item('lan', '<span data-icon="smartphone" data-icon-size="14"></span> ' + escapeHtml(i18nText('card.playLan', 'Chơi LAN')))}
+            ${item('edit', '<span data-icon="pencil" data-icon-size="14"></span> ' + escapeHtml(i18nText('card.edit', 'Chỉnh sửa')))}
+            ${item('export-game', '<span data-icon="download" data-icon-size="14"></span> ' + escapeHtml(i18nText('card.export', 'Xuất game')))}
+            ${deletable ? item('delete', '<span data-icon="trash" data-icon-size="14"></span> ' + escapeHtml(i18nText('card.delete', 'Xoá')), 'text-[#b42318] hover:bg-[#fff1f2] focus:bg-[#fff1f2]') : ''}
           </div>
         </div>
       </div>
-      <p class="lib-card-desc">${escapeHtml(game.description || 'Trò chơi học tập tương tác, có thể chơi ngoại tuyến.')}</p>
+      <p class="lib-card-desc">${escapeHtml(game.description || i18nText('card.defaultDesc', 'Trò chơi học tập tương tác, có thể chơi ngoại tuyến.'))}</p>
       <div class="lib-card-chips">
         ${playModeChip}${connectionChip}
-        <span class="lib-chip"><span class="lib-chip-text">${escapeHtml(realText(game.subject) || 'Chưa phân môn')}</span></span>
-        <span class="lib-chip"><span class="lib-chip-text">${realText(game.grade) ? 'Lớp ' + escapeHtml(realText(game.grade)) : 'Mọi lớp'}</span></span>
-        <span class="lib-chip"><span class="lib-chip-text">${game.questions?.length || 0} câu</span></span>
+        <span class="lib-chip"><span class="lib-chip-text">${escapeHtml(realText(game.subject) || i18nText('card.noSubject', 'Chưa phân môn'))}</span></span>
+        <span class="lib-chip"><span class="lib-chip-text">${realText(game.grade) ? escapeHtml(i18nText('card.grade', 'Lớp {grade}', { grade: realText(game.grade) })) : escapeHtml(i18nText('card.anyGrade', 'Mọi lớp'))}</span></span>
+        <span class="lib-chip"><span class="lib-chip-text">${escapeHtml(i18nText('card.questionCount', '{n} câu', { n: game.questions?.length || 0 }))}</span></span>
       </div>
       <div class="lib-card-meta">
-        <span class="lib-meta-item"><span data-icon="book-open" data-icon-size="12"></span> ${escapeHtml(realText(game.topic) || 'Bài học')}</span>
+        <span class="lib-meta-item"><span data-icon="book-open" data-icon-size="12"></span> ${escapeHtml(realText(game.topic) || i18nText('card.lesson', 'Bài học'))}</span>
         <span class="lib-meta-item"><span data-icon="clock" data-icon-size="12"></span> ${fmtDate(game.updatedAt || game.createdAt)}</span>
       </div>
       <div class="lib-card-actions">
-        <button class="btn btn-primary btn-small lib-card-play" data-action="play" data-id="${id}"><span data-icon="play" data-icon-size="13"></span> Chơi ngay</button>
-        <button class="btn btn-secondary btn-small lib-card-icon" data-action="play-fullscreen" data-id="${id}" title="Chơi toàn màn hình" aria-label="Chơi toàn màn hình"><span data-icon="maximize" data-icon-size="13"></span></button>
+        <button class="btn btn-primary btn-small lib-card-play" data-action="play" data-id="${id}"><span data-icon="play" data-icon-size="13"></span> ${escapeHtml(i18nText('card.playNow', 'Chơi ngay'))}</button>
+        <button class="btn btn-secondary btn-small lib-card-icon" data-action="play-fullscreen" data-id="${id}" title="${escapeHtml(i18nText('card.playFullscreen', 'Chơi toàn màn hình'))}" aria-label="${escapeHtml(i18nText('card.playFullscreen', 'Chơi toàn màn hình'))}"><span data-icon="maximize" data-icon-size="13"></span></button>
       </div>
     </div>
   </article>`;
 }
-function templateLabel(template) { return ({ quiz: 'Đấu trường kiến thức', scenario: 'Thử thách tình huống', matching: 'Ghép cặp kiến thức', 'treasure-hunt': 'Giải mã kho báu', race: 'Đường đua chinh phục' })[template] || 'Trò chơi học tập'; }
+// #474: nhãn hiển thị của 5 loại trò chơi. Bảng chữ Việt giữ nguyên dạng `loại: 'nhãn'` (cổng
+// `ui-identity.test` ghim chữ hoa/thường ở đây); khoá dịch nằm ở bảng bên dưới.
+const TEMPLATE_LABELS_VI = { quiz: 'Đấu trường kiến thức', scenario: 'Thử thách tình huống', matching: 'Ghép cặp kiến thức', 'treasure-hunt': 'Giải mã kho báu', race: 'Đường đua chinh phục' };
+const TEMPLATE_LABEL_KEYS = { quiz: 'template.quiz', scenario: 'template.scenario', matching: 'template.matching', 'treasure-hunt': 'template.treasure', race: 'template.race' };
+function templateLabel(template) {
+  const key = TEMPLATE_LABEL_KEYS[template];
+  if (!key) return i18nText('template.default', 'Trò chơi học tập');
+  return i18nText(key, TEMPLATE_LABELS_VI[template]);
+}
 function scoringModeHint(mode) {
   return ({
     'cơ bản': 'Cơ bản: đúng nhận điểm cố định, sai không có điểm.',
