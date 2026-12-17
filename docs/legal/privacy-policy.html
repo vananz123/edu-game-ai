@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — EduGame Studio</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f7fb; color: #23283a;
+         font: 16px/1.65 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 40px 22px 72px; background: #fff;
+         box-shadow: 0 0 0 1px #e8eaf2; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.3px; }
+  h1 + p { margin-top: 0; color: #5a6275; font-size: 14px; }
+  h2 { font-size: 21px; margin: 38px 0 10px; padding-top: 14px; border-top: 1px solid #eef0f6; }
+  h3 { font-size: 17px; margin: 26px 0 6px; }
+  p { margin: 10px 0; }
+  ul { margin: 10px 0; padding-left: 22px; }
+  li { margin: 5px 0; }
+  hr { border: 0; border-top: 1px solid #eef0f6; margin: 26px 0; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: #f2f3f9;
+         padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border: 1px solid #e6e9f2; }
+  th { background: #f6f7fc; }
+  strong { color: #171b2b; }
+  @media (max-width: 640px) { main { padding: 24px 16px 50px; } table { font-size: 13px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy Policy — EduGame Studio</h1>
+<p><strong>Last updated: 17 December 2026</strong></p>
+<p>EduGame Studio (&quot;the App&quot;) is a Windows desktop application that helps teachers turn lesson plans and documents into educational games. It is published by <strong>VANAN</strong> (&quot;we&quot;, &quot;us&quot;), who is the data controller for the information described below.</p>
+<p>This policy explains what the App stores on your computer, what leaves your computer when you use its online features, and the choices you have.</p>
+<hr>
+<h2>1. Short version</h2>
+<ul><li><strong>Your lesson files, games and results stay on your computer</strong> unless you choose to use a feature that sends content to our server for AI generation.</li><li><strong>No analytics, no advertising, no tracking.</strong> The App does not contain any analytics or telemetry SDK.</li><li><strong>We do not sell or share personal information</strong> for marketing or advertising purposes.</li><li>Cloud features (AI generation, credits, purchases) require a free account. Your account is identified by the email address of the Google account you sign in with.</li></ul>
+<hr>
+<h2>2. Information stored on your device</h2>
+<p>The App keeps its data in a local SQLite database and local files on your computer:</p>
+<ul><li>lesson documents you import (text extracted from TXT, MD, DOCX, PDF, PPTX files) and their AI analyses;</li><li>games you create, your library, play sessions and results;</li><li>question sets, lesson-building progress, chat history with the in-app assistant, and AI task history;</li><li>settings, including any AI provider API key you choose to enter (encrypted with Windows Data Protection API — DPAPI — and never written in plain text);</li><li>sign-in session tokens, if you sign in (encrypted with DPAPI, never kept in browser storage or logs).</li></ul>
+<p>This data is not uploaded anywhere by the App. You can delete individual items in the App, and uninstalling the App (or resetting its data folder) removes these files from your computer.</p>
+<hr>
+<h2>3. Information we process when you use online features</h2>
+<h3>3.1 Account</h3>
+<p>Signing in uses <strong>Google Sign-In</strong> through our authentication provider (Supabase Auth). We receive and store:</p>
+<ul><li>your <strong>email address</strong>, <strong>display name</strong>, <strong>profile-picture URL</strong> and a <strong>user identifier</strong> (UUID);</li><li>sign-in tokens on your device (encrypted with DPAPI) and refresh tokens handled by Supabase.</li></ul>
+<p>We do not receive your Google password.</p>
+<h3>3.2 Cloud AI generation</h3>
+<p>When you ask the App to generate questions or a game using our cloud service, the App sends to our gateway:</p>
+<ul><li>the <strong>lesson text</strong> you selected or imported (up to 60,000 characters) and, if present, the source file name, subject, grade, question count, game template, and whether you are generating a game or a lesson plan;</li><li>a one-way identifier of your account (the UUID above), used to check your monthly quota and to prevent double-charging when a request is retried.</li></ul>
+<p>Our gateway forwards the content to <strong>Google</strong> (Gemini API) to produce the result. We record <strong>usage counters</strong> per account and month (number of generations and credits used); we do not keep a separate copy of the lesson text you submitted.</p>
+<p>If you instead configure your own AI provider (for example your own Google Gemini or OpenAI-compatible API key), requests go <strong>directly from your computer to that provider</strong>, under your own account with them. We never see those requests or your key.</p>
+<h3>3.3 Local AI</h3>
+<p>The optional on-device AI model runs entirely on your computer. Nothing is sent over the network.</p>
+<h3>3.4 Purchases and credits</h3>
+<p>Paid plans are sold through a <strong>payment provider</strong> (VNPAY or PayOS). When you start a purchase we create an order record containing:</p>
+<ul><li>your account UUID, the plan, the payment provider&#x27;s transaction reference, the amount in VND, the status (pending / paid / expired / failed), the number of months and timestamps.</li></ul>
+<p>Payment is completed on the payment provider&#x27;s own pages. <strong>We do not receive or store card numbers, bank credentials or wallet passwords.</strong> The payment provider&#x27;s privacy policy applies to the payment step.</p>
+<h3>3.5 Update check</h3>
+<p>When you ask the App to check for a new version, it requests the latest release information from <strong>GitHub</strong> (<code>api.github.com</code>). GitHub receives your IP address and request headers as any web request. If you choose to open the release page, your browser opens GitHub&#x27;s website. We do not receive data from this check.</p>
+<hr>
+<h2>4. Who processes data on our behalf</h2>
+<table><thead><tr><th>Provider</th><th>Purpose</th><th>Data</th></tr></thead><tbody><tr><td>Google (Gemini API, Google Sign-In)</td><td>AI generation; sign-in</td><td>lesson text sent for generation; sign-in profile (email, name, picture)</td></tr><tr><td>Supabase</td><td>authentication and database hosting</td><td>account UUID, email, usage counters, order records</td></tr><tr><td>Cloudflare</td><td>hosting of our API gateway (Workers)</td><td>request content while in transit; request logs may include IP address</td></tr><tr><td>VNPAY / PayOS</td><td>payment processing</td><td>payment details you enter on their pages; transaction reference returned to us</td></tr><tr><td>Microsoft</td><td>Windows Store distribution, WebView2 runtime</td><td>Store and WebView2 telemetry are governed by Microsoft&#x27;s own privacy policy</td></tr><tr><td>GitHub</td><td>update check, release downloads</td><td>IP address and request headers of the check/download</td></tr></tbody></table>
+<p>We do not sell personal information and we do not share it with anyone else except as described above or when required by law.</p>
+<hr>
+<h2>5. Retention and deletion</h2>
+<ul><li><strong>On-device data</strong> stays until you delete it in the App or uninstall the App.</li><li><strong>Account, usage counters and order records</strong> are kept while your account is active and afterwards only for as long as needed for accounting/tax obligations.</li><li><strong>Deleting your account:</strong> email us at <strong>__CONTACT_EMAIL__</strong> from the address linked to your account. We delete your account data (email, usage counters, sign-in record) within <strong>30 days</strong>, except order records we must keep for accounting/tax purposes, and reply to confirm.</li></ul>
+<hr>
+<h2>6. Security</h2>
+<p>Data in transit uses HTTPS/TLS. On your device, API keys and sign-in tokens are encrypted with Windows DPAPI. API secrets for our gateway are kept on the server and are never included in the App. No method of storage or transmission is completely secure, so we cannot guarantee absolute security.</p>
+<hr>
+<h2>7. Children</h2>
+<p>EduGame Studio is a tool for <strong>teachers</strong>. It is not directed to children, and we do not knowingly collect personal information from children. Please do not enter students&#x27; personal information (names, contacts, grades tied to identities) into lesson content submitted to the cloud AI features.</p>
+<hr>
+<h2>8. Your rights</h2>
+<p>You may ask us to:</p>
+<ul><li>confirm what personal information we hold about you and give you a copy;</li><li>correct inaccurate information;</li><li>delete your account and personal information (see section 5);</li><li>withdraw consent for cloud features (you can keep using the App offline without an account);</li><li>complain to your competent data-protection authority.</li></ul>
+<p>Contact us at <strong>__CONTACT_EMAIL__</strong>. We answer within 30 days.</p>
+<hr>
+<h2>9. Changes to this policy</h2>
+<p>If we change what data we process, we will update this page and change the &quot;Last updated&quot; date. Material changes will be mentioned in the App&#x27;s release notes. Continuing to use online features after a change means you accept the updated policy.</p>
+<hr>
+<h2>10. Contact</h2>
+<p><strong>VANAN</strong> — developer of EduGame Studio Email: <strong>__CONTACT_EMAIL__</strong></p>
+</main>
+</body>
+</html>

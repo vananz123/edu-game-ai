@@ -8,6 +8,28 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #473 — Văn bản chính sách bảo mật tiếng Anh cho Microsoft Store
+
+**Đã thêm:** `docs/legal/PRIVACY_POLICY.md` (nguồn) + `docs/legal/privacy-policy.html` (bản một tệp, CSS nhúng,
+để đăng làm URL cho Store). 10 mục: bản ngắn · dữ liệu trên máy · dữ liệu khi dùng tính năng mạng (tài khoản Google
+qua Supabase, văn bản giáo án gửi AI, thanh toán, kiểm tra cập nhật) · bên xử lý thay (Google, Supabase, Cloudflare,
+VNPAY/PayOS, Microsoft, GitHub) · lưu trữ và xoá · an toàn · trẻ em · quyền của bạn · thay đổi · liên hệ.
+
+**Viết dựa trên mã, không phải mẫu chung:** không có SDK analytics/telemetry nào trong mã · đăng nhập bằng Google
+OAuth qua Supabase (`auth.rs`: PKCE, token lưu DPAPI) · gateway nhận `text` ≤60.000 ký tự + tên tệp/môn/lớp/số
+câu/template, ghi bộ đếm lượt theo `user_id`+tháng · `billing_orders` chỉ có user_id, plan, provider, provider_ref,
+amount_vnd, status, months, paid_at (`server/migrations/2026-11-26-billing.sql`) · khoá API tự nhập nằm trên máy,
+mã hoá DPAPI (`settings.rs`) · kiểm tra cập nhật gọi `api.github.com`.
+
+**Còn thiếu trước khi đăng:** ô `__CONTACT_EMAIL__` (2 chỗ) phải thay bằng email thật — Store đòi liên hệ được.
+**Chưa có URL công khai** — Store bắt buộc có URL chính sách riêng tư.
+**Đã kiểm hình thức:** mở bản HTML bằng Edge headless, chụp ảnh và soi: tiêu đề/mục/bảng/danh sách hiện đúng, không
+lộ ký hiệu Markdown.
+
+**Chưa chạy lại cổng mã** — không đụng mã, cấu hình hay phiên bản.
+
+
+
 ### #472 — Dựng lại MSIX bằng Product identity thật (`VANAN.edugamestudio`)
 
 **Ba giá trị chủ dự án đưa** (Partner Center → Product identity): Name `VANAN.edugamestudio` · Publisher
@@ -24,8 +46,6 @@ chỉ `runFullTrust`.
 
 **Chưa kiểm (giữ nguyên từ #471):** chưa cài thử bằng `Add-AppxPackage` (signtool ký MSIX lỗi `0x8007000b` trên
 máy này); gói chưa được Store chứng nhận.
-
-
 
 ### #471 — Đóng gói MSIX cho Microsoft Store (Tauri 2 không có đích này)
 
@@ -54,51 +74,18 @@ dạng đã cài**. Khi nộp Store, Microsoft ký lại nên không cần ký �
 
 **Lệnh đã chạy:** `npm run check` sạch · `check:ui-test-syntax` 93 tệp · `node scripts/build-msix.js` (thành công).
 
-### #470 — Phát hành v0.5.12 (bộ cài NSIS 15,79 MiB)
-
-**Nội dung:** một sửa lỗi người dùng thấy (#469 pager trang Giáo án) + đăng ký một cổng cũ (#468). Không thêm tính
-năng, không đổi dữ liệu/định dạng → thay bản cũ được, không cần chuyển dữ liệu.
-
-**Bản phát hành**
-- Bộ cài `EduGame-Studio-0.5.12-x64-setup.exe` — **15,79 MiB** (16.561.651 B),
-  SHA-256 `09acb925…793add4c`; `ProductVersion` của exe = **0.5.12**.
-- Gateway `https://ai-gateway.dovanan-bth2017.workers.dev/health` → `version: 0.5.12` (lần đọc đầu còn trả 0.5.11 —
-  biên Cloudflare trễ vài giây sau deploy).
-- Phiên bản đã đổi ở **6 chỗ**: `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`,
-  `src-tauri/Cargo.toml`, `server/index.ts` (`/health`), `worker/index.ts` (`DEFAULT_VERSION`) + test
-  `tests/unit/worker-gateway.test.ts`. `grep -rn "0.5.11"` trong mã = **0**.
-
-**Đã kiểm**
-- `npm run check` sạch · `npm test` **132/132** · `verify:css` **66/66** · `check:renderer-globals` 0 · `check:ui-test-syntax`
-  **93 tệp**.
-- `npm run build` → `npm run build:tauri` (**214 tệp**) → `cargo tauri build` → 1 bundle NSIS.
-- **App dựng ra chạy thật:** mở bằng CDP trên hồ sơ cổng, `readyState=complete`, trang chủ render, **0 lỗi**, và
-  rule CSS `data-lesson-pager` **có trong stylesheet đang chạy** (không chỉ nằm trong `dist/`).
-
-**Đã đăng:** release id **482572459** — `https://github.com/vananz123/edu-game-ai/releases/tag/v0.5.12` · tag
-`v0.5.12` → `59accdc` · asset `EduGame-Studio-0.5.12-x64-setup.exe` **16.561.651 B**, tải lại từ GitHub cho
-**SHA-256 trùng** (`09acb925…`) · trang release **HTTP 200**.
-
-**Bài học ghi vào #470:** (1) thiếu `npm run build` thì CSS mới không vào bundle mà cổng UI vẫn xanh — "xanh giả"
-nguy hiểm hơn đỏ; (2) `/health` của workers.dev có thể trả bản cũ vài giây sau khi deploy; (3) chuỗi
-`git add ... && git commit && git tag && git push` **đã đẩy một tag sai** trong lượt này vì `git add` thoát mã khác 0
-khi có đường dẫn bị ignore — phải đọc `git log --oneline -1` **trước khi** tạo tag (đã xoá tag sai và làm lại).
-
-**Chưa kiểm:** chưa cài bộ cài này trên máy thứ hai, chưa thử `/S` (khoảng trống của cả dòng 0.5.x); chưa đo pager ở
-1366×768 thật.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#472** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#473** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 8 | 85 | #401–#469 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 8 | 86 | #401–#470 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#472):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#473):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
