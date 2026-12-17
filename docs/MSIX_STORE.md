@@ -18,6 +18,23 @@ Mở Partner Center → **Apps and games** → sản phẩm → **Product manage
 Gói có ba giá trị không khớp bản đăng ký thì Store **từ chối ngay khi tải lên**. Không truyền thì script dùng giá
 trị mẫu `EduGameStudio.EduGameStudio` / `CN=EduGameStudio` và **in cảnh báo** — gói đó chỉ để thử cục bộ.
 
+### Product identity đã đặt cho sản phẩm này (Partner Center, 2026-12-17)
+
+| Trường | Giá trị |
+|---|---|
+| Package/Identity/Name | `VANAN.edugamestudio` |
+| Package/Identity/Publisher | `CN=ABC4998F-1A43-44C4-9048-665A9EB69929` |
+| Publisher display name | `VANAN` |
+| Display name | `EduGame Studio` |
+
+Lệnh dựng bản nộp Store (đã chạy — gói `EduGame-Studio-0.5.12-x64.msix`, 24.343.230 B):
+
+```powershell
+npm run msix:build -- --identity "VANAN.edugamestudio" `
+  --publisher "CN=ABC4998F-1A43-44C4-9048-665A9EB69929" `
+  --publisher-name "VANAN" --display-name "EduGame Studio"
+```
+
 ## 2. Dựng gói
 
 ```powershell

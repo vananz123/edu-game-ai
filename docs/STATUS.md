@@ -8,6 +8,25 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #472 — Dựng lại MSIX bằng Product identity thật (`VANAN.edugamestudio`)
+
+**Ba giá trị chủ dự án đưa** (Partner Center → Product identity): Name `VANAN.edugamestudio` · Publisher
+`CN=ABC4998F-1A43-44C4-9048-665A9EB69929` · Publisher display name `VANAN` · Display name `EduGame Studio`.
+
+**Đã làm:** chạy lại `node scripts/build-msix.js` với ba giá trị trên (hết cảnh báo "identity mẫu"), giải nén kiểm
+lại manifest đúng từng trường, rồi chép gói ra ngoài thư mục dự án:
+`D:\Laptrinh\EduGame-Studio-0.5.12-x64.msix` — **24.343.230 B** (23,22 MiB), SHA-256 `b02e00b7bb7f9209…`.
+Ghi lại identity + lệnh dựng vào `docs/MSIX_STORE.md` để lần sau khỏi phải hỏi.
+
+**Đã kiểm:** `AppxManifest.xml` trong gói: `Name="VANAN.edugamestudio"`, `Publisher="CN=ABC4998F-…"`,
+`Version="0.5.12.0"`, `ProcessorArchitecture="x64"`, `PublisherDisplayName=VANAN`, `DisplayName=EduGame Studio`,
+chỉ `runFullTrust`.
+
+**Chưa kiểm (giữ nguyên từ #471):** chưa cài thử bằng `Add-AppxPackage` (signtool ký MSIX lỗi `0x8007000b` trên
+máy này); gói chưa được Store chứng nhận.
+
+
+
 ### #471 — Đóng gói MSIX cho Microsoft Store (Tauri 2 không có đích này)
 
 **Yêu cầu:** đóng gói thành `.msix` để đưa lên Windows Store.
@@ -34,8 +53,6 @@ không có bản ký để cài. Gói hợp lệ theo `makeappx` và nội dung 
 dạng đã cài**. Khi nộp Store, Microsoft ký lại nên không cần ký ở máy.
 
 **Lệnh đã chạy:** `npm run check` sạch · `check:ui-test-syntax` 93 tệp · `node scripts/build-msix.js` (thành công).
-
-
 
 ### #470 — Phát hành v0.5.12 (bộ cài NSIS 15,79 MiB)
 
@@ -70,53 +87,18 @@ khi có đường dẫn bị ignore — phải đọc `git log --oneline -1` **t
 **Chưa kiểm:** chưa cài bộ cài này trên máy thứ hai, chưa thử `/S` (khoảng trống của cả dòng 0.5.x); chưa đo pager ở
 1366×768 thật.
 
-### #469 — Trang Giáo án: pager dính đáy cột cuộn (phân trang dùng được thật)
-
-**Yêu cầu:** "phân trang cho trang giáo án của tôi". Kiểm ra thì phân trang **đã có** từ #122 — vấn đề là nó
-**không dùng được**.
-
-**Đo trước khi sửa** (app thật, 35 giáo án, cửa sổ 700px): pager tồn tại ("Trang 1/3 · 35 giáo án · 12 mỗi trang"),
-bấm "Sau" đổi đúng trang, nhưng pager ở **y=2326** — ngoài cửa sổ. 12 thẻ cao **2378px** trong cột cuộn **648px**,
-nên phải cuộn hết danh sách mới thấy nút.
-
-**Đã đổi**
-- `src/renderer/styles/lesson-chat.css`: pager **`position: sticky; bottom: 0`** + nền `var(--bg)` + `border-top`,
-  trong `@media (min-width: 1181px)` (đúng ngưỡng #373). Không đổi markup, không đổi 12 thẻ/trang (#122), không JS.
-- `tests/ui/ui-lesson-pager-sticky-check.js`: cổng mới, tự tạo 15 tài liệu tổng hợp trên **hồ sơ cổng** rồi dọn.
-- `package.json`: `check:lesson-pager-ui`.
-- `tests/ui/shots/lesson-pager-469.png`: ảnh sau khi sửa (thư mục `shots/` bị gitignore nên ảnh không vào commit).
-
-**Đo sau khi sửa** (cùng cửa sổ): pager ở **y 598–668** trong 700px, **vẫn thấy** khi cuộn giữa danh sách, khi cuộn
-tới đáy, và sau khi bấm "Sau" sang trang 2.
-
-**Lệnh đã chạy**
-- `node tests/ui/ui-lesson-pager-sticky-check.js 9473` → **9/9** (app dựng bằng `cargo tauri build --no-bundle`,
-  dữ liệu cách ly `EDUGAME_TAURI_GATE=1` + thư mục tạm).
-- Đối chứng âm: tiêm `.lesson-list-col [data-lesson-pager]{position:static !important}` → **6/9**, đỏ đúng ba kiểm
-  tra vị trí (`top 812` ngoài cửa sổ 700); nạp lại trang → **9/9**.
-- `npm run check` sạch · `verify:css` **66/66** · `check:renderer-globals` 0 hàm thiếu · `check:ui-test-syntax`
-  **93 tệp** · `npm test` **132/132**.
-
-**Một bẫy đã sập (ghi lại):** `npm run build:tauri` **không** đọc CSS từ `src/` — nó lấy từ `dist/`. Thiếu
-`npm run build` trước đó thì rule mới **không vào bundle**, và cổng đo đúng bản cũ (`position: static`). Tôi đã
-tưởng CSS sai trong khi thật ra là bước dựng thiếu. Trình tự đúng: `npm run build` → `npm run build:tauri` →
-`cargo tauri build --no-bundle`.
-
-**Chưa kiểm:** chưa xem ở 1366×768 thật/máy chiếu (máy này 1280×700); dưới 1181px pager vẫn ở cuối danh sách (trang
-cuộn theo body — chưa đo có cần dính không).
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#471** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#472** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 8 | 84 | #401–#468 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 8 | 85 | #401–#469 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#471):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#472):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
