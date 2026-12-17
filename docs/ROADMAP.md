@@ -47,6 +47,14 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Dịch thân hộp chơi + màn kết quả quiz (#476, 2026-12-18)
+
+- Thêm **51 khoá** (tổng 122/ngôn ngữ): kiểu câu, gợi ý, hiện đáp án, ô trả lời, nút tiếp, phản hồi Đúng/Chưa đúng,
+  màn kết quả, dòng tự lưu, nút Đóng/Chơi lại/Đổi tên.
+- Bẫy thật: `animateResultScore` (`features/results.ts`) ghi đè `.result-score` SAU khi vẽ → "100 / 200 điểm" vẫn
+  lọt ở tiếng Anh; cổng reading template không thấy. Đã sửa + cổng kiểm `/điểm/` không còn trong màn kết quả en.
+- Cổng `npm run check:play-i18n-ui` **14/14**; đối chứng âm **6/14**.
+
 ## Dịch trang Thư viện + hộp chơi (#475, 2026-12-18)
 
 - Thêm **41 khoá × 6 ngôn ngữ** (tổng 71): trang Thư viện, thẻ trò chơi, 5 tên loại trò chơi, khung đầu hộp chơi.

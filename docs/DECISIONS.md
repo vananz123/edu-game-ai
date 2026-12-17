@@ -7307,3 +7307,17 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   `i18nText = (k, fb) => fb`) → **4/17**.
 - **Điều học được khi viết cổng:** đừng ghim số đếm tuyệt đối ("1 games") — hồ sơ cổng có sẵn một trò mẫu nên số
   là 2; kiểm dạng `/^\d+ games$/`.
+
+## #476 — Thân hộp chơi ra tiếng Anh: một chỗ "điểm" bị bỏ sót nằm NGOÀI template
+
+- **Đã dịch 51 khoá nữa** (tổng 122/ngôn ngữ): kiểu câu (4 nhãn), gợi ý, nút hiện đáp án, ô trả lời + placeholder,
+  nút Trả lời / Tiếp tục / Câu tiếp theo / Tình huống tiếp theo / Xem kết quả / Bỏ qua, phản hồi Đúng/Chưa đúng,
+  "Đáp án đúng:", "Giải thích", màn kết quả (tiêu đề, 3 chỉ số, câu điểm, nút Đóng / Chơi lại / Đang lưu, dòng tự lưu
+  và nút Đổi tên người chơi).
+- **Cái bẫy đo được:** trên app thật câu điểm vẫn là `100 / 200 điểm` dù template đã dùng `i18nText`. Hoá ra
+  `animateResultScore` (`features/results.ts`) **ghi đè `textContent` của `.result-score` sau khi màn vẽ** bằng một
+  chuỗi ghép tay `currentVal + ' / ' + max + ' điểm'`. Cổng cũ chỉ đọc chữ tĩnh trong template nên không thấy. Đã
+  dịch cả chỗ đó; bài học: **đọc chuỗi sau khi mọi hiệu ứng chạy**, không chỉ trình `innerHTML` ban đầu.
+- **Cổng `npm run check:play-i18n-ui`** **14/14** (quiz 2 câu tổng hợp: trả lời sai → phản hồi + nút → màn kết quả →
+  về vi). **Đối chứng âm** (`i18nText = (k, fb) => fb`) → **6/14**. Cổng kiểm thêm `\/điểm/i` không được còn trong
+  màn kết quả tiếng Anh.

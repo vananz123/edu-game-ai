@@ -30,7 +30,7 @@ function renderQuestion() {
     // badge đầu màn chơi ("ĐẤU TRƯỜNG TRI THỨC") và dải băng sân khấu, nên nhãn
     // xám thứ ba chỉ lặp lại. Các loại câu đặc biệt vẫn giữ nhãn để học sinh biết
     // mình đang trả lời kiểu gì.
-    const kicker = q.type === 'scenario' ? 'TÌNH HUỐNG THỰC TẾ' : q.type === 'fill-in-blank' ? 'ĐIỀN TỪ CÒN THIẾU' : q.type === 'short-answer' ? 'TRẢ LỜI NGẮN' : q.type === 'true-false' ? 'ĐÚNG HAY SAI' : '';
+    const kicker = q.type === 'scenario' ? i18nText('play.kicker.scenario', 'TÌNH HUỐNG THỰC TẾ') : q.type === 'fill-in-blank' ? i18nText('play.kicker.fill', 'ĐIỀN TỪ CÒN THIẾU') : q.type === 'short-answer' ? i18nText('play.kicker.short', 'TRẢ LỜI NGẮN') : q.type === 'true-false' ? i18nText('play.kicker.truefalse', 'ĐÚNG HAY SAI') : '';
     /* DECISIONS #87: quiz và scenario dùng CHUNG một render function, phân biệt
        bằng `q.type`, nên `data-game` cũng phải theo `q.type` — không theo
        `game.template`. Teacher có thể trộn câu scenario vào game quiz
@@ -40,7 +40,7 @@ function renderQuestion() {
     const optionMark = (option, index) => trueFalse
         ? (/^đúng\b/i.test(String(option.text || '').trim()) ? '✓' : /^sai\b/i.test(String(option.text || '').trim()) ? '✗' : String.fromCharCode(65 + index))
         : String.fromCharCode(65 + index);
-    const shortAnswerPlaceholder = q.type === 'fill-in-blank' ? 'Nhập từ hoặc cụm từ còn thiếu…' : 'Nhập câu trả lời ngắn (tối đa 5 từ)…';
+    const shortAnswerPlaceholder = q.type === 'fill-in-blank' ? i18nText('play.placeholderFill', 'Nhập từ hoặc cụm từ còn thiếu…') : i18nText('play.placeholderShort', 'Nhập câu trả lời ngắn (tối đa 5 từ)…');
     const houseMode = isHouseMode(game);
     // House mode puts the 3D house where the placeholder picture used to be,
     // so the illustration is dropped and a slot reserves its screen area.
@@ -84,7 +84,7 @@ function renderQuestion() {
     const sideColHtml = houseMode || classicLeadRow
         ? ''
         : `<div class="stage-col stage-side-col${situationSplit ? ' is-situation-art' : ''}">${illusHtml}${hasIllus ? '<div id="answerFeedback" class="feedback-under-illustration"></div>' : ''}</div>`;
-    const hintButton = q.hint && !textQ ? `<button type="button" class="btn btn-secondary btn-small quiz-hint-btn" id="quizHintBtn">💡 Gợi ý</button>` : '';
+    const hintButton = q.hint && !textQ ? `<button type="button" class="btn btn-secondary btn-small quiz-hint-btn" id="quizHintBtn">💡 ${i18nText('play.hint', 'Gợi ý')}</button>` : '';
     const kickerRow = kicker || hintButton
         ? `<div class="stage-kicker-row flex items-center justify-between gap-2 mb-2 flex-wrap">${kicker ? `<div class="stage-kicker d-badge d-badge-neutral">${kicker}</div>` : ''}${hintButton}</div>`
         : '';
@@ -97,9 +97,9 @@ function renderQuestion() {
        Nút này HIỆN đáp án ngay trong câu, nên nó phải lấy đi điểm của câu đó — xem
        `revealTextAnswer`. Chỉ đặt ở câu có hàng ô: đúng kiểu "từ khóa", và nơi đó việc hiện đáp
        án là điền chữ vào các ô đã có. */
-    const revealButton = letterBoxes ? '<button class="btn btn-secondary text-answer-reveal" type="button" data-answer-reveal>👁 Đáp án</button>' : '';
+    const revealButton = letterBoxes ? `<button class="btn btn-secondary text-answer-reveal" type="button" data-answer-reveal>👁 ${i18nText('play.reveal', 'Đáp án')}</button>` : '';
     const answerArea = textQ
-        ? `${letterBoxes}<div class="text-answer-box"><input id="textAnswerInput" placeholder="${shortAnswerPlaceholder}" autocomplete="off"><button class="btn btn-primary" id="textAnswerBtn">Trả lời</button>${q.hint ? `<button class="btn btn-secondary text-answer-hint" type="button" data-answer-hint>💡 Gợi ý</button>` : ''}${revealButton}</div>${q.hint ? `<div class="text-answer-hint-text hidden" id="textAnswerHint">💡 <strong>Gợi ý:</strong> ${escapeHtml(q.hint)}</div>` : ''}`
+        ? `${letterBoxes}<div class="text-answer-box"><input id="textAnswerInput" placeholder="${shortAnswerPlaceholder}" autocomplete="off"><button class="btn btn-primary" id="textAnswerBtn">${i18nText('play.submit', 'Trả lời')}</button>${q.hint ? `<button class="btn btn-secondary text-answer-hint" type="button" data-answer-hint>💡 Gợi ý</button>` : ''}${revealButton}</div>${q.hint ? `<div class="text-answer-hint-text hidden" id="textAnswerHint">💡 <strong>Gợi ý:</strong> ${escapeHtml(q.hint)}</div>` : ''}`
         : `<div class="answer-grid${trueFalse ? ' true-false-grid' : ''}">${q.options.map((o, i) => `<button class="answer-option" data-answer="${escapeHtml(o.id)}"><span class="letter">${optionMark(o, i)}</span><span>${escapeHtml(o.text)}</span></button>`).join('')}</div>`;
     /* DECISIONS #208 (nhiệm vụ 4): Xây nhà CÓ ảnh = "câu hỏi ở trên, ảnh bên trái
        cùng HÀNG với lưới đáp án bên phải", nên lưới không còn là con trực tiếp của
@@ -120,7 +120,7 @@ function renderQuestion() {
         : `${kickerRow}${houseMode && !houseArtOn ? houseSlotHtml : ''}${contextHtml}${questionHtml}`;
     // Keep answer announcements accessible without painting a feedback banner.
     const mainFeedbackHtml = '<div id="answerFeedback" class="quiz-answer-live" role="status" aria-live="polite" aria-atomic="true"></div>';
-    const nextBtnHtml = '<button class="btn hidden" id="nextQuestionBtn">Tiếp tục →</button>';
+    const nextBtnHtml = `<button class="btn hidden" id="nextQuestionBtn">${i18nText('play.next', 'Tiếp tục →')}</button>`;
     const nextInStage = game.template === 'quiz' ? '' : nextBtnHtml;
     const nextDock = game.template === 'quiz' ? `<div id="quizNextDock" class="quiz-next-dock">${nextBtnHtml}</div>` : '';
     const stageBottomHtml = `<div class="stage-bottom"><span class="stage-tip">${scoringTip}</span>${nextInStage}</div>`;
@@ -144,18 +144,18 @@ function renderQuestion() {
         qHintBtn.onclick = () => {
             const fb = $('#answerFeedback', root);
             if (fb) {
-                fb.textContent = `Gợi ý: ${q.hint}`;
+                fb.textContent = i18nText('play.hintPrefix', 'Gợi ý: {text}', { text: q.hint });
             }
-            toast(`💡 Gợi ý: ${q.hint}`, 5000);
+            toast('💡 ' + i18nText('play.hintPrefix', 'Gợi ý: {text}', { text: q.hint }), 5000);
             GameAudio.play('hint');
             qHintBtn.disabled = true;
-            qHintBtn.textContent = '💡 Đã mở gợi ý';
+            qHintBtn.textContent = '💡 ' + i18nText('play.hintOpen', 'Đã mở gợi ý');
         };
     }
     if (textQ) {
         const input = $('#textAnswerInput', root);
         const submit = () => { const value = input.value; if (!value.trim())
-            return toast('Hãy nhập câu trả lời trước.'); chooseAnswer(q, null, value); };
+            return toast(i18nText('play.needAnswer', 'Hãy nhập câu trả lời trước.')); chooseAnswer(q, null, value); };
         $('#textAnswerBtn', root).addEventListener('click', submit);
         input.addEventListener('keydown', e => { if (e.key === 'Enter')
             submit(); });
@@ -169,14 +169,14 @@ function renderQuestion() {
             hintBtn.addEventListener('click', () => {
                 const fb = $('#answerFeedback', root);
                 if (fb)
-                    fb.textContent = `Gợi ý: ${q.hint}`;
-                toast(`💡 Gợi ý: ${q.hint}`, 5000);
+                    fb.textContent = i18nText('play.hintPrefix', 'Gợi ý: {text}', { text: q.hint });
+                toast('💡 ' + i18nText('play.hintPrefix', 'Gợi ý: {text}', { text: q.hint }), 5000);
                 GameAudio.play('hint');
                 const hint = $('#textAnswerHint', root);
                 if (hint)
                     hint.classList.remove('hidden');
                 hintBtn.disabled = true;
-                hintBtn.textContent = '💡 Đã mở gợi ý';
+                hintBtn.textContent = '💡 ' + i18nText('play.hintOpen', 'Đã mở gợi ý');
                 input.focus();
             });
         const revealBtn = $('[data-answer-reveal]', root);
@@ -231,7 +231,7 @@ function revealTextAnswer(root, question) {
     const revealBtn = $('[data-answer-reveal]', root);
     if (revealBtn) {
         revealBtn.disabled = true;
-        revealBtn.textContent = '👁 Đã hiện đáp án';
+        revealBtn.textContent = '👁 ' + i18nText('play.revealDone', 'Đã hiện đáp án');
     }
     /* Câu "không tính điểm" đứng NGAY CẠNH các ô vừa hiện đáp án — cùng một hàng, nên không
        thêm chiều cao nào. Hai chỗ trước đã sai và đều bị ảnh chụp bắt: chèn một dòng mới dưới
@@ -241,17 +241,17 @@ function revealTextAnswer(root, question) {
     if (boxesHost && !$('.letter-boxes-note', root)) {
         const note = document.createElement('span');
         note.className = 'letter-boxes-note';
-        note.textContent = `👁 đáp án ${String(question.correctAnswer || '').split(';')[0].trim()} · không tính điểm`;
+        note.textContent = '👁 ' + i18nText('play.revealNote', 'đáp án {answer} · không tính điểm', { answer: String(question.correctAnswer || '').split(';')[0].trim() });
         boxesHost.appendChild(note);
     }
     const live = $('#answerFeedback', root);
     if (live)
-        live.textContent = `Đáp án câu này là ${String(question.correctAnswer || '').split(';')[0].trim()}. Câu này không tính điểm.`;
+        live.textContent = i18nText('play.answerIs', 'Đáp án câu này là {answer}. Câu này không tính điểm.', { answer: String(question.correctAnswer || '').split(';')[0].trim() });
     const next = $('#nextQuestionBtn');
     if (next) {
         state.nextQuestionIndex = state.gameIndex + 1;
         next.classList.remove('hidden');
-        next.textContent = state.gameIndex + 1 >= state.currentGame.questions.length ? 'Xem kết quả →' : 'Câu tiếp theo →';
+        next.textContent = state.gameIndex + 1 >= state.currentGame.questions.length ? i18nText('play.seeResults', 'Xem kết quả →') : i18nText('play.nextQuestion', 'Câu tiếp theo →');
         next.addEventListener('click', () => {
             state.gameIndex = state.nextQuestionIndex;
             state.gameStart = Date.now();
@@ -409,9 +409,9 @@ function chooseAnswer(question, optionId, answerText) {
         /* Nhãn: vòng còn mở = một lối bỏ qua, không phải "đi tiếp" (học sinh đang
            được thử lại). "Tình huống tiếp theo" chỉ đúng với Tình huống — trước #209
            Đấu trường cũng mang nhãn đó. */
-        next.textContent = !turn.finished ? 'Bỏ qua câu này →'
-            : state.nextQuestionIndex >= state.currentGame.questions.length ? 'Xem kết quả →'
-                : state.currentGame.template === 'scenario' ? 'Tình huống tiếp theo →' : 'Câu tiếp theo →';
+        next.textContent = !turn.finished ? i18nText('play.skipQuestion', 'Bỏ qua câu này →')
+            : state.nextQuestionIndex >= state.currentGame.questions.length ? i18nText('play.seeResults', 'Xem kết quả →')
+                : state.currentGame.template === 'scenario' ? i18nText('play.nextSituation', 'Tình huống tiếp theo →') : i18nText('play.nextQuestion', 'Câu tiếp theo →');
         next.onclick = goToNext;
     };
     if (!turn.finished) {
@@ -419,7 +419,7 @@ function chooseAnswer(question, optionId, answerText) {
         // surface uses answer coloring, the score animation and the next control.
         feedback.textContent = '';
         feedback.innerHTML =
-            `<strong>✕ Chưa đúng.</strong> ${textQ ? `Câu trả lời của bạn: “${escapeHtml(String(answerText ?? '').trim())}”.` : 'Đáp án vừa chọn chưa đúng.'}<br>Em được <strong>thử lại</strong>${turn.wrongAttempts > 1 ? ` (đã sai ${turn.wrongAttempts} lần)` : ''} — câu này còn <b>${answerTurnAward(turn, basePoints)}</b> điểm.${teamNote}`;
+            `<strong>${i18nText('play.notYet', '✕ Chưa đúng.')}</strong> ${textQ ? i18nText('play.yourAnswer', 'Câu trả lời của bạn: “{answer}”.', { answer: escapeHtml(String(answerText ?? '').trim()) }) : i18nText('play.optionWrong', 'Đáp án vừa chọn chưa đúng.')}<br>Em được <strong>thử lại</strong>${turn.wrongAttempts > 1 ? ` (đã sai ${turn.wrongAttempts} lần)` : ''} — câu này còn <b>${answerTurnAward(turn, basePoints)}</b> điểm.${teamNote}`;
         wireNextButton();
         sendPresentationState();
         return;
@@ -431,13 +431,13 @@ function chooseAnswer(question, optionId, answerText) {
     // name the correct option itself (DECISIONS #142).
     const correctOption = textQ ? null : question.options.find(option => option.id === question.correctOptionId);
     const answerReveal = !revealAnswer ? '' : textQ
-        ? `<br><strong>Đáp án đúng:</strong> ${escapeHtml(question.correctAnswer || '')}${question.alternateAnswers?.length ? ` (hoặc: ${question.alternateAnswers.map(a => escapeHtml(a)).join(', ')})` : ''}${question.hint && !correct ? `<br><strong>💡 Gợi ý:</strong> ${escapeHtml(question.hint)}` : ''}`
+        ? `<br><strong>${i18nText('play.correctAnswerIs', 'Đáp án đúng:')}</strong> ${escapeHtml(question.correctAnswer || '')}${question.alternateAnswers?.length ? ` (hoặc: ${question.alternateAnswers.map(a => escapeHtml(a)).join(', ')})` : ''}${question.hint && !correct ? `<br><strong>💡 Gợi ý:</strong> ${escapeHtml(question.hint)}` : ''}`
         : isHouseMode(state.currentGame) && correctOption
-            ? `<br><strong>Đáp án đúng:</strong> ${escapeHtml(correctOption.text)}`
+            ? `<br><strong>${i18nText('play.correctAnswerIs', 'Đáp án đúng:')}</strong> ${escapeHtml(correctOption.text)}`
             : '';
     const teacherFeedback = scenario && selectedOption?.feedback
         ? selectedOption.feedback
-        : question.explanation || 'Hãy ôn lại nội dung bài học.';
+        : question.explanation || i18nText('play.reviewLesson', 'Hãy ôn lại nội dung bài học.');
     /* Khối riêng, không phải một câu trong chuỗi phản hồi: chữ phải mang đúng mực
        của thế giới (--world-ink) chứ không bị luật `.feedback strong` nhuộm đỏ/xanh. */
     const discussion = scenario && question.discussionPrompt
@@ -447,7 +447,7 @@ function chooseAnswer(question, optionId, answerText) {
     const explanationHtml = answerExplanationMarkup(turn, {
         text: teacherFeedback,
         inline: `<br>${escapeHtml(teacherFeedback)}`,
-        title: scenario ? 'Giải thích quyết định' : 'Giải thích',
+        title: scenario ? i18nText('play.explainDecision', 'Giải thích quyết định') : i18nText('play.explain', 'Giải thích'),
         prompt: String(question.prompt || '')
     });
     const penaltyLine = turn.mode === 'practice' && correct && turn.wrongAttempts > 0
@@ -458,7 +458,7 @@ function chooseAnswer(question, optionId, answerText) {
     const legacyExplanation = turn.mode === 'legacy' && !turn.explanationButton ? explanationHtml : '';
     feedback.classList.toggle('good', correct);
     feedback.classList.toggle('bad', !correct);
-    feedback.innerHTML = `<strong>${scenario ? 'Đã ghi nhận quyết định.' : correct ? '✓ Chính xác!' : '✕ Chưa chính xác.'}</strong> ${scenario ? `Bạn nhận ${points} điểm.` : correct ? `Bạn nhận ${points} điểm${speedBonus ? ` (gồm +${speedBonus} điểm nhanh)` : ''}.${penaltyLine}` : `${textQ ? `Câu trả lời của bạn: “${escapeHtml(String(answerText ?? '').trim())}”.` : revealAnswer ? 'Đáp án đúng đã được đánh dấu.' : 'Cách trả lời này không mở đáp án.'}`}${answerReveal}${rubric}${legacyExplanation}${discussion}${teamNote}`;
+    feedback.innerHTML = `<strong>${scenario ? i18nText('play.decisionRecorded', 'Đã ghi nhận quyết định.') : correct ? i18nText('play.correct', '✓ Chính xác!') : i18nText('play.incorrect', '✕ Chưa chính xác.')}</strong> ${scenario ? `Bạn nhận ${points} điểm.` : correct ? `Bạn nhận ${points} điểm${speedBonus ? ` (gồm +${speedBonus} điểm nhanh)` : ''}.${penaltyLine}` : `${textQ ? i18nText('play.yourAnswer', 'Câu trả lời của bạn: “{answer}”.', { answer: escapeHtml(String(answerText ?? '').trim()) }) : revealAnswer ? i18nText('play.answerMarked', 'Đáp án đúng đã được đánh dấu.') : i18nText('play.answerNotShown', 'Cách trả lời này không mở đáp án.')}`}${answerReveal}${rubric}${legacyExplanation}${discussion}${teamNote}`;
     // #384: câu ĐIỀN TỪ — sau khi chốt, các ô chữ hiện đáp án đúng. Đây là chỗ duy nhất đáp án
     // được viết ra, nên một câu sai vẫn "dạy" được điều đúng thay vì chỉ báo đỏ.
     if (textQ)
@@ -560,13 +560,13 @@ async function renderResults() {
     const statTotal = game.template === 'scenario' ? state.gameAnswers.length : game.questions.length;
     const statCorrect = ranked && top ? top.correct : correct;
     const stats = resultStatsHtml([
-        { icon: '✓', value: `${statCorrect}/${statTotal}`, label: game.template === 'scenario' ? 'Quyết định đúng' : 'Câu trả lời đúng' },
-        { icon: '⏱', value: formatClock(elapsed / 1000), label: 'Thời gian' },
-        { icon: '🎯', value: `${percent}%`, label: 'Điểm tối đa' }
+        { icon: '✓', value: `${statCorrect}/${statTotal}`, label: game.template === 'scenario' ? i18nText('result.decisionCorrect', 'Quyết định đúng') : i18nText('result.answersCorrect', 'Câu trả lời đúng') },
+        { icon: '⏱', value: formatClock(elapsed / 1000), label: i18nText('result.time', 'Thời gian') },
+        { icon: '🎯', value: `${percent}%`, label: i18nText('result.maxScore', 'Điểm tối đa') }
     ]);
     const houseStyleName = house ? houseStyleLabel(houseStyleForCurrentGame()) : '';
     const houseHeroHtml = house ? `<div class="result-house-hero"><div class="house-stage-slot result-house-slot"></div><div class="result-house">🏠 Ngôi nhà: <b>${house.parts}/${house.maxParts} phần</b>${house.completed ? ' · Đã hoàn thiện 🎉' : ' · Còn dang dở'}${houseStyleName ? `<span class="result-house-style">Mẫu: ${escapeHtml(houseStyleName)}</span>` : ''}</div></div>` : '';
-    const resultBodyHtml = `<div class="result-medal">${percent >= 80 ? '🏆' : percent >= 50 ? '🎖️' : '🌱'}</div><div class="stage-kicker">THỬ THÁCH HOÀN THÀNH</div><h2>${ranked && top ? `${top.icon} ${escapeHtml(top.name)} dẫn đầu!` : percent >= 80 ? 'Xuất sắc!' : percent >= 50 ? 'Làm tốt lắm!' : 'Tiếp tục cố gắng!'}</h2><p>${escapeHtml(game.title)}</p><div class="result-score">${points.toLocaleString('vi-VN')} điểm</div><p>${game.template === 'scenario' ? `Hoàn thành ${state.gameAnswers.length} quyết định · ${percent}% điểm tối đa` : `Trả lời đúng ${correct}/${game.questions.length} câu · ${percent}% điểm tối đa`}</p>${stats}${state.teamPlay ? leaderboardHtml() : ''}<p id="resultSaveStatus" class="result-save-status">Đang tự lưu kết quả…</p><div class="result-actions"><button class="btn btn-secondary" id="closeResultBtn">Đóng</button><button class="btn btn-secondary" id="replayBtn">↻ Chơi lại</button><button class="btn btn-primary" id="saveResultBtn">Đang lưu…</button></div>`;
+    const resultBodyHtml = `<div class="result-medal">${percent >= 80 ? '🏆' : percent >= 50 ? '🎖️' : '🌱'}</div><div class="stage-kicker">${i18nText('result.complete', 'THỬ THÁCH HOÀN THÀNH')}</div><h2>${ranked && top ? `${top.icon} ${escapeHtml(top.name)} dẫn đầu!` : percent >= 80 ? i18nText('result.excellent', 'Xuất sắc!') : percent >= 50 ? i18nText('result.good', 'Làm tốt lắm!') : i18nText('result.keepGoing', 'Tiếp tục cố gắng!')}</h2><p>${escapeHtml(game.title)}</p><div class="result-score">${escapeHtml(i18nText('result.score', '{score} điểm', { score: points.toLocaleString('vi-VN') }))}</div><p>${game.template === 'scenario' ? i18nText('result.decisionSummary', 'Hoàn thành {n} quyết định · {percent}% điểm tối đa', { n: state.gameAnswers.length, percent }) : i18nText('result.answerSummary', 'Trả lời đúng {correct}/{total} câu · {percent}% điểm tối đa', { correct, total: game.questions.length, percent })}</p>${stats}${state.teamPlay ? leaderboardHtml() : ''}<p id="resultSaveStatus" class="result-save-status">${i18nText('result.savingAuto', 'Đang tự lưu kết quả…')}</p><div class="result-actions"><button class="btn btn-secondary" id="closeResultBtn">${i18nText('result.close', 'Đóng')}</button><button class="btn btn-secondary" id="replayBtn">${i18nText('result.replay', '↻ Chơi lại')}</button><button class="btn btn-primary" id="saveResultBtn">${i18nText('result.saving', 'Đang lưu…')}</button></div>`;
     $('#playBody').innerHTML = `<div class="game-stage" data-game="${game.template === 'scenario' ? 'scenario' : 'quiz'}" data-game-world="quiz">${gameWorldLabel(game.template === 'scenario' ? 'scenario' : 'quiz')}<div class="result-screen${house ? ' is-house-result' : ''}">${house ? `${houseHeroHtml}<div class="result-summary">${resultBodyHtml}</div>` : resultBodyHtml}</div></div>`;
     // House mode shows the finished model on the result screen: the hero keeps a
     // `.house-stage-slot`, the same slot the answer phase uses, so buildHouseWorld()

@@ -55,7 +55,7 @@ function buildResultsView() {
             : percent >= 80 ? 'Xuất sắc!' : percent >= 50 ? 'Làm tốt lắm!' : 'Tiếp tục cố gắng!',
         subtitle: game?.title || '',
         medal,
-        scoreText: `${points.toLocaleString('vi-VN')} điểm`,
+        scoreText: i18nText('result.score', '{score} điểm', { score: points.toLocaleString('vi-VN') }),
         rows,
         message: 'Trò chơi đã kết thúc.',
     };

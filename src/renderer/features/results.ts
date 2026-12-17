@@ -154,9 +154,9 @@ function animateResultScore(summary) {
     const currentVal = Math.round(easeProgress * targetPoints);
 
     if (hasMax) {
-      scoreEl.textContent = currentVal.toLocaleString('vi-VN') + ' / ' + maxPoints.toLocaleString('vi-VN') + ' điểm';
+      scoreEl.textContent = i18nText('result.scoreOutOf', '{score} / {max} điểm', { score: currentVal.toLocaleString('vi-VN'), max: maxPoints.toLocaleString('vi-VN') });
     } else {
-      scoreEl.textContent = currentVal.toLocaleString('vi-VN') + ' điểm';
+      scoreEl.textContent = i18nText('result.score', '{score} điểm', { score: currentVal.toLocaleString('vi-VN') });
     }
 
     if (progress < 1) {
@@ -184,16 +184,16 @@ function wireResultSession(game, summary, details, defaultName) {
   if (button) button.disabled = true;
   saveResultSession(game, summary, details, defaultName || 'Người chơi').then(saved => {
     if (saved) {
-      setStatus(`✓ Đã tự lưu kết quả lúc ${new Date().toLocaleTimeString('vi-VN')}.`);
+      setStatus('✓ ' + i18nText('result.savedAuto', 'Đã tự lưu kết quả lúc {time}.', { time: new Date().toLocaleTimeString('vi-VN') }));
       if (button) {
         button.disabled = false;
-        button.textContent = '✎ Đổi tên người chơi';
+        button.textContent = i18nText('result.renamePlayer', '✎ Đổi tên người chơi');
       }
     } else {
       setStatus('Chưa lưu được kết quả. Bấm “Thử lưu lại”.');
       if (button) {
         button.disabled = false;
-        button.textContent = 'Thử lưu lại';
+        button.textContent = i18nText('result.retrySave', 'Thử lưu lại');
       }
     }
   });
@@ -203,7 +203,7 @@ function wireResultSession(game, summary, details, defaultName) {
     // #381: hộp thoại "prompt" của WebView2 CHẶN renderer và không do app kiểm soát (xem
     // `askText`). Hộp thoại trong app cũng cho phép nói rõ đây là tên để lưu vào lịch sử.
     const playerName = await askText({
-      title: 'Đổi tên người chơi',
+      title: i18nText('result.renamePlayer', '✎ Đổi tên người chơi').replace('✎ ', ''),
       label: 'Tên học sinh hoặc đội chơi',
       value: current.playerName || defaultName || 'Người chơi',
       hint: 'Tên này được lưu cùng kết quả trong Lịch sử kết quả. Huỷ để giữ tên cũ.',
@@ -211,16 +211,16 @@ function wireResultSession(game, summary, details, defaultName) {
     });
     if (playerName === null) return;
     button.disabled = true;
-    button.textContent = 'Đang lưu…';
+    button.textContent = i18nText('result.saving', 'Đang lưu…');
     const saved = await saveResultSession(game, summary, details, playerName, { rename: true });
     if (saved) {
       setStatus(`✓ Đã lưu kết quả cho “${saved.playerName}”.`);
       button.disabled = false;
-      button.textContent = '✎ Đổi tên người chơi';
+      button.textContent = i18nText('result.renamePlayer', '✎ Đổi tên người chơi');
     } else {
       setStatus('Chưa lưu được kết quả. Bấm để thử lại.');
       button.disabled = false;
-      button.textContent = 'Thử lưu lại';
+      button.textContent = i18nText('result.retrySave', 'Thử lưu lại');
     }
   };
   // Keep the status node referenced so older call sites cannot lose the binding.
