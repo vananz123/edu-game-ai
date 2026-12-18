@@ -47,6 +47,12 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Chỉ giữ Việt + Anh (#478, 2026-12-18)
+
+- Bỏ gói zh/ja/ko/th; `I18N_LANGUAGES` = vi, en (122 khoá × 2). Mã ngôn ngữ đã bỏ ⇒ tự về `vi`.
+- Cổng `language-ui` 15/15, `library-i18n-ui` 17/17, `play-i18n-ui` 14/14; `npm test` 133/133.
+- Việc dịch còn lại giờ chỉ nhân 2 (Việt + Anh) — rẻ hơn 3 lần so với 6 thứ tiếng.
+
 ## Nút chuyển ngôn ngữ ở thanh bên (#477, 2026-12-18)
 
 - Ô chọn ngôn ngữ `#languageQuickPick` luôn thấy ở đáy thanh bên (trước chỉ trong Cài đặt → Giao diện; bản cài

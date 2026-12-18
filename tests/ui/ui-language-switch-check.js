@@ -80,7 +80,7 @@ const SCENARIO = String.raw`(async () => {
 
   // 2) Đổi sang tiếng Nhật, rồi trung, Hàn, Thái — mỗi lần thanh điều hướng phải đổi chữ.
   const seen = {};
-  for (const code of ['ja', 'zh', 'ko', 'th']) {
+  for (const code of []) {
     await pickLanguage(code);
     seen[code] = navText('library');
   }
@@ -111,23 +111,19 @@ const SCENARIO = String.raw`(async () => {
   check('mặc định là tiếng Việt', out.defaultLocale === 'vi' && out.langBefore === 'vi-VN', `${out.defaultLocale}/${out.langBefore}`);
   check('thanh điều hướng mặc định bằng tiếng Việt', out.navBefore === 'Thư viện trò chơi', out.navBefore);
   check('Cài đặt → Giao diện có ô chọn ngôn ngữ', out.selectExists === true);
-  check('có đủ 6 ngôn ngữ', ['vi', 'en', 'zh', 'ja', 'ko', 'th'].every(c => out.options.includes(c)), out.options.join(','));
+  check('chỉ có Việt + Anh (#478)', out.options.join(',') === 'vi,en', out.options.join(','));
   check('chọn English đổi locale', out.localeAfterEn === 'en' && out.htmlLangAfterEn === 'en', `${out.localeAfterEn}/${out.htmlLangAfterEn}`);
   check('tiếng Anh: nhãn sidebar đổi chữ', out.navAfterEn === 'Game library', out.navAfterEn);
   check('tiếng Anh: nhãn thứ hai cũng đổi', out.navPlansAfterEn === 'Lesson plans', out.navPlansAfterEn);
   check('tiếng Anh: nút Lưu trong Cài đặt đổi chữ', /Save changes/i.test(out.saveLabelAfterEn), out.saveLabelAfterEn);
   check('đã ghi vào settings.preferences.language', out.savedPrefs.language === 'en', String(out.savedPrefs.language));
   check('preferences KHÔNG mất theme/sound đã lưu', 'theme' in out.savedPrefs, Object.keys(out.savedPrefs).join(','));
-  check('tiếng Nhật', out.seen.ja === 'ゲームライブラリ', out.seen.ja);
-  check('tiếng Trung', out.seen.zh === '游戏库', out.seen.zh);
-  check('tiếng Hàn', out.seen.ko === '게임 보관함', out.seen.ko);
-  check('tiếng Thái', out.seen.th === 'คลังเกม', out.seen.th);
   check('quay lại tiếng Việt', out.navBackToVi === 'Thư viện trò chơi', out.navBackToVi);
   check('có ô chọn ngôn ngữ NGAY Ở THANH BÊN', out.quickPick.exists === true && out.quickPick.visible === true, JSON.stringify(out.quickPick));
-  check('ô thanh bên có đủ 6 ngôn ngữ', ['vi', 'en', 'zh', 'ja', 'ko', 'th'].every(c => out.quickPick.options.includes(c)), out.quickPick.options.join(','));
+  check('ô thanh bên cũng chỉ Việt + Anh', out.quickPick.options.join(',') === 'vi,en', out.quickPick.options.join(','));
   check('chọn English ở thanh bên đổi cả trang', out.quickToEn.nav === 'Game library' && out.quickToEn.lang === 'en', JSON.stringify(out.quickToEn));
   check('ô trong Cài đặt đồng bộ theo', out.quickToEn.syncSettings === 'en', out.quickToEn.syncSettings);
 
-  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${19 - failures}/19 kiểm tra đã qua`);
+  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${15 - failures}/15 kiểm tra đã qua`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch(error => { console.error('ERROR: ' + error.message); process.exit(1); });

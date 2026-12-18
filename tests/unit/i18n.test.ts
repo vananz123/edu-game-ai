@@ -6,7 +6,7 @@
  *      không phải chuyện "để sau" (rơi về tiếng Việt là hành vi lúc chạy, không phải lý do quên).
  *   2. Khoá lạ ⇒ trả về chính khoá (không crash, không in "undefined").
  *   3. `t(key, vars)` thay {name}; thiếu biến thì giữ nguyên {name}.
- *   4. Mã ngôn ngữ lạ / rỗng / "zh-CN" đều chuẩn hoá đúng; mặc định là `vi`.
+ *   4. Mã ngôn ngữ lạ / rỗng / "en-US" đều chuẩn hoá đúng; mặc định là `vi`.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ const run = (code) => vm.runInContext(code, context);
   const viKeys = Array.from(run('Object.keys(I18N_PACKS.vi).sort()'));
   const langs = Array.from(run('I18N_LANGUAGES.map(l => l.code)'));
   assert.ok(langs.includes('vi'), 'phải có tiếng Việt');
-  assert.ok(langs.length >= 4, `phải có vài ngôn ngữ phổ biến, mới có ${langs.length}`);
+  assert.deepEqual(langs, ['vi', 'en'], `chỉ Việt + Anh (#478), đang có ${langs.join(',')}`);
   for (const code of langs) {
     const keys = Array.from(run(`Object.keys(I18N_PACKS.${code}).sort()`));
     assert.deepEqual(keys, viKeys, `${code}: bộ khoá phải trùng khít tiếng Việt`);
@@ -62,7 +62,7 @@ const run = (code) => vm.runInContext(code, context);
 // 4. Chuẩn hoá mã ngôn ngữ.
 {
   assert.equal(run(`i18nNormalize('')`), 'vi');
-  assert.equal(run(`i18nNormalize('zh-CN')`), 'zh');
+  assert.equal(run(`i18nNormalize('zh-CN')`), 'vi', 'mã đã bỏ (#478) ⇒ rơi về tiếng Việt');
   assert.equal(run(`i18nNormalize('en-US')`), 'en');
   assert.equal(run(`i18nNormalize('vi')`), 'vi');
   assert.equal(run(`i18nNormalize('tlh')`), 'vi', 'mã lạ ⇒ tiếng Việt');
@@ -74,8 +74,8 @@ const run = (code) => vm.runInContext(code, context);
   assert.equal(run(`applyLocale('en')`), 'en');
   assert.equal(run(`document.documentElement.lang`), 'en');
   assert.equal(run(`document.documentElement.dataset.locale`), 'en');
-  assert.equal(run(`applyLocale('zh')`), 'zh');
-  assert.equal(run(`document.documentElement.lang`), 'zh-CN');
+  assert.equal(run(`applyLocale('ja')`), 'vi', 'mã đã bỏ (#478) ⇒ về tiếng Việt');
+  assert.equal(run(`document.documentElement.lang`), 'vi-VN');
 }
 
 console.log('i18n: đã qua 5 nhóm kiểm tra');

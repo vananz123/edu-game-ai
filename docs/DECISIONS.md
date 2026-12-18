@@ -7335,3 +7335,15 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
 - **Dịch hết chưa xong**: còn ~120 tệp/chuỗi Việt (account 125 dòng, settings 98, lesson-games 98, lesson-chat 79,
   about-panel 71, features/settings 58, local-ai 47, page-trail 32, ai-status 29, presentation 28, lan 27, projects 26,
   lesson-plans 26, results 22, create 20, create-wizard 19...). Không "dịch hết" trong một lượt được — làm theo trang.
+
+## #478 — Chỉ Việt + Anh: bỏ bốn gói dịch còn lại
+
+- Chủ dự án chốt **"tiếng anh và việt là đủ rồi"**. `I18N_LANGUAGES` còn 2 mục (`vi`, `en`); `I18N_PACKS` xoá
+  `zh`/`ja`/`ko`/`th` (còn 122 khoá × 2 ngôn ngữ). `i18nNormalize()` bỏ nhánh `zh` — mã đã bỏ hoặc mã lạ đều rơi về `vi`,
+  nên máy nào từng lưu `language: 'th'` sẽ tự về tiếng Việt chứ không kẹt.
+- Lí do: mỗi khoá mới trước đây phải viết 6 bản, gấp 3 công và dễ sai nghĩa ở zh/ja/ko/th; giáo viên dùng app là
+  người Việt, tiếng Anh để đối chiếu.
+- `applyLocale()` nay chống thiếu `document.getElementById` (bộ test đơn vị dựng `document` giả) — lỗi thật phát sinh
+  khi chạy `node tests/run-unit.js i18n` sau #477.
+- **Kiểm:** `i18n.test.ts` chốt `I18N_LANGUAGES = ['vi','en']`; cổng `check:language-ui` **15/15**,
+  `check:library-i18n-ui` **17/17**, `check:play-i18n-ui` **14/14**; `npm test` **133/133**.
