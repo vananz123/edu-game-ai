@@ -8,6 +8,25 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #477 — Nút chuyển ngôn ngữ luôn thấy ở thanh bên (+ vì sao chủ dự án không thấy gì)
+
+**Vì sao không thấy:** bản cài đang chạy là **v0.5.12** — phát hành TRƯỚC i18n (#474) nên không có nút nào cả.
+Trong mã nguồn thì ô chọn chỉ nằm trong Cài đặt → Giao diện (sâu 2 cú bấm).
+
+**Đã làm:** thêm ô chọn ngôn ngữ (`#languageQuickPick`, biểu tượng `languages`) ngay đáy thanh bên, trên chip tài
+khoản; `applyLocale()` đổ 6 lựa chọn + đồng bộ giá trị; `bootstrap.ts` nghe `change` cho cả ô thanh bên và ô trong
+Cài đặt. Thanh bên thu gọn thì ô ẩn (vẫn còn trong Cài đặt). CSS ở `navigation.css`.
+
+**Kiểm:** `npm run check:language-ui` **19/19**; **đối chứng âm** (xoá nút khỏi DOM) **13/19** exit 1; tải lại trang →
+19/19. Ảnh `tests/ui/shots/language-switcher-477.png` (đã xem bằng vision: hàng "Tiếng Việt" thẳng hàng, không cắt).
+`npm run check` sạch · `verify:css` 66/66 · `build` → `build:tauri` (216 tệp) → `cargo tauri build --no-bundle`.
+
+**Chưa dịch hết** — còn khoảng: account 125 dòng chữ Việt, settings 98, lesson-games 98, lesson-chat 79, about-panel
+71, features/settings 58, local-ai 47, page-trail 32, ai-status 29, presentation 28, lan 27, my-projects 26,
+lesson-plans 26, results 22, create 20, create-wizard 19.
+
+
+
 ### #476 — Dịch thân hộp chơi + màn kết quả quiz (51 khoá mới)
 
 **Đã thêm:** 51 khoá × 6 ngôn ngữ (tổng 122): kiểu câu thực tế/điền từ/trả lời ngắn/đúng-sai, gợi ý, hiện đáp án,
@@ -29,8 +48,6 @@ sửa chuỗi/lỗi template.)
 **Còn chưa dịch:** thân các trò khác (ghép cặp, kho báu, đường đua, xây nhà, chòm sao), trang Giáo án, Bài học trò
 chơi, Tạo trò chơi, Wizard, Lịch sử kết quả, Dự án của tôi, phần lớn Cài đặt, toast.
 
-
-
 ### #475 — Dịch trang Thư viện + thẻ trò chơi + khung hộp chơi (41 khoá mới)
 
 **Đã thêm:** **41 khoá × 6 ngôn ngữ** (tổng 71): tiêu đề/ô tìm/bộ lọc/số trò chơi/nhập gói/thanh chọn/pager/trạng
@@ -51,52 +68,18 @@ hợp, đọc tiếng Việt → `en` → mọi nhãn phải đổi → về `vi
 **Còn lại (chưa dịch, vẫn tiếng Việt):** các trang/khối: Giáo án, Bài học trò chơi, Tạo trò chơi, Wizard, hộp
 chơi (thân từng trò: câu hỏi, đáp án, điểm), Lịch sử kết quả, Dự án của tôi, Cài đặt (phần lớn), thông báo/toast.
 
-### #474 — Chuyển đổi ngôn ngữ: cơ chế i18n + 6 ngôn ngữ (thanh điều hướng & Cài đặt trước)
-
-**Yêu cầu:** "tạo thêm cơ chế chuyển đổi ngôn ngữ và vài ngôn ngữ phổ biến".
-
-**Đã thêm**
-- `src/renderer/shared/i18n.ts` — global script nạp ngay sau `shared.js`: `t(key, vars)`, `i18nText(key, fallback)`,
-  `currentLocale()`, `applyLocale()`, `setLocale()`; bảng `I18N_LANGUAGES` và `I18N_PACKS`.
-- **6 ngôn ngữ:** Tiếng Việt (mặc định) · English · 简体中文 · 日本語 · 한국어 · ไทย (30 khoá mỗi ngôn ngữ).
-- `src/index.html`: 8 nhãn thanh điều hướng mang `data-i18n`; nạp `renderer/shared/i18n.js`.
-- Ô chọn **NGÔN NGỮ** trong Cài đặt → Giao diện (đổi là áp dụng ngay, ghi `settings.preferences.language`).
-- Nhãn tab Cài đặt + các nhãn trong tab Giao diện đi qua `i18nText` (có chuỗi Việt dự phòng).
-- `tests/unit/i18n.test.ts` — bộ khoá mọi ngôn ngữ phải **trùng khít** `vi`; thiếu khoá thì rơi về `vi`; mã lạ ⇒
-  `vi`; `applyLocale` đặt `<html lang>` đúng thẻ BCP-47.
-- Cổng `tests/ui/ui-language-switch-check.js` → `npm run check:language-ui`.
-
-**Phạm vi dịch bước đầu (nói rõ):** thanh điều hướng + nhãn tab/label của Cài đặt trước. Renderer còn ~4.000 chuỗi
-tiếng Việt ở các trang Bài học/Trò chơi/… — chúng **giữ tiếng Việt** (rơi về `vi`), và Cài đặt có dòng ghi chú
-điều đó. Không dịch dữ liệu người dùng (tên tệp, nội dung giáo án, tên trò chơi).
-
-**Lệnh đã chạy**
-- `npm run check` sạch · `npm test` **133/133** (thêm `i18n.test.ts`) · `check:renderer-globals` 0 · `npm run build`
-  → `npm run build:tauri` (216 tệp) → `cargo tauri build --no-bundle`.
-- `node tests/ui/ui-language-switch-check.js 9476` → **15/15** (en/ja/zh/ko/th đổi đúng chữ, ghi settings, giữ
-  `theme`/`sound`, về lại vi).
-- **Đối chứng âm:** ép `applyLocale` thành no-op → **8/15** (đỏ đúng các kiểm tra chữ trên thanh điều hướng).
-- **Mở lại app:** sau khi chọn English và tắt/mở lại, `html lang=en`, thanh bên "Game library" — nhớ đúng.
-
-**Còn kẹt từ lượt trước (không do #474):** `docs/legal/PRIVACY_POLICY.md` người dùng đã điền email liên hệ — đã
-đồng bộ sang `privacy-policy.html` (bản HTML hết `__CONTACT_EMAIL__`).
-
-**Chưa kiểm:** chưa đo chữ dài của tiếng Đức/Nga (không có trong danh sách); chưa xem bằng mắt trạng thái trộn
-Việt–Anh trên các trang khác ngoài Cài đặt (ảnh `tests/ui/shots/i18n-settings-en.png` cho thấy giao diện Cài đặt
-vẫn sạch, có dòng các mục còn tiếng Việt là đúng thiết kế).
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#476** nằm trong 42 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#477** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 8 | 89 | #401–#473 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 9 | 90 | #401–#474 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#476):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#477):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
