@@ -829,6 +829,14 @@ function applyLocale(pref) {
     const key = node.getAttribute('data-i18n-title');
     if (key) node.title = t(key);
   });
+  // #477 — nút chọn ngôn ngữ ở thanh bên: đổ danh sách một lần rồi đồng bộ giá trị.
+  const quick = document.getElementById('languageQuickPick');
+  if (quick) {
+    if (!quick.options || quick.options.length !== I18N_LANGUAGES.length) {
+      quick.innerHTML = I18N_LANGUAGES.map(lang => `<option value="${lang.code}">${lang.label}</option>`).join('');
+    }
+    if (quick.value !== code) quick.value = code;
+  }
   return code;
 }
 

@@ -103,6 +103,13 @@
         <!-- #205: mục "Giới thiệu" bỏ khỏi sidebar. #204 đã chuyển trang thành tab thứ sáu
              của Cài đặt, nên nút này chỉ là đường thứ hai tới cùng một chỗ và chiếm đáy
              sidebar; "Cài đặt" ở trên là lối duy nhất. -->
+        <!-- #477 — nút chuyển ngôn ngữ LUÔN THẤY ở thanh bên (trước đây chỉ nằm trong Cài đặt → Giao diện,
+             nên chủ dự án không tìm thấy). `applyLocale()` đổ lựa chọn vào đây từ `I18N_LANGUAGES`,
+             `bootstrap.ts` nghe `change` và gọi `setLocale()`. -->
+        <label class="sidebar-lang" title="Ngôn ngữ / Language">
+          <span data-icon="languages" data-icon-size="15"></span>
+          <select id="languageQuickPick" class="sidebar-lang-select max-compact:hidden" aria-label="Ngôn ngữ / Language"></select>
+        </label>
         <div class="profile border-t border-line mt-4 pt-[17px] px-[5px] pb-0 flex items-center gap-[9px] max-compact:justify-center">
           <!-- #337: chip tài khoản. Mặc định là Khách — không có màn hình chặn nào, và
                game đã lưu vẫn chơi được khi chưa đăng nhập. `data-account-*` là hook

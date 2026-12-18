@@ -47,6 +47,13 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Nút chuyển ngôn ngữ ở thanh bên (#477, 2026-12-18)
+
+- Ô chọn ngôn ngữ `#languageQuickPick` luôn thấy ở đáy thanh bên (trước chỉ trong Cài đặt → Giao diện; bản cài
+  v0.5.12 lại phát hành trước i18n nên chưa có gì).
+- Cổng `check:language-ui` **19/19**; đối chứng âm **13/19**.
+- Chưa dịch hết: còn ~125 dòng chữ Việt ở account, 98 settings, 98 lesson-games, 79 lesson-chat, 71 about-panel...
+
 ## Dịch thân hộp chơi + màn kết quả quiz (#476, 2026-12-18)
 
 - Thêm **51 khoá** (tổng 122/ngôn ngữ): kiểu câu, gợi ý, hiện đáp án, ô trả lời, nút tiếp, phản hồi Đúng/Chưa đúng,

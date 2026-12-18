@@ -7321,3 +7321,17 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
 - **Cổng `npm run check:play-i18n-ui`** **14/14** (quiz 2 câu tổng hợp: trả lời sai → phản hồi + nút → màn kết quả →
   về vi). **Đối chứng âm** (`i18nText = (k, fb) => fb`) → **6/14**. Cổng kiểm thêm `\/điểm/i` không được còn trong
   màn kết quả tiếng Anh.
+
+## #477 — Nút chuyển ngôn ngữ phải NHÌN THẤY ngay, không nằm sau Cài đặt
+
+- Chủ dự án không tìm thấy ô đổi ngôn ngữ. Hai lí do: (a) bản cài đang dùng là **v0.5.12**, phát hành TRƯỚC i18n
+  (#474) nên không có gì cả; (b) trong mã nguồn, ô chọn chỉ nằm ở **Cài đặt → Giao diện**, sâu hai cú bấm.
+- Thêm **ô chọn ngôn ngữ ngay đáy thanh bên** (`#languageQuickPick`, biểu tượng `languages`) trên chip tài khoản.
+  `applyLocale()` đổ 6 lựa chọn từ `I18N_LANGUAGES` (một lần) và đồng bộ giá trị; `bootstrap.ts` nghe `change` cho
+  cả `#settingLanguage` lẫn `#languageQuickPick`. Thu gọn thanh bên (`max-compact`) thì ô ẩn, vẫn còn trong Cài đặt.
+- Cổng `check:language-ui` **19/19** (thêm 4 kiểm: ô có ở thanh bên + đang thấy được, đủ 6 ngôn ngữ, chọn English
+  ở đó đổi cả trang, ô trong Cài đặt đồng bộ). **Đối chứng âm** (xoá nút khỏi DOM) → **13/19**. Ảnh
+  `tests/ui/shots/language-switcher-477.png` đã xem bằng vision: hàng "Tiếng Việt" + biểu tượng, thẳng hàng, không cắt.
+- **Dịch hết chưa xong**: còn ~120 tệp/chuỗi Việt (account 125 dòng, settings 98, lesson-games 98, lesson-chat 79,
+  about-panel 71, features/settings 58, local-ai 47, page-trail 32, ai-status 29, presentation 28, lan 27, projects 26,
+  lesson-plans 26, results 22, create 20, create-wizard 19...). Không "dịch hết" trong một lượt được — làm theo trang.

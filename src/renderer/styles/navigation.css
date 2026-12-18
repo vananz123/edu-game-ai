@@ -380,3 +380,35 @@ html[data-sidebar="hidden"] .app-shell > .sidebar { display: none; }
 .page-trail-arrow { font-size: 13px; line-height: 1; color: var(--purple); }
 .page-trail.is-head .page-trail-arrow { font-size: 15px; }
 .page-trail.is-head .page-trail-link:hover .page-trail-arrow { color: var(--purple); }
+
+/* #477 — hàng chọn ngôn ngữ ở đáy thanh bên. Cùng nhịp với nút "Cài đặt" phía trên: cao 32px,
+   chữ 12px, viền mảnh; select trong suốt để không phá nền thanh bên. */
+.sidebar-lang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 0;
+  color: #4b5566;
+}
+html[data-theme="dark"] .sidebar-lang { color: #c7cfe3; }
+.sidebar-lang-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 3px 4px;
+  cursor: pointer;
+}
+.sidebar-lang-select:hover,
+.sidebar-lang-select:focus-visible {
+  border-color: var(--line);
+  background: #f6f6ff;
+  outline: none;
+}
+html[data-theme="dark"] .sidebar-lang-select:hover,
+html[data-theme="dark"] .sidebar-lang-select:focus-visible { background: #1c2338; }

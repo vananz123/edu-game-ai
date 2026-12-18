@@ -179,7 +179,7 @@ window.addEventListener('scroll', () => {
 // #474: đổi ngôn ngữ áp dụng NGAY (không đợi bấm "Lưu cài đặt") vì chính nhãn nút Lưu cũng đổi theo.
 document.addEventListener('change', event => {
   const target = event.target;
-  if (target && target.id === 'settingLanguage' && typeof setLocale === 'function') setLocale(target.value);
+  if (target && (target.id === 'settingLanguage' || target.id === 'languageQuickPick') && typeof setLocale === 'function') setLocale(target.value);
 });
 window.addEventListener('resize', () => {
   if (typeof closeGameMenus === 'function') closeGameMenus();

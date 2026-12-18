@@ -55,6 +55,12 @@ const SCENARIO = String.raw`(async () => {
   };
 
   const out = {};
+  out.quickPick = {
+    exists: Boolean(document.getElementById('languageQuickPick')),
+    options: [...(document.getElementById('languageQuickPick')?.options || [])].map(o => o.value),
+    value: document.getElementById('languageQuickPick')?.value || '',
+    visible: (() => { const el = document.getElementById('languageQuickPick'); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 20 && r.height > 8 && r.top >= 0 && r.bottom <= innerHeight + 1; })()
+  };
   out.defaultLocale = currentLocale();
   out.langBefore = document.documentElement.lang;
   out.navBefore = navText('library');
@@ -79,6 +85,15 @@ const SCENARIO = String.raw`(async () => {
     seen[code] = navText('library');
   }
   out.seen = seen;
+
+  // 2b) Đổi ngôn ngữ bằng ô ở THANH BÊN (nút chuyển luôn thấy #477) — không cần mở Cài đặt.
+  const quick = document.getElementById('languageQuickPick');
+  if (quick) {
+    quick.value = 'en';
+    quick.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 700));
+  }
+  out.quickToEn = { nav: navText('library'), lang: document.documentElement.lang, syncSettings: document.getElementById('settingLanguage')?.value || '' };
 
   // 3) Về tiếng Việt để cổng không để lại trạng thái lạ.
   await pickLanguage('vi');
@@ -108,7 +123,11 @@ const SCENARIO = String.raw`(async () => {
   check('tiếng Hàn', out.seen.ko === '게임 보관함', out.seen.ko);
   check('tiếng Thái', out.seen.th === 'คลังเกม', out.seen.th);
   check('quay lại tiếng Việt', out.navBackToVi === 'Thư viện trò chơi', out.navBackToVi);
+  check('có ô chọn ngôn ngữ NGAY Ở THANH BÊN', out.quickPick.exists === true && out.quickPick.visible === true, JSON.stringify(out.quickPick));
+  check('ô thanh bên có đủ 6 ngôn ngữ', ['vi', 'en', 'zh', 'ja', 'ko', 'th'].every(c => out.quickPick.options.includes(c)), out.quickPick.options.join(','));
+  check('chọn English ở thanh bên đổi cả trang', out.quickToEn.nav === 'Game library' && out.quickToEn.lang === 'en', JSON.stringify(out.quickToEn));
+  check('ô trong Cài đặt đồng bộ theo', out.quickToEn.syncSettings === 'en', out.quickToEn.syncSettings);
 
-  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${15 - failures}/15 kiểm tra đã qua`);
+  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${19 - failures}/19 kiểm tra đã qua`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch(error => { console.error('ERROR: ' + error.message); process.exit(1); });
