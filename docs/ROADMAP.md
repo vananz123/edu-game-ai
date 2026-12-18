@@ -47,6 +47,13 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Dịch trang Cài đặt (#479, 2026-12-18)
+
+- +79 khoá (vi + en, tổng 201): chip nhà cung cấp, form khoá API, thẻ Phong cách, AI local, Dữ liệu, Tác vụ, Chẩn
+  đoán, Tóm tắt cấu hình, Liên kết nhanh.
+- Cổng `check:settings-i18n-ui` **34/34**; đối chứng âm **4/34**.
+- Còn: nhãn tác vụ AI + toast trong `features/settings.ts`; đoạn văn dài trong thẻ AI local.
+
 ## Chỉ giữ Việt + Anh (#478, 2026-12-18)
 
 - Bỏ gói zh/ja/ko/th; `I18N_LANGUAGES` = vi, en (122 khoá × 2). Mã ngôn ngữ đã bỏ ⇒ tự về `vi`.

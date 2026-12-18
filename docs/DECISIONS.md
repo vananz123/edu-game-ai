@@ -7347,3 +7347,22 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   khi chạy `node tests/run-unit.js i18n` sau #477.
 - **Kiểm:** `i18n.test.ts` chốt `I18N_LANGUAGES = ['vi','en']`; cổng `check:language-ui` **15/15**,
   `check:library-i18n-ui` **17/17**, `check:play-i18n-ui` **14/14**; `npm test` **133/133**.
+
+## #479 — Trang Cài đặt ra tiếng Anh: 79 khoá, một chỗ ghép chuỗi suýt sinh dấu nháy lạc
+
+- Thêm **79 khoá** (vi + en, tổng 201 khoá/ngôn ngữ) phủ: chip trạng thái nhà cung cấp, form khoá API (nhãn MODEL
+  NAME, placeholder, nút Kiểm tra kết nối / Lưu khoá / Xoá khoá, badge "chưa dùng cho luồng tạo trò chơi"), tiêu đề
+  trang, thanh thẻ Cài đặt, nhãn + lựa chọn của thẻ Phong cách (giọng điệu, mức hài hước, phong cách mỹ thuật, ghi
+  chú, ví dụ), thẻ AI local (model đang chọn, bộ xử lý, 3 lựa chọn runtime, 4 nút, trạng thái, model đề xuất, cấu
+  hình máy), thẻ Dữ liệu (Quyền riêng tư, Định dạng gói, Xuất trò chơi, Nhập gói .egame), thẻ Tác vụ (Làm mới, Xác
+  minh runtime, đang tải), thẻ Chẩn đoán (Xuất gói chẩn đoán, Mở thư mục log, Xóa log, đang đọc), thẻ Tóm tắt cấu
+  hình (nhãn + giá trị), Liên kết nhanh.
+- Ba tên khoá đã tồn tại từ #474 (`settings.theme.light/dark/system`) nên **dùng lại** thay vì thêm bản trùng —
+  script chèn khoá có `assert` nên đã bắt được ngay.
+- Bẫy nhỏ khi ghép chuỗi `+`: thay `'... Đang lỗi' : '○ Chưa cấu hình'` bằng `i18nText(...) + ' : i18nText(...)`
+  làm **mất dấu nháy đóng** → `tsc` báo TS1434. Đã sửa lại đúng (`... i18nText(...) : i18nText(...)`).
+- **Cổng mới** `tests/ui/ui-settings-i18n-check.js` → `npm run check:settings-i18n-ui` **34/34**: bấm qua từng thẻ
+  Cài đặt ở tiếng Anh, kiểm 24 chuỗi tiếng Anh xuất hiện, 7 chuỗi tiếng Việt đã biến mất, và về tiếng Việt vẫn
+  nguyên. **Đối chứng âm** (`i18nText = (k, fb) => fb`) → **4/34** exit 1.
+- **Chưa làm:** nhãn tác vụ AI + toast trong `features/settings.ts` (~12 chuỗi, có map hằng ở cấp module nên phải
+  đổi sang hàm tra cứu lúc vẽ, không chỉ thay chuỗi); các đoạn văn dài giải thích trong thẻ AI local vẫn tiếng Việt.
