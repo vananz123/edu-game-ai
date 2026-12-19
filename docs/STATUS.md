@@ -8,6 +8,25 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #481 — Dịch trang Bài học trò chơi (danh sách + thanh bắt đầu + thẻ chặng)
+
+**Đã làm:** +32 khoá vi + en (tổng 233) trong `src/renderer/pages/lesson-games.ts`: đầu trang, số bài học, nút tạo
+bài học mới + title, trạng thái đang tải/lỗi/rỗng, nút Mở bài học / Xoá, thanh bắt đầu (Chơi lại từ đầu / Chơi tiếp /
+Bắt đầu, Hướng dẫn, Tổng kết, "Chặng kế tiếp: …"), nút vào chặng theo 5 loại trò, Chơi lại / Tiếp tục / Vào chặng,
+"Chưa mở bài học", "Về danh sách bài học", "CHẶNG n", "n phút", "x điểm".
+
+**Bẫy:** `LESSON_STAGE_ENTER_LABELS` là hằng cấp module → gọi `i18nText` trên nó sẽ tính lúc nạp tệp (trước
+`applyLocale()`) ⇒ nhãn đông cứng tiếng Việt. Đã đổi thành hàm `lessonStageEnterLabel()` tra lúc vẽ.
+
+**Cổng mới:** `tests/ui/ui-lesson-games-i18n-check.js` → `npm run check:lesson-games-i18n-ui` **15/15**; **đối chứng
+âm** 4/15 exit 1. Lệnh đã chạy: `npm run check` sạch · `check:ui-test-syntax` 98 tệp · `npm test` **133/133** · `build`
+→ `build:tauri` → `cargo tauri build --no-bundle`.
+
+**Còn chưa dịch:** trang con tạo bài học (chọn giáo án, dán chữ, ghép trò), nhãn loại trò `LESSON_STAGE_GAME_LABELS`,
+chế độ chạy liên tục, trang sửa câu hỏi của bài học; trang Giáo án; các trang khác như #479 đã liệt kê.
+
+
+
 ### #480 — Phát hành v0.5.13 (bản đầu tiên có nút đổi ngôn ngữ)
 
 **Đã làm:** bump 0.5.13 ở 6 chỗ (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`,
@@ -25,8 +44,6 @@ MSIX Store `EduGame-Studio-0.5.13-x64.msix` **23,23 MiB (24.363.139 B)**, SHA-25
 
 **Nợ cũ chưa đổi:** chưa cài thử trên máy thứ hai (cả `/S`), MSIX chưa cài được trên máy này (signtool 0x8007000b),
 privacy policy chưa có URL công khai.
-
-
 
 ### #479 — Dịch trang Cài đặt (79 khoá vi + en) + cổng đo thật 34/34
 
@@ -50,33 +67,18 @@ xuất hiện, 7 chuỗi Việt đã mất, về vi vẫn đúng); **đối ch�
 cứu); các đoạn văn dài giải thích trong thẻ AI local; các trang khác (Giáo án, Bài học trò chơi, Tạo trò chơi,
 Wizard, Lịch sử kết quả, Dự án, Tài khoản, 5 trò còn lại).
 
-### #478 — Chỉ Việt + Anh: bỏ gói zh/ja/ko/th
-
-**Đã làm:** `I18N_LANGUAGES` còn `vi` + `en`; `I18N_PACKS` xoá 4 gói kia (122 khoá × 2); `i18nNormalize()` bỏ nhánh
-`zh` — mã đã bỏ hay mã lạ đều về `vi`. `applyLocale()` thêm chống thiếu `document.getElementById` (lỗi thật gặp khi
-chạy `node tests/run-unit.js i18n` sau #477). Cập nhật `tests/unit/i18n.test.ts` (chốt đúng `['vi','en']`) và cổng
-`ui-language-switch-check.js` (bỏ 4 kiểm tiếng Nhật/Trung/Hàn/Thái).
-
-**Kiểm:** `npm run check` sạch · `npm test` **133/133** · `check:language-ui` **15/15** · `check:library-i18n-ui`
-**17/17** · `check:play-i18n-ui` **14/14** · `build` → `build:tauri` → `cargo tauri build --no-bundle`.
-
-**Vì sao:** mỗi khoá phải viết 5 bản nữa, gấp 3 công và dễ sai nghĩa; giáo viên dùng app là người Việt.
-
-**Còn lại:** chưa dịch hết (xem #477); giờ mỗi khoá chỉ cần 2 bản nên nhanh gấp 3. Bản cài v0.5.12 vẫn chưa có i18n —
-muốn thấy nút chuyển ngôn ngữ thì phải phát hành v0.5.13.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#480** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#481** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 9 | 93 | #401–#477 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 9 | 94 | #401–#478 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#480):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#481):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

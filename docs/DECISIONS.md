@@ -7377,3 +7377,18 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   `Version 0.5.13.0`, identity đúng Partner Center.
 - Bản dựng phát hành là bản đầu tiên chủ dự án **nhìn thấy nút đổi ngôn ngữ** (v0.5.12 phát hành trước i18n).
 - Vẫn **chưa cài thử trên máy thứ hai**; MSIX vẫn **chưa cài được** (signtool 0x8007000b) — hai nợ cũ, chưa đổi.
+
+## #481 — Trang "Bài học trò chơi" ra tiếng Anh: hằng cấp module phải hoá thành hàm
+
+- Thêm **32 khoá** (vi + en, tổng **233**): tiêu đề trang, số bài học đã lưu, nút tạo bài học mới, trạng thái
+  rỗng/đang tải/lỗi, nút Mở bài học / Xoá, thanh bắt đầu (Chơi lại từ đầu / Chơi tiếp / Bắt đầu, Hướng dẫn, Tổng
+  kết, "Chặng kế tiếp: … · x/y chặng đã xong"), nút vào chặng theo 5 loại trò, Chơi lại / Tiếp tục / Vào chặng,
+  "Chưa mở bài học", "Về danh sách bài học", "CHẶNG n", "n phút", "x điểm".
+- **Bẫy (giống `features/settings.ts`):** `LESSON_STAGE_ENTER_LABELS` là hằng cấp module. Nếu gọi `i18nText` ngay
+  trên bảng đó thì nó tính **lúc nạp tệp**, trước khi `applyLocale()` chạy ⇒ đổi ngôn ngữ xong nhãn nút vẫn tiếng
+  Việt. Đã đổi thành hàm `lessonStageEnterLabel(gameType)` tra lúc vẽ; cổng gọi thẳng hàm này sau khi đổi ngôn ngữ
+  nên bắt được đúng lỗi đó.
+- **Cổng mới** `tests/ui/ui-lesson-games-i18n-check.js` → `npm run check:lesson-games-i18n-ui` **15/15**;
+  **đối chứng âm** (`i18nText = (k, fb) => fb`) **4/15** exit 1.
+- **Chưa làm:** phần tạo bài học (`lesson-create`: chọn giáo án, dán chữ, ghép trò, ô nhập) và nhãn loại trò
+  `LESSON_STAGE_GAME_LABELS`, chế độ Chạy liên tục, trang sửa câu hỏi của bài học.

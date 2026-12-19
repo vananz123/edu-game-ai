@@ -48,6 +48,14 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Dịch trang Bài học trò chơi — danh sách + chặng (#481, 2026-12-19)
+
+- +32 khoá (vi + en, tổng 233): đầu trang, trạng thái rỗng, nút mở/xoá, thanh bắt đầu, nhãn vào chặng (5 loại
+  trò), thẻ chặng.
+- `LESSON_STAGE_ENTER_LABELS` (hằng cấp module) → hàm `lessonStageEnterLabel()` tra lúc vẽ, nếu không thì nhãn
+  đông cứng tiếng Việt trước khi `applyLocale()` chạy.
+- Cổng `check:lesson-games-i18n-ui` **15/15**; đối chứng âm **4/15**.
+
 ## Phát hành v0.5.13 (#480, 2026-12-19)
 
 - Bản cài NSIS **15,81 MiB** (16.583.022 B), SHA-256 `2464a420…08da01`; MSIX Store **23,23 MiB** (24.363.139 B),

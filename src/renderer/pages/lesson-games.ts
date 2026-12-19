@@ -33,13 +33,26 @@ const LESSON_STAGE_ART = {
 };
 
 /** Nhãn nút vào chặng, theo loại trò: "VÀO ĐẤU TRƯỜNG" nói rõ việc sẽ làm hơn "Bắt đầu". */
-const LESSON_STAGE_ENTER_LABELS = {
+const LESSON_STAGE_ENTER_KEYS = {
+  quiz: 'lg.enter.quiz',
+  scenario: 'lg.enter.scenario',
+  matching: 'lg.enter.matching',
+  'treasure-hunt': 'lg.enter.treasure',
+  race: 'lg.enter.race'
+};
+const LESSON_STAGE_ENTER_VI = {
   quiz: '⚔️ Vào đấu trường',
   scenario: '🎭 Vào tình huống',
   matching: '🧩 Ghép cặp',
   'treasure-hunt': '🗝️ Giải mã kho báu',
   race: '🏁 Vào đường đua'
 };
+// #481: tra lúc vẽ, không phải lúc nạp tệp — applyLocale() chạy sau khi tệp đã nạp.
+function lessonStageEnterLabel(gameType) {
+  const vi = LESSON_STAGE_ENTER_VI[gameType];
+  if (!vi) return i18nText('lg.enterStage', '▶ Vào chặng');
+  return i18nText(LESSON_STAGE_ENTER_KEYS[gameType], vi);
+}
 
 function lessonStageArt(gameType) {
   return LESSON_STAGE_ART[gameType] || '🎮';
@@ -52,12 +65,12 @@ function lessonStageArt(gameType) {
 function lessonStartBarHtml(stages, done) {
   const next = lessonStartStage(stages, done);
   const allDone = stages.length > 0 && done === stages.length;
-  const label = allDone ? '▶ Chơi lại từ đầu' : done > 0 ? '▶ Chơi tiếp' : '▶ Bắt đầu';
+  const label = allDone ? i18nText('lg.startReplay', '▶ Chơi lại từ đầu') : done > 0 ? i18nText('lg.startContinue', '▶ Chơi tiếp') : i18nText('lg.start', '▶ Bắt đầu');
   return `<div class="lesson-startbar" data-lesson-startbar>
     <button class="btn btn-primary" id="lessonStartBtn" data-lesson-start-next="${escapeHtml(next ? next.id : '')}"${stages.length ? '' : ' disabled'}>${label}</button>
-    <button class="btn btn-secondary" id="lessonGuideBtn">📖 Hướng dẫn</button>
-    <button class="btn btn-secondary" id="lessonSummaryBtn">🏆 Tổng kết</button>
-    <span class="lesson-startbar-note">${stages.length ? escapeHtml('Chặng kế tiếp: ' + (next ? next.title : '—') + ' · ' + done + '/' + stages.length + ' chặng đã xong') : 'Bài học chưa có chặng nào.'}</span>
+    <button class="btn btn-secondary" id="lessonGuideBtn">${i18nText('lg.guide', '📖 Hướng dẫn')}</button>
+    <button class="btn btn-secondary" id="lessonSummaryBtn">${i18nText('lg.summary', '🏆 Tổng kết')}</button>
+    <span class="lesson-startbar-note">${stages.length ? i18nText('lg.nextStage', 'Chặng kế tiếp: {title} · {done}/{total} chặng đã xong', { title: escapeHtml(next ? next.title : '—'), done, total: stages.length }) : i18nText('lg.noStages', 'Bài học chưa có chặng nào.')}</span>
   </div>`;
 }
 
@@ -72,8 +85,8 @@ function lessonStartStage(stages, done) {
 /** Nút của một chặng: chưa chơi ⇒ "Bắt đầu", đang chơi ⇒ "Tiếp tục", xong ⇒ "Chơi lại". */
 function lessonStageActionHtml(stage, status) {
   // #398: nút nói VIỆC sẽ làm ("Vào đấu trường"), kèm trạng thái khi đáng nói (Tiếp tục / Chơi lại).
-  const enter = LESSON_STAGE_ENTER_LABELS[stage.gameType] || '▶ Vào chặng';
-  const label = status === 'completed' ? '↻ Chơi lại' : status === 'playing' || status === 'interrupted' ? '▶ Tiếp tục' : enter;
+  const enter = lessonStageEnterLabel(stage.gameType);
+  const label = status === 'completed' ? i18nText('lg.replay', '↻ Chơi lại') : status === 'playing' || status === 'interrupted' ? i18nText('lg.resume', '▶ Tiếp tục') : enter;
   return `<button class="btn ${status === 'completed' ? 'btn-secondary' : 'btn-primary'} btn-small lesson-stage-enter" data-lesson-stage="${escapeHtml(stage.id)}">${label}</button>`;
 }
 
@@ -93,8 +106,8 @@ function lessonGameCardHtml(summary) {
       <span><strong>${done}/${summary.stageCount}</strong> đã xong</span>
     </div>
     <div class="lesson-game-card-actions">
-      <button class="btn btn-primary btn-small" data-lesson-open="${escapeHtml(summary.id)}">Mở bài học</button>
-      <button class="btn btn-secondary btn-small" data-lesson-delete="${escapeHtml(summary.id)}" data-lesson-title="${escapeHtml(summary.title)}">Xoá</button>
+      <button class="btn btn-primary btn-small" data-lesson-open="${escapeHtml(summary.id)}">${i18nText('lg.openLesson', 'Mở bài học')}</button>
+      <button class="btn btn-secondary btn-small" data-lesson-delete="${escapeHtml(summary.id)}" data-lesson-title="${escapeHtml(summary.title)}">${i18nText('lg.delete', 'Xoá')}</button>
     </div>
   </article>`;
 }
@@ -105,12 +118,12 @@ function renderLessonGames() {
   /* #418 — trang này CHỈ còn danh sách: mọi ô tạo bài học sang trang
      con 'lesson-create'. */
   let listHtml = '';
-  if (loading) listHtml = '<div class="lib-empty">Đang tải danh sách bài học…</div>';
-  else if (lessonGamesState.error) listHtml = `<div class="lib-empty lib-empty-dashed"><h3>Chưa đọc được bài học</h3><p>${escapeHtml(lessonGamesState.error)}</p></div>`;
+  if (loading) listHtml = '<div class="lib-empty">' + i18nText('lg.loading', 'Đang tải danh sách bài học…') + '</div>';
+  else if (lessonGamesState.error) listHtml = `<div class="lib-empty lib-empty-dashed"><h3>${i18nText('lg.loadError', 'Chưa đọc được bài học')}</h3><p>${escapeHtml(lessonGamesState.error)}</p></div>`;
   else if (!lessons.length) {
     listHtml = `<div class="lib-empty lib-empty-dashed"><div class="lib-empty-icon"><span data-icon="layers" data-icon-size="26"></span></div>
-      <h3>Chưa có bài học trò chơi nào</h3>
-      <p>Một bài học gồm nhiều chặng, mỗi chặng là một trò chơi có sẵn. Giáo viên chạy chặng nào cũng được, không phải theo thứ tự.</p></div>`;
+      <h3>${i18nText('lg.emptyTitle', 'Chưa có bài học trò chơi nào')}</h3>
+      <p>${i18nText('lg.emptyBody', 'Một bài học gồm nhiều chặng, mỗi chặng là một trò chơi có sẵn. Giáo viên chạy chặng nào cũng được, không phải theo thứ tự.')}</p></div>`;
   } else {
     listHtml = `<div class="lesson-game-grid">${lessons.map(lessonGameCardHtml).join('')}</div>`;
   }
@@ -119,8 +132,8 @@ function renderLessonGames() {
      `.section-head` + `<h3>` cỡ khối — cùng một hàng "tiêu đề + nút" nhưng nhỏ hơn, nằm trong thẻ, và
      lệch hẳn nhịp với sáu trang còn lại của sidebar. Hai trang cùng cấp 1 phải có cùng một đầu trang. */
   return `<div class="page-head lesson-games-page">
-    <div class="page-head-title"><h1>Bài học trò chơi</h1><span class="lib-count" data-lesson-count>${lessons.length} bài học đã lưu</span></div>
-    <div class="page-head-actions"><button class="btn btn-primary btn-small" id="lessonGameCreateOpenBtn" title="Mở trang tạo bài học: từ giáo án, bằng chữ dán, hoặc ghép trò có sẵn">＋ Tạo bài học mới</button></div>
+    <div class="page-head-title"><h1>${i18nText('lg.pageTitle', 'Bài học trò chơi')}</h1><span class="lib-count" data-lesson-count>${i18nText('lg.countSaved', '{n} bài học đã lưu', { n: lessons.length })}</span></div>
+    <div class="page-head-actions"><button class="btn btn-primary btn-small" id="lessonGameCreateOpenBtn" title="${i18nText('lg.newLessonTitle', 'Mở trang tạo bài học: từ giáo án, bằng chữ dán, hoặc ghép trò có sẵn')}">${i18nText('lg.newLesson', '＋ Tạo bài học mới')}</button></div>
   </div>
   ${listHtml}`;
 }
@@ -226,9 +239,9 @@ function renderLessonGamePage() {
   if (lessonGamesState.editing) return renderLessonGameEditor();
   const open = lessonGamesState.open;
   if (!open || !open.lesson) {
-    return `<section class="panel"><div class="section-head"><h3>Chưa mở bài học</h3></div>
-      <div class="lib-empty lib-empty-dashed"><p>Hãy mở một bài học từ danh sách.</p>
-      <button class="btn btn-primary btn-small" data-page="lesson-games">Về danh sách bài học</button></div></section>`;
+    return `<section class="panel"><div class="section-head"><h3>${i18nText('lg.noOpenTitle', 'Chưa mở bài học')}</h3></div>
+      <div class="lib-empty lib-empty-dashed"><p>${i18nText('lg.noOpenBody', 'Hãy mở một bài học từ danh sách.')}</p>
+      <button class="btn btn-primary btn-small" data-page="lesson-games">${i18nText('lg.backToList', 'Về danh sách bài học')}</button></div></section>`;
   }
   const lesson = open.lesson;
   const stages = lessonStagesOf(lesson);
@@ -238,7 +251,7 @@ function renderLessonGamePage() {
     const status = lessonStageStatusOf(open, stage.id);
     const progress = open.progress && open.progress.stages ? open.progress.stages[stage.id] : null;
     const score = progress && Number.isFinite(Number(progress.lastPoints))
-      ? `<span class="lesson-stage-score">${progress.lastPoints}${Number.isFinite(Number(progress.lastMaxPoints)) ? '/' + progress.lastMaxPoints : ''} điểm</span>`
+      ? `<span class="lesson-stage-score">${i18nText('lg.stageScore', '{score} điểm', { score: progress.lastPoints + (Number.isFinite(Number(progress.lastMaxPoints)) ? '/' + progress.lastMaxPoints : '') })}</span>`
       : '';
     /* #398 — mỗi chặng là một THẺ như màn hình bắt đầu của sách bài tập: dải màu "CHẶNG N" theo loại trò,
        hình, tên chặng, một dòng nội dung, trạng thái, và một nút thật. Dải màu là thứ duy nhất khác nhau
@@ -246,11 +259,11 @@ function renderLessonGamePage() {
        thiết kế dùng bốn màu cho bốn chặng. */
     const gameLabel = LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType;
     return `<li class="lesson-stage lesson-stage-card is-${escapeHtml(stage.gameType)}" data-lesson-stage-row="${escapeHtml(stage.id)}">
-      <div class="lesson-stage-band"><span>CHẶNG ${index + 1}</span><span class="lesson-stage-band-type">${escapeHtml(gameLabel)}</span></div>
+      <div class="lesson-stage-band"><span>${i18nText('lg.stageBadge', 'CHẶNG {n}', { n: index + 1 })}</span><span class="lesson-stage-band-type">${escapeHtml(gameLabel)}</span></div>
       <div class="lesson-stage-art" aria-hidden="true">${lessonStageArt(stage.gameType)}</div>
       <div class="lesson-stage-body">
         <div class="lesson-stage-title">${escapeHtml(stage.title)}</div>
-        <div class="lesson-stage-meta">${escapeHtml(lessonStageContentSummary(stage))} · ${stage.durationMinutes} phút</div>
+        <div class="lesson-stage-meta">${escapeHtml(lessonStageContentSummary(stage))} · ${i18nText('lg.stageMinutes', '{n} phút', { n: stage.durationMinutes })}</div>
         ${stage.objective ? `<div class="lesson-stage-objective">🎯 ${escapeHtml(stage.objective)}</div>` : ''}
         <div class="lesson-stage-flags">${lessonStatusChipHtml(status)} ${score}</div>
       </div>
@@ -674,7 +687,7 @@ function renderLessonGameEditor() {
           <button class="btn btn-secondary btn-small" data-lesson-move="${stage.id}" data-delta="-1" title="Đưa lên"${index === 0 ? ' disabled' : ''}>↑</button>
           <button class="btn btn-secondary btn-small" data-lesson-move="${stage.id}" data-delta="1" title="Đưa xuống"${index === draft.stages.length - 1 ? ' disabled' : ''}>↓</button>
           <button class="btn btn-secondary btn-small" data-lesson-edit-game="${stage.id}" title="Sửa nội dung trò chơi của chặng này trong trình soạn trò chơi">✎ Sửa trò này</button>
-          <button class="btn btn-secondary btn-small" data-lesson-remove="${stage.id}" title="Xoá chặng">Xoá</button>
+          <button class="btn btn-secondary btn-small" data-lesson-remove="${stage.id}" title="Xoá chặng">${i18nText('lg.delete', 'Xoá')}</button>
         </span>
       </div>
       <div class="lesson-edit-grid">

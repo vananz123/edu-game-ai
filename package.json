@@ -46,6 +46,7 @@
     "check:library-i18n-ui": "node tests/ui/ui-library-i18n-check.js",
     "check:play-i18n-ui": "node tests/ui/ui-play-i18n-check.js",
     "check:settings-i18n-ui": "node tests/ui/ui-settings-i18n-check.js",
+    "check:lesson-games-i18n-ui": "node tests/ui/ui-lesson-games-i18n-check.js",
     "check:presentation-ui": "node tests/ui/ui-presentation-check.js",
     "launch:ui": "powershell -ExecutionPolicy Bypass -File tests/ui/launch-app.ps1",
     "build:embedded": "node scripts/build-embedded-js.js",
