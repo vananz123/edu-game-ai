@@ -27,7 +27,8 @@ trị mẫu `EduGameStudio.EduGameStudio` / `CN=EduGameStudio` và **in cảnh b
 | Publisher display name | `VANAN` |
 | Display name | `EduGame Studio` |
 
-Lệnh dựng bản nộp Store (đã chạy — gói `EduGame-Studio-0.5.12-x64.msix`, 24.343.230 B):
+Lệnh dựng bản nộp Store (đã chạy cho **0.5.13** — gói `EduGame-Studio-0.5.13-x64.msix`, 24.363.139 B,
+SHA-256 `50f589d9…d7106c`, `Version 0.5.13.0`):
 
 ```powershell
 npm run msix:build -- --identity "VANAN.edugamestudio" `

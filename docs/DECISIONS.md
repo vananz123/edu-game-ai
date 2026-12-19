@@ -7366,3 +7366,14 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   nguyên. **Đối chứng âm** (`i18nText = (k, fb) => fb`) → **4/34** exit 1.
 - **Chưa làm:** nhãn tác vụ AI + toast trong `features/settings.ts` (~12 chuỗi, có map hằng ở cấp module nên phải
   đổi sang hàm tra cứu lúc vẽ, không chỉ thay chuỗi); các đoạn văn dài giải thích trong thẻ AI local vẫn tiếng Việt.
+
+## #480 — Phát hành v0.5.13
+
+- Theo đúng quy trình đã chốt: bump 6 chỗ → `npm run build` → `npm run build:tauri` → deploy worker (đọc `/health`
+  **hai lần** cho tới khi thấy 0.5.13) → `cargo tauri build` (NSIS) → `git log --oneline -1` rồi mới `git tag` →
+  đẩy tag → tạo release + tải asset qua `uploads.github.com` → tải lại kiểm SHA-256.
+- Bản cài **15,81 MiB** (16.583.022 B), SHA-256 `2464a42065e77e45f0c40d96b1f4ea24c8f86341f6a89c046c9e0ac53508da01`;
+  MSIX Store **23,23 MiB** (24.363.139 B), SHA-256 `50f589d946f28e5d87ac08660bf99082128442d2d621eb43d88162f061d7106c`,
+  `Version 0.5.13.0`, identity đúng Partner Center.
+- Bản dựng phát hành là bản đầu tiên chủ dự án **nhìn thấy nút đổi ngôn ngữ** (v0.5.12 phát hành trước i18n).
+- Vẫn **chưa cài thử trên máy thứ hai**; MSIX vẫn **chưa cài được** (signtool 0x8007000b) — hai nợ cũ, chưa đổi.

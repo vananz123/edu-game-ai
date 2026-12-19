@@ -14,6 +14,7 @@ và ngày. **Mục mới nhất ở trên cùng.**
 
 | Bản | Ngày (theo tag) | Ghi chú | Chi tiết |
 |---|---|---|---|
+| **v0.5.13** | 2026-12-19 | i18n Việt + Anh (#474/#478); nút đổi ngôn ngữ ở thanh bên (#477); dịch Thư viện (#475), hộp chơi + màn kết quả (#476), toàn bộ Cài đặt (#479) | `docs/releases/v0.5.13.md` |
 | **v0.5.12** | 2026-12-15 | Trang Giáo án: pager dính đáy cột cuộn (#469); đăng ký cổng race/treasure (#468) | `docs/releases/v0.5.12.md` |
 | **v0.5.11** | 2026-12-14 | Dọn mã rác (20 khai báo thừa → 0); đã gỡ nhánh Rust/Slint (#462) | `docs/releases/v0.5.11.md` |
 | **v0.5.10** | 2026-12-13 | Bản dựng bằng `cargo tauri build`; sửa lỗi chặn phát hành `failed to find main binary` | `docs/releases/v0.5.10.md` |
@@ -46,6 +47,13 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
    trong `tests/manual/` (nợ #203e) vẫn chưa có lệnh.
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
+
+## Phát hành v0.5.13 (#480, 2026-12-19)
+
+- Bản cài NSIS **15,81 MiB** (16.583.022 B), SHA-256 `2464a420…08da01`; MSIX Store **23,23 MiB** (24.363.139 B),
+  SHA-256 `50f589d9…d7106c`, identity `VANAN.edugamestudio` / Version `0.5.13.0`.
+- Release id **488678632** (`tag v0.5.13` → `cdf461f`); asset tải lại khớp SHA-256; gateway `/health` = 0.5.13 (đọc 2 lần).
+- Chạy app thật trên bản dựng phát hành: `check:language-ui` **15/15**, `check:settings-i18n-ui` **34/34**.
 
 ## Dịch trang Cài đặt (#479, 2026-12-18)
 

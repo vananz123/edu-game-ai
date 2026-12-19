@@ -8,6 +8,26 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #480 — Phát hành v0.5.13 (bản đầu tiên có nút đổi ngôn ngữ)
+
+**Đã làm:** bump 0.5.13 ở 6 chỗ (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`,
+`server/index.ts`, `worker/index.ts` + `worker-gateway.test.ts`) → `npm run build` → `npm run build:tauri` (216 tệp) →
+`deploy:worker` → `/health` đọc 2 lần = **0.5.13** → `cargo tauri build` → `git log --oneline -1` → tag `v0.5.13` →
+push → release id **488678632** → tải asset lên → tải lại kiểm SHA-256.
+
+**Gói:** NSIS `EduGame-Studio-0.5.13-x64-setup.exe` **15,81 MiB (16.583.022 B)**, SHA-256
+`2464a42065e77e45f0c40d96b1f4ea24c8f86341f6a89c046c9e0ac53508da01` (đã chép ra `D:\Laptrinh\`).
+MSIX Store `EduGame-Studio-0.5.13-x64.msix` **23,23 MiB (24.363.139 B)**, SHA-256 `50f589d9…d7106c`,
+`Version 0.5.13.0`, identity `VANAN.edugamestudio` / `CN=ABC4998F-…9929` (chưa ký — đúng cho Store).
+
+**Kiểm trên bản dựng phát hành:** `npm test` **133/133**; chạy exe thật qua CDP: `check:language-ui` **15/15**,
+`check:settings-i18n-ui` **34/34**; release page HTTP 200; asset tải lại khớp hash; `docs/releases/v0.5.13.md`.
+
+**Nợ cũ chưa đổi:** chưa cài thử trên máy thứ hai (cả `/S`), MSIX chưa cài được trên máy này (signtool 0x8007000b),
+privacy policy chưa có URL công khai.
+
+
+
 ### #479 — Dịch trang Cài đặt (79 khoá vi + en) + cổng đo thật 34/34
 
 **Đã làm:** +79 khoá (tổng 201 khoá/ngôn ngữ) cho `src/renderer/pages/settings.ts`: chip trạng thái nhà cung cấp,
@@ -30,8 +50,6 @@ xuất hiện, 7 chuỗi Việt đã mất, về vi vẫn đúng); **đối ch�
 cứu); các đoạn văn dài giải thích trong thẻ AI local; các trang khác (Giáo án, Bài học trò chơi, Tạo trò chơi,
 Wizard, Lịch sử kết quả, Dự án, Tài khoản, 5 trò còn lại).
 
-
-
 ### #478 — Chỉ Việt + Anh: bỏ gói zh/ja/ko/th
 
 **Đã làm:** `I18N_LANGUAGES` còn `vi` + `en`; `I18N_PACKS` xoá 4 gói kia (122 khoá × 2); `i18nNormalize()` bỏ nhánh
@@ -47,35 +65,18 @@ chạy `node tests/run-unit.js i18n` sau #477). Cập nhật `tests/unit/i18n.te
 **Còn lại:** chưa dịch hết (xem #477); giờ mỗi khoá chỉ cần 2 bản nên nhanh gấp 3. Bản cài v0.5.12 vẫn chưa có i18n —
 muốn thấy nút chuyển ngôn ngữ thì phải phát hành v0.5.13.
 
-### #477 — Nút chuyển ngôn ngữ luôn thấy ở thanh bên (+ vì sao chủ dự án không thấy gì)
-
-**Vì sao không thấy:** bản cài đang chạy là **v0.5.12** — phát hành TRƯỚC i18n (#474) nên không có nút nào cả.
-Trong mã nguồn thì ô chọn chỉ nằm trong Cài đặt → Giao diện (sâu 2 cú bấm).
-
-**Đã làm:** thêm ô chọn ngôn ngữ (`#languageQuickPick`, biểu tượng `languages`) ngay đáy thanh bên, trên chip tài
-khoản; `applyLocale()` đổ 6 lựa chọn + đồng bộ giá trị; `bootstrap.ts` nghe `change` cho cả ô thanh bên và ô trong
-Cài đặt. Thanh bên thu gọn thì ô ẩn (vẫn còn trong Cài đặt). CSS ở `navigation.css`.
-
-**Kiểm:** `npm run check:language-ui` **19/19**; **đối chứng âm** (xoá nút khỏi DOM) **13/19** exit 1; tải lại trang →
-19/19. Ảnh `tests/ui/shots/language-switcher-477.png` (đã xem bằng vision: hàng "Tiếng Việt" thẳng hàng, không cắt).
-`npm run check` sạch · `verify:css` 66/66 · `build` → `build:tauri` (216 tệp) → `cargo tauri build --no-bundle`.
-
-**Chưa dịch hết** — còn khoảng: account 125 dòng chữ Việt, settings 98, lesson-games 98, lesson-chat 79, about-panel
-71, features/settings 58, local-ai 47, page-trail 32, ai-status 29, presentation 28, lan 27, my-projects 26,
-lesson-plans 26, results 22, create 20, create-wizard 19.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#479** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#480** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 9 | 92 | #401–#476 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 9 | 93 | #401–#477 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#479):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#480):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
