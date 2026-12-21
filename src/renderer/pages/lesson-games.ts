@@ -149,25 +149,25 @@ function renderLessonGames() {
 function renderLessonCreatePage() {
   const plans = Array.isArray(state.lessonLibrary) ? state.lessonLibrary : [];
   const options = plans
-    .map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name || 'Giáo án không tên')}</option>`)
+    .map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name || i18nText('lg.planUntitled', 'Giáo án không tên'))}</option>`)
     .join('');
   return `<section class="panel lesson-games-page lesson-create-page">
-    <div class="section-head"><div class="section-head-label"><h3>Tạo bài học từ giáo án hoặc tệp</h3><span class="small">Chia nội dung thành nhiều chặng, mỗi chặng một trò có sẵn</span></div>
-      <button class="btn btn-secondary btn-small" id="lessonCreateBackBtn" data-page="lesson-games" title="Về danh sách bài học">← Về danh sách</button></div>
+    <div class="section-head"><div class="section-head-label"><h3>${i18nText('lg.createTitle', 'Tạo bài học từ giáo án hoặc tệp')}</h3><span class="small">${i18nText('lg.createSubtitle', 'Chia nội dung thành nhiều chặng, mỗi chặng một trò có sẵn')}</span></div>
+      <button class="btn btn-secondary btn-small" id="lessonCreateBackBtn" data-page="lesson-games" title="${i18nText('lg.backToList', 'Về danh sách bài học')}">${i18nText('lg.backShort', '← Về danh sách')}</button></div>
     <div class="lesson-game-create-row">
-      <label class="field lesson-game-create-select"><span>Giáo án đã lưu</span>
-        <select id="lessonGamePlanSelect">${plans.length ? options : '<option value="">Chưa có giáo án nào</option>'}</select>
+      <label class="field lesson-game-create-select"><span>${i18nText('lg.savedPlans', 'Giáo án đã lưu')}</span>
+        <select id="lessonGamePlanSelect">${plans.length ? options : '<option value="">' + i18nText('lg.noPlans', 'Chưa có giáo án nào') + '</option>'}</select>
       </label>
       <!-- #401: KHÔNG khoá khi chưa có giáo án đã lưu — nút này còn nhận nội dung DÁN TAY. Khoá nó là
            lấy đi đường tạo bài học khi chưa có giáo án nào (và cổng đo được đúng lỗi ấy). -->
-      <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn" title="AI soạn câu hỏi rồi app dựng trò chơi; hết lượt hoặc chưa đăng nhập thì app tự dựng bài học trực tiếp từ giáo án">✨ Tạo bài học từ giáo án (AI)</button>
-      <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="Mỗi trò đã có trong Thư viện thành một chặng của bài học">🖇 Ghép từ trò có sẵn</button>
+      <button class="btn btn-primary btn-small" id="lessonGameFromPlanBtn" title="${i18nText('lg.fromPlanTitle', 'AI soạn câu hỏi rồi app dựng trò chơi; hết lượt hoặc chưa đăng nhập thì app tự dựng bài học trực tiếp từ giáo án')}">${i18nText('lg.fromPlanBtn', '✨ Tạo bài học từ giáo án (AI)')}</button>
+      <button class="btn btn-secondary btn-small" id="lessonGameComposeBtn" title="${i18nText('lg.composeBtnTitle', 'Mỗi trò đã có trong Thư viện thành một chặng của bài học')}">${i18nText('lg.composeBtn', '🖇 Ghép từ trò có sẵn')}</button>
     </div>
     <!-- #420: tải tệp lên ngay tại đây. Trước đây đường duy nhất là sang trang Giáo án nhập tệp rồi quay lại
          chọn trong ô "Giáo án đã lưu" — và tệp vừa nhập chưa chắc đã có trong ô ấy. -->
     <div class="lesson-game-create-row lesson-create-upload">
-      <button class="btn btn-secondary btn-small" id="lessonGameUploadBtn" title="Chọn tệp TXT, MD, DOCX, PDF, PPTX từ máy — app lưu vào kho Giáo án rồi dựng bài học từ chính nội dung ấy"><span data-icon="upload" data-icon-size="13"></span> Tải tệp lên</button>
-      <div class="lesson-create-drop" id="lessonCreateDropzone" ondragover="event.preventDefault(); this.classList.add('is-over')" ondragleave="this.classList.remove('is-over')" ondrop="handleLessonCreateDrop(event)"><span data-icon="file-text" data-icon-size="14"></span> hoặc kéo thả tệp vào đây</div>
+      <button class="btn btn-secondary btn-small" id="lessonGameUploadBtn" title="${i18nText('lg.uploadBtnTitle', 'Chọn tệp TXT, MD, DOCX, PDF, PPTX từ máy — app lưu vào kho Giáo án rồi dựng bài học từ chính nội dung ấy')}"><span data-icon="upload" data-icon-size="13"></span> ${i18nText('lg.uploadBtn', 'Tải tệp lên')}</button>
+      <div class="lesson-create-drop" id="lessonCreateDropzone" ondragover="event.preventDefault(); this.classList.add('is-over')" ondragleave="this.classList.remove('is-over')" ondrop="handleLessonCreateDrop(event)"><span data-icon="file-text" data-icon-size="14"></span> ${i18nText('lg.dropHere', 'hoặc kéo thả tệp vào đây')}</div>
     </div>
     ${lessonComposePanelHtml()}
     <!-- #417: đoạn "Một nút để tạo bài học…" đã bị chủ dự án xoá — nhãn + title các nút đã nói đủ.
@@ -176,10 +176,10 @@ function renderLessonCreatePage() {
     <details class="lesson-game-create-paste">
       <summary>Hoặc dán thẳng nội dung bài học</summary>
       <div class="lesson-game-create-row">
-        <label class="field"><span>Tên bài học</span><input id="lessonGamePasteTitle" placeholder="Ví dụ: Quang hợp ở thực vật"></label>
+        <label class="field"><span>${i18nText('lg.lessonName', 'Tên bài học')}</span><input id="lessonGamePasteTitle" placeholder="${i18nText('lg.lessonNamePlaceholder', 'Ví dụ: Quang hợp ở thực vật')}"></label>
       </div>
-      <textarea id="lessonGamePasteText" rows="6" placeholder="Dán nội dung bài học (mỗi đoạn một dòng hoặc theo tiêu đề mục)…"></textarea>
-      <button class="btn btn-secondary btn-small" id="lessonGameFromTextBtn">Tạo bài học từ nội dung dán</button>
+      <textarea id="lessonGamePasteText" rows="6" placeholder="${i18nText('lg.pastePlaceholder', 'Dán nội dung bài học (mỗi đoạn một dòng hoặc theo tiêu đề mục)…')}"></textarea>
+      <button class="btn btn-secondary btn-small" id="lessonGameFromTextBtn">${i18nText('lg.fromTextBtn', 'Tạo bài học từ nội dung dán')}</button>
     </details>
   </section>`;
 }
@@ -195,7 +195,7 @@ function lessonComposePanelHtml() {
   const candidates = lessonComposeCandidates();
   if (!candidates.length) {
     return `<div class="lesson-compose" id="lessonComposePanel">
-      <p class="field-hint">Thư viện chưa có trò chơi nào dùng được (Đấu trường, Tình huống, Ghép cặp, Kho báu, Đường đua). Hãy tạo một trò trước.</p>
+      <p class="field-hint">${i18nText('lg.composeEmpty', 'Thư viện chưa có trò chơi nào dùng được (Đấu trường, Tình huống, Ghép cặp, Kho báu, Đường đua). Hãy tạo một trò trước.')}</p>
     </div>`;
   }
   const order = lessonGamesState.composeOrder || [];
@@ -205,15 +205,15 @@ function lessonComposePanelHtml() {
       <input type="checkbox" data-compose-pick="${escapeHtml(game.id)}"${position >= 0 ? ' checked' : ''}>
       <span class="lesson-compose-order" data-compose-order aria-hidden="true">${position >= 0 ? position + 1 : '·'}</span>
       <span class="lesson-compose-title">${escapeHtml(game.title)}</span>
-      <span class="lesson-compose-meta">${escapeHtml(LESSON_STAGE_GAME_LABELS[game.gameType] || game.gameType)} · ${game.questions} mục</span>
+      <span class="lesson-compose-meta">${escapeHtml(LESSON_STAGE_GAME_LABELS[game.gameType] || game.gameType)} · ${i18nText('lg.composeItems', '{n} mục', { n: game.questions })}</span>
     </label>`;
   }).join('');
   return `<div class="lesson-compose" id="lessonComposePanel">
-    <p class="field-hint">Chọn các trò chơi theo <strong>thứ tự sẽ dạy</strong>: mỗi trò thành một chặng, và chặng giữ một bản sao của trò (xoá trò trong Thư viện sau đó không làm hỏng bài học).</p>
+    <p class="field-hint">${i18nText('lg.composeHint', 'Chọn các trò chơi theo <strong>thứ tự sẽ dạy</strong>: mỗi trò thành một chặng, và chặng giữ một bản sao của trò (xoá trò trong Thư viện sau đó không làm hỏng bài học).')}</p>
     <div class="lesson-compose-list">${rows}</div>
     <div class="lesson-compose-foot">
-      <span class="small" id="lessonComposeCount">${order.length ? order.length + ' trò đã chọn' : 'Chưa chọn trò nào'}</span>
-      <button class="btn btn-primary btn-small" id="lessonComposeCreateBtn"${order.length >= 2 ? '' : ' disabled'}>${order.length ? 'Tạo bài học (' + order.length + ' chặng)' : 'Tạo bài học'}</button>
+      <span class="small" id="lessonComposeCount">${order.length ? i18nText('lg.composeChosen', '{n} trò đã chọn', { n: order.length }) : i18nText('lg.composeNone', 'Chưa chọn trò nào')}</span>
+      <button class="btn btn-primary btn-small" id="lessonComposeCreateBtn"${order.length >= 2 ? '' : ' disabled'}>${order.length ? i18nText('lg.composeCreateN', 'Tạo bài học ({n} chặng)', { n: order.length }) : i18nText('lg.composeCreate', 'Tạo bài học')}</button>
     </div>
   </div>`;
 }
@@ -227,12 +227,12 @@ function lessonAutoRunNote(lesson, stageCount, done) {
   if (lessonGamesState.autoRun) {
     const position = lessonGameStagePosition(lesson, lessonGamesState.running ? lessonGamesState.running.stageId : '');
     // Chưa chạy chặng nào (đang ở mục lục) thì nói chặng 1 — vẫn kèm tổng số, không nói nửa câu.
-    const at = 'chặng ' + (position.position || 1) + '/' + stageCount;
+    const at = i18nText('lg.autoRunAt', 'chặng {a}/{b}', { a: position.position || 1, b: stageCount });
     // Không chép ký hiệu của nút vào câu chữ: nút "■ Dừng" đã ở ngay bên phải, câu chỉ cần gọi tên nó.
-    return 'Đang chạy liên tục · ' + at + '. Hết mỗi chặng tự sang chặng kế; bấm “Dừng” để quay lại tự chọn.';
+    return i18nText('lg.autoRunOn', 'Đang chạy liên tục · {at}. Hết mỗi chặng tự sang chặng kế; bấm “Dừng” để quay lại tự chọn.', { at });
   }
-  if (done > 0) return 'Chạy một mạch từ chặng 1 (kể cả ' + done + ' chặng đã xong) đến chặng ' + stageCount + ', tự sang chặng kế khi hết mỗi chặng.';
-  return 'Chạy một mạch từ chặng 1 đến chặng ' + stageCount + ', tự sang chặng kế khi hết mỗi chặng.';
+  if (done > 0) return i18nText('lg.autoRunFromDone', 'Chạy một mạch từ chặng 1 (kể cả {done} chặng đã xong) đến chặng {total}, tự sang chặng kế khi hết mỗi chặng.', { done, total: stageCount });
+  return i18nText('lg.autoRunFromStart', 'Chạy một mạch từ chặng 1 đến chặng {total}, tự sang chặng kế khi hết mỗi chặng.', { total: stageCount });
 }
 
 function renderLessonGamePage() {
@@ -275,29 +275,29 @@ function renderLessonGamePage() {
     <div class="section-head lesson-game-titlebar">
       <div class="lesson-game-titleblock">
         <h3>${escapeHtml(lesson.title)}</h3>
-        <span class="small">${stages.length} chặng · ${lesson.totalMinutes} phút · ${done}/${stages.length} đã xong${
-          lesson.sourceName ? ` · từ giáo án <strong>${escapeHtml(lesson.sourceName)}</strong>` : ''}</span>
+        <span class="small">${i18nText('lg.lessonMetaStages', '{n} chặng · {m} phút · {d}/{n} đã xong', { n: stages.length, m: lesson.totalMinutes, d: done })}${
+          lesson.sourceName ? i18nText('lg.fromPlanSource', ' · từ giáo án <strong>{name}</strong>', { name: escapeHtml(lesson.sourceName) }) : ''}</span>
       </div>
       <div class="lesson-game-titlebar-actions">
-        ${lesson.sourceLessonId ? '<button class="btn btn-secondary btn-small" id="lessonGameSourceBtn" title="Mở kho giáo án và chỉ đúng tệp nguồn">📄 Xem giáo án</button>' : ''}
-        <button class="btn btn-secondary btn-small lesson-game-edit-btn" id="lessonGameEditBtn">✎ Sửa bài học</button>
+        ${lesson.sourceLessonId ? '<button class="btn btn-secondary btn-small" id="lessonGameSourceBtn" title="' + i18nText('lg.viewSourceTitle', 'Mở kho giáo án và chỉ đúng tệp nguồn') + '">' + i18nText('lg.viewSource', '📄 Xem giáo án') + '</button>' : ''}
+        <button class="btn btn-secondary btn-small lesson-game-edit-btn" id="lessonGameEditBtn">${i18nText('lg.editLesson', '✎ Sửa bài học')}</button>
       </div>
     </div>
     ${unsaved ? `<div class="lesson-unsaved-banner" data-lesson-unsaved>
-      <span class="lesson-unsaved-text"><strong>Bản nháp chưa lưu.</strong> Bài học này ${lesson.sourceName ? 'do AI soạn từ giáo án' : 'vừa được tạo'} và <strong>chưa có trong kho</strong> — rời trang là mất.</span>
+      <span class="lesson-unsaved-text"><strong>${i18nText('lg.draftUnsavedStrong', 'Bản nháp chưa lưu.')}</strong> ${lesson.sourceName ? i18nText('lg.draftBodyAI', 'Bài học này do AI soạn từ giáo án và <strong>chưa có trong kho</strong> — rời trang là mất.') : i18nText('lg.draftBodyNew', 'Bài học này vừa được tạo và <strong>chưa có trong kho</strong> — rời trang là mất.')}</span>
       <span class="lesson-unsaved-actions">
-        <button class="btn btn-primary btn-small" id="lessonSaveDraftBtn">Lưu bài học</button>
-        <button class="btn btn-secondary btn-small" id="lessonDiscardDraftBtn">Bỏ bản nháp</button>
+        <button class="btn btn-primary btn-small" id="lessonSaveDraftBtn">${i18nText('lg.saveLesson', 'Lưu bài học')}</button>
+        <button class="btn btn-secondary btn-small" id="lessonDiscardDraftBtn">${i18nText('lg.discardDraft', 'Bỏ bản nháp')}</button>
       </span>
     </div>` : ''}
     <div class="lesson-game-head">
       ${lesson.description ? `<p class="lesson-game-desc">${escapeHtml(lesson.description)}</p>` : ''}
       ${objectives ? `<ul class="lesson-game-objectives">${objectives}</ul>` : ''}
-      <p class="field-hint">Chạy chặng nào cũng được — bài học không khoá theo thứ tự. Mặc định mỗi chặng đứng riêng; bật “Chạy cả bài” nếu muốn đi một mạch.</p>
+      <p class="field-hint">${i18nText('lg.orderHint', 'Chạy chặng nào cũng được — bài học không khoá theo thứ tự. Mặc định mỗi chặng đứng riêng; bật “Chạy cả bài” nếu muốn đi một mạch.')}</p>
       <div class="lesson-game-runbar" data-lesson-autorun="${lessonGamesState.autoRun ? 'on' : 'off'}">
-        <button class="btn btn-primary btn-small" id="lessonGameAutoRunBtn"${lessonGamesState.autoRun ? ' disabled' : ''}>▶ Chạy cả bài</button>
+        <button class="btn btn-primary btn-small" id="lessonGameAutoRunBtn"${lessonGamesState.autoRun ? ' disabled' : ''}>${i18nText('lg.autoRunBtn', '▶ Chạy cả bài')}</button>
         <span class="lesson-game-runbar-note" id="lessonGameAutoRunNote">${escapeHtml(lessonAutoRunNote(lesson, stages.length, done))}</span>
-        <button class="btn btn-secondary btn-small" id="lessonGameAutoRunOff"${lessonGamesState.autoRun ? '' : ' hidden'}>■ Dừng</button>
+        <button class="btn btn-secondary btn-small" id="lessonGameAutoRunOff"${lessonGamesState.autoRun ? '' : ' hidden'}>${i18nText('lg.autoRunStop', '■ Dừng')}</button>
       </div>
     </div>
     <ol class="lesson-stage-list">${stageRows}</ol>
@@ -706,7 +706,7 @@ function renderLessonGameEditor() {
     <div class="section-head"><div class="section-head-label"><h3>✎ Sửa bài học</h3><span class="small"><span data-lesson-edit-total>${draft.totalMinutes}</span> phút · ${draft.stages.length} chặng</span></div></div>
     ${problemHtml}
     <div class="lesson-edit-grid">
-      <label class="field lesson-edit-span2"><span>Tên bài học</span><input id="lessonEditTitle" value="${escapeHtml(draft.title)}"></label>
+      <label class="field lesson-edit-span2"><span>${i18nText('lg.lessonName', 'Tên bài học')}</span><input id="lessonEditTitle" value="${escapeHtml(draft.title)}"></label>
       <label class="field"><span>Môn</span><input id="lessonEditSubject" value="${escapeHtml(draft.subject)}" placeholder="VD: Tin học"></label>
       <label class="field"><span>Lớp</span><input id="lessonEditGrade" value="${escapeHtml(draft.grade)}" placeholder="VD: 7"></label>
       <label class="field lesson-edit-wide"><span>Mô tả</span><textarea id="lessonEditDescription" rows="2" placeholder="Một hai câu nói bài học này gồm những gì">${escapeHtml(draft.description)}</textarea></label>

@@ -7392,3 +7392,20 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   **đối chứng âm** (`i18nText = (k, fb) => fb`) **4/15** exit 1.
 - **Chưa làm:** phần tạo bài học (`lesson-create`: chọn giáo án, dán chữ, ghép trò, ô nhập) và nhãn loại trò
   `LESSON_STAGE_GAME_LABELS`, chế độ Chạy liên tục, trang sửa câu hỏi của bài học.
+
+## #482 — Trang tạo bài học ra tiếng Anh + bẫy "template bị controller ghi đè"
+
+- Thêm **41 khoá** (vi + en, tổng **274**): trang con tạo bài học (tiêu đề, phụ đề, nút Về danh sách, ô Giáo án
+  đã lưu, nút tạo bằng AI, nút ghép trò, nút tải tệp + title, ô kéo thả, tên bài học + placeholder, ô dán nội dung
+  + placeholder, nút tạo từ nội dung dán), bảng ghép trò (câu rỗng, "{n} mục", câu hướng dẫn có `<strong>`, đếm
+  trò đã chọn, nút tạo bài học), câu chạy liên tục (3 biến thể), đầu trang bài học đang mở ("{n} chặng · {m} phút ·
+  {d}/{n} đã xong", "· from the lesson plan …", Xem giáo án + title, Sửa bài học), băng bản nháp chưa lưu (2 câu),
+  nút Lưu bài học / Bỏ bản nháp, câu hướng dẫn thứ tự chặng, nút ▶ Chạy cả bài / ■ Dừng.
+- **Bẫy đo được:** `title` của nút "Tạo bài học từ giáo án (AI)" **bị `features/lesson-games/controller.ts` ghi đè
+  lúc chạy** (`#lessonGameFromPlanBtn` → `button.title = …`). Dịch trong template trang xong cổng vẫn đo ra tiếng
+  Việt. Đã dịch cả hai chỗ (khoá `lg.fromPlanTitle` + `lg.fromPlanTitleOut` cho ca hết lượt) và sửa câu tiếng Việt
+  trong gói cho khớp đúng câu controller đặt. Bài học: chữ nào bị JS ghi đè thì phải dịch **ở chỗ ghi đè**.
+- **Cổng** `check:lesson-games-i18n-ui` mở rộng **15 → 25/25** (10 kiểm mới cho trang tạo bài học, đo cả `title` và
+  `placeholder`); **đối chứng âm** **5/25** exit 1.
+- **Chưa làm:** `LESSON_STAGE_GAME_LABELS` (tên loại trò, ở `src/game-engine/game-lesson.ts`), hộp Hướng dẫn của
+  bài học, trang sửa bài học (`renderLessonGameEditor`), các toast trong controller.

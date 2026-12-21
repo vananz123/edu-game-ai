@@ -909,9 +909,11 @@ function lessonGameDrawAiQuota() {
   const button = $('#lessonGameFromPlanBtn');
   if (button) {
     const exhausted = Boolean(hint && /^Đã hết/u.test(hint.textContent || ''));
+    // #482: chữ ở đây GHI ĐÈ `title` trong template trang tạo bài học, nên phải dịch tại đây
+    // (đã gặp đúng bẫy: sửa template xong cổng vẫn đo ra tiếng Việt).
     button.title = exhausted
-      ? 'Đã hết lượt tạo AI của kỳ này (lượt tính theo tài khoản). Bấm để app tự dựng bài học từ giáo án.'
-      : 'AI soạn câu hỏi rồi app dựng trò chơi; chưa đăng nhập hoặc hết lượt thì app tự dựng từ giáo án';
+      ? i18nText('lg.fromPlanTitleOut', 'Đã hết lượt tạo AI của kỳ này (lượt tính theo tài khoản). Bấm để app tự dựng bài học từ giáo án.')
+      : i18nText('lg.fromPlanTitle', 'AI soạn câu hỏi rồi app dựng trò chơi; chưa đăng nhập hoặc hết lượt thì app tự dựng từ giáo án');
   }
 }
 

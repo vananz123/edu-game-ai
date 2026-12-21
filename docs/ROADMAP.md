@@ -48,6 +48,13 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Dịch trang tạo bài học (#482, 2026-12-19)
+
+- +41 khoá (vi + en, tổng 274): trang con tạo bài học, bảng ghép trò, câu chạy liên tục, đầu trang bài học, băng
+  bản nháp, nút chạy cả bài.
+- Bẫy: `title` nút tạo bằng AI bị `features/lesson-games/controller.ts` ghi đè lúc chạy → phải dịch ở chỗ ghi đè.
+- Cổng `check:lesson-games-i18n-ui` **25/25**; đối chứng âm **5/25**.
+
 ## Dịch trang Bài học trò chơi — danh sách + chặng (#481, 2026-12-19)
 
 - +32 khoá (vi + en, tổng 233): đầu trang, trạng thái rỗng, nút mở/xoá, thanh bắt đầu, nhãn vào chặng (5 loại

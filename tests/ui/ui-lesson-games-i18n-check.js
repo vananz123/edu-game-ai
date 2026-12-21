@@ -51,15 +51,35 @@ const SCENARIO = String.raw`(async () => {
     summary: document.querySelector('#lessonSummaryBtn')?.textContent.trim() || ''
   });
 
+  const readCreate = () => ({
+    body: document.querySelector('#pageContent')?.textContent || '',
+    planBtn: document.querySelector('#lessonGameFromPlanBtn')?.textContent.trim() || '',
+    planTitle: document.querySelector('#lessonGameFromPlanBtn')?.getAttribute('title') || '',
+    composeBtn: document.querySelector('#lessonGameComposeBtn')?.textContent.trim() || '',
+    uploadBtn: document.querySelector('#lessonGameUploadBtn')?.textContent.trim() || '',
+    textBtn: document.querySelector('#lessonGameFromTextBtn')?.textContent.trim() || '',
+    pastePlaceholder: document.querySelector('#lessonGamePasteText')?.getAttribute('placeholder') || '',
+    backTitle: document.querySelector('#lessonCreateBackBtn')?.getAttribute('title') || ''
+  });
+  const openCreate = async () => {
+    state.page = 'lesson-create';
+    render();
+    await sleep(600);
+  };
+
   const out = {};
   await openPage();
   out.vi = read();
   await setLocale('en');
   await openPage();
   out.en = read();
+  await openCreate();
+  out.createEn = readCreate();
   await setLocale('vi');
   await openPage();
   out.viAgain = read();
+  await openCreate();
+  out.createVi = readCreate();
   return out;
 })()`;
 
@@ -82,7 +102,17 @@ const SCENARIO = String.raw`(async () => {
   check('en: KHÔNG còn "bài học đã lưu"', !out.en.body.includes('bài học đã lưu'), '');
   check('vi lại: tiêu đề trang', out.viAgain.h1 === 'Bài học trò chơi', out.viAgain.h1);
   check('vi lại: nút vào chặng quiz', out.viAgain.enterQuiz === '⚔️ Vào đấu trường', out.viAgain.enterQuiz);
+  check('en (trang tạo): tiêu đề', out.createEn.body.includes('Create a lesson from a plan or a file'), out.createEn.body.slice(0, 120));
+  check('en (trang tạo): nút tạo bằng AI', out.createEn.planBtn === '✨ Create a lesson from a plan (AI)', out.createEn.planBtn);
+  check('en (trang tạo): title nút AI', /^The AI writes the questions/.test(out.createEn.planTitle), out.createEn.planTitle.slice(0, 60));
+  check('en (trang tạo): nút ghép trò', out.createEn.composeBtn === '🖇 Compose from existing games', out.createEn.composeBtn);
+  check('en (trang tạo): nút tải tệp', out.createEn.uploadBtn === 'Upload a file', out.createEn.uploadBtn);
+  check('en (trang tạo): nút tạo từ nội dung dán', out.createEn.textBtn === 'Create a lesson from pasted text', out.createEn.textBtn);
+  check('en (trang tạo): placeholder dán', /^Paste the lesson content/.test(out.createEn.pastePlaceholder), out.createEn.pastePlaceholder.slice(0, 50));
+  check('en (trang tạo): title nút về danh sách', out.createEn.backTitle === 'Back to the lesson list', out.createEn.backTitle);
+  check('en (trang tạo): KHÔNG còn "Tạo bài học từ"', !out.createEn.body.includes('Tạo bài học từ'), '');
+  check('vi lại (trang tạo): tiêu đề', out.createVi.body.includes('Tạo bài học từ giáo án hoặc tệp'), '');
 
-  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${15 - failures}/15 kiểm tra đã qua`);
+  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${25 - failures}/25 kiểm tra đã qua`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch(error => { console.error('ERROR: ' + error.message); process.exit(1); });
