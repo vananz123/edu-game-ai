@@ -7409,3 +7409,18 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   `placeholder`); **đối chứng âm** **5/25** exit 1.
 - **Chưa làm:** `LESSON_STAGE_GAME_LABELS` (tên loại trò, ở `src/game-engine/game-lesson.ts`), hộp Hướng dẫn của
   bài học, trang sửa bài học (`renderLessonGameEditor`), các toast trong controller.
+
+## #483 — Tên loại trò + trạng thái chặng + hộp Tổng kết ra tiếng Anh (dùng lại khoá `template.*`)
+
+- **Dùng lại 5 khoá `template.*`** đã có từ #475 cho tên loại trò trong Bài học trò chơi (giá trị giống hệt
+  nhau: "Đấu trường kiến thức", "Thử thách tình huống", "Ghép cặp kiến thức", "Giải mã kho báu", "Đường đua chinh
+  phục") — không tạo bản trùng. Thêm **14 khoá** (vi + en, tổng **288**): 4 trạng thái chặng, 2 tiêu đề hộp
+  (Hướng dẫn / Tổng kết), 3 dòng tóm tắt, câu chú thích điểm, 4 tiêu đề cột bảng.
+- **Bẫy lặp lại (đã có ở #474/#481):** `LESSON_STAGE_GAME_LABELS` và `LESSON_STAGE_STATUS_LABELS` là **hằng cấp
+  module** ở `src/game-engine/game-lesson.ts`, dùng bởi cả renderer lẫn Node. Đã thêm hai hàm tra **lúc vẽ**
+  `lessonStageGameLabel()` / `lessonStageStatusLabel()` (có `typeof i18nText === 'function'` để Node vẫn chạy) và
+  thay **15 chỗ** gọi bảng trực tiếp (6 ở `pages/lesson-games.ts`, 9 ở `controller.ts`).
+- **Cổng** `check:lesson-games-i18n-ui` **25 → 29/29** (thêm 4 kiểm gọi thẳng hai hàm sau khi đổi ngôn ngữ);
+  **đối chứng âm** **7/29** exit 1.
+- **Chưa làm:** 5 đoạn văn dài trong hộp Hướng dẫn, trang sửa bài học (`renderLessonGameEditor`), toast trong
+  controller.

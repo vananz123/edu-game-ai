@@ -46,6 +46,8 @@ const SCENARIO = String.raw`(async () => {
     enterQuiz: typeof lessonStageEnterLabel === 'function' ? lessonStageEnterLabel('quiz') : 'NO_FN',
     enterRace: typeof lessonStageEnterLabel === 'function' ? lessonStageEnterLabel('race') : 'NO_FN',
     enterUnknown: typeof lessonStageEnterLabel === 'function' ? lessonStageEnterLabel('does-not-exist') : 'NO_FN',
+    gameLabelQuiz: typeof lessonStageGameLabel === 'function' ? lessonStageGameLabel('quiz') : 'NO_FN',
+    statusDone: typeof lessonStageStatusLabel === 'function' ? lessonStageStatusLabel('completed') : 'NO_FN',
     startLabel: document.querySelector('#lessonStartBtn')?.textContent.trim() || '',
     guide: document.querySelector('#lessonGuideBtn')?.textContent.trim() || '',
     summary: document.querySelector('#lessonSummaryBtn')?.textContent.trim() || ''
@@ -111,8 +113,12 @@ const SCENARIO = String.raw`(async () => {
   check('en (trang tạo): placeholder dán', /^Paste the lesson content/.test(out.createEn.pastePlaceholder), out.createEn.pastePlaceholder.slice(0, 50));
   check('en (trang tạo): title nút về danh sách', out.createEn.backTitle === 'Back to the lesson list', out.createEn.backTitle);
   check('en (trang tạo): KHÔNG còn "Tạo bài học từ"', !out.createEn.body.includes('Tạo bài học từ'), '');
+  check('en: tên loại trò (lessonStageGameLabel)', out.en.gameLabelQuiz === 'Knowledge Arena', out.en.gameLabelQuiz);
+  check('en: trạng thái chặng', out.en.statusDone === 'Completed', out.en.statusDone);
+  check('vi: tên loại trò', out.vi.gameLabelQuiz === 'Đấu trường kiến thức', out.vi.gameLabelQuiz);
+  check('vi: trạng thái chặng', out.vi.statusDone === 'Đã hoàn thành', out.vi.statusDone);
   check('vi lại (trang tạo): tiêu đề', out.createVi.body.includes('Tạo bài học từ giáo án hoặc tệp'), '');
 
-  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${25 - failures}/25 kiểm tra đã qua`);
+  console.log(`\n${failures === 0 ? 'OK' : 'FAIL'} — ${29 - failures}/29 kiểm tra đã qua`);
   process.exit(failures === 0 ? 0 : 1);
 })().catch(error => { console.error('ERROR: ' + error.message); process.exit(1); });

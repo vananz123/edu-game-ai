@@ -35,6 +35,33 @@ const LESSON_STAGE_STATUS_LABELS = {
   interrupted: 'Đã gián đoạn'
 };
 
+/* #483 — nhãn loại trò / trạng thái chặng tra LÚC VẼ (không phải lúc nạp tệp), vì đổi ngôn ngữ xảy ra sau
+   khi tệp đã nạp. `i18nText` chỉ có trong renderer; ở Node (dịch vụ, test) thì giữ nguyên tiếng Việt. */
+const LESSON_STAGE_GAME_LABEL_KEYS = {
+  quiz: 'template.quiz',
+  scenario: 'template.scenario',
+  matching: 'template.matching',
+  'treasure-hunt': 'template.treasure',
+  race: 'template.race'
+};
+const LESSON_STAGE_STATUS_KEYS = {
+  not_started: 'lg.status.notStarted',
+  playing: 'lg.status.playing',
+  completed: 'lg.status.completed',
+  interrupted: 'lg.status.interrupted'
+};
+function lessonStageGameLabel(gameType) {
+  const vi = LESSON_STAGE_GAME_LABELS[gameType];
+  if (!vi) return String(gameType || '');
+  const key = LESSON_STAGE_GAME_LABEL_KEYS[gameType];
+  return typeof i18nText === 'function' ? i18nText(key, vi) : vi;
+}
+function lessonStageStatusLabel(status) {
+  const vi = LESSON_STAGE_STATUS_LABELS[status] || LESSON_STAGE_STATUS_LABELS.not_started;
+  const key = LESSON_STAGE_STATUS_KEYS[status] || LESSON_STAGE_STATUS_KEYS.not_started;
+  return typeof i18nText === 'function' ? i18nText(key, vi) : vi;
+}
+
 const GAME_LESSON_SCHEMA_VERSION = 1;
 const LESSON_STAGE_ID_PATTERN = /^stage-[a-z0-9-]+$/u;
 

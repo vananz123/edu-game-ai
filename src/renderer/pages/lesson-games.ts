@@ -19,7 +19,7 @@ function lessonStageStatusOf(open, stageId) {
 }
 
 function lessonStatusChipHtml(status) {
-  const label = LESSON_STAGE_STATUS_LABELS[status] || LESSON_STAGE_STATUS_LABELS.not_started;
+  const label = lessonStageStatusLabel(status);
   return `<span class="lesson-stage-status is-${status}">${escapeHtml(label)}</span>`;
 }
 
@@ -205,7 +205,7 @@ function lessonComposePanelHtml() {
       <input type="checkbox" data-compose-pick="${escapeHtml(game.id)}"${position >= 0 ? ' checked' : ''}>
       <span class="lesson-compose-order" data-compose-order aria-hidden="true">${position >= 0 ? position + 1 : '·'}</span>
       <span class="lesson-compose-title">${escapeHtml(game.title)}</span>
-      <span class="lesson-compose-meta">${escapeHtml(LESSON_STAGE_GAME_LABELS[game.gameType] || game.gameType)} · ${i18nText('lg.composeItems', '{n} mục', { n: game.questions })}</span>
+      <span class="lesson-compose-meta">${escapeHtml(lessonStageGameLabel(game.gameType))} · ${i18nText('lg.composeItems', '{n} mục', { n: game.questions })}</span>
     </label>`;
   }).join('');
   return `<div class="lesson-compose" id="lessonComposePanel">
@@ -257,7 +257,7 @@ function renderLessonGamePage() {
        hình, tên chặng, một dòng nội dung, trạng thái, và một nút thật. Dải màu là thứ duy nhất khác nhau
        giữa các loại trò nên mắt nhận ra "chặng này chơi kiểu gì" trước khi đọc chữ — cùng lý do mẫu
        thiết kế dùng bốn màu cho bốn chặng. */
-    const gameLabel = LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType;
+    const gameLabel = lessonStageGameLabel(stage.gameType);
     return `<li class="lesson-stage lesson-stage-card is-${escapeHtml(stage.gameType)}" data-lesson-stage-row="${escapeHtml(stage.id)}">
       <div class="lesson-stage-band"><span>${i18nText('lg.stageBadge', 'CHẶNG {n}', { n: index + 1 })}</span><span class="lesson-stage-band-type">${escapeHtml(gameLabel)}</span></div>
       <div class="lesson-stage-art" aria-hidden="true">${lessonStageArt(stage.gameType)}</div>
@@ -582,7 +582,7 @@ function lessonEditQuestionsHtml(stage) {
   if (!view || !view.supported) {
     // #397: kho báu và đường đua giữ câu hỏi trong dữ liệu riêng — nhưng KHÔNG bỏ trống: nút "✎ Sửa trò
     // này" ở đầu chặng mở đúng trình soạn trò chơi, nên lời hứa trên màn hình vẫn có đường đi thật.
-    return `<p class="lesson-edit-q-na">Chặng “${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)}”: câu hỏi của trò này nằm trong dữ liệu riêng của nó. Bấm <strong>✎ Sửa trò này</strong> ở trên để sửa bằng trình soạn trò chơi (thêm câu, sửa đáp án, chọn minh họa).</p>`;
+    return `<p class="lesson-edit-q-na">Chặng “${escapeHtml(lessonStageGameLabel(stage.gameType))}”: câu hỏi của trò này nằm trong dữ liệu riêng của nó. Bấm <strong>✎ Sửa trò này</strong> ở trên để sửa bằng trình soạn trò chơi (thêm câu, sửa đáp án, chọn minh họa).</p>`;
   }
   if (!view.questions.length) {
     return `<div class="lesson-edit-questions"><p class="lesson-edit-q-na">Chặng này chưa có câu hỏi nào.</p></div>`;
@@ -650,7 +650,7 @@ function lessonEditLibraryHtml() {
     return `<p class="field-hint">Thư viện chưa có trò chơi nào dùng được để thêm vào bài học.</p>`;
   }
   const options = candidates
-    .map((game) => `<option value="${escapeHtml(game.id)}">${escapeHtml(game.title)} — ${escapeHtml(LESSON_STAGE_GAME_LABELS[game.gameType] || game.gameType)} · ${game.questions} mục</option>`)
+    .map((game) => `<option value="${escapeHtml(game.id)}">${escapeHtml(game.title)} — ${escapeHtml(lessonStageGameLabel(game.gameType))} · ${game.questions} mục</option>`)
     .join('');
   return `<div class="lesson-edit-lib">
       <label class="field lesson-edit-lib-select"><span>Thêm một chặng từ Thư viện</span>
@@ -674,7 +674,7 @@ function renderLessonGameEditor() {
     : '';
   const stageForms = draft.stages.map((stage, index) => {
     const gameSelect = Object.keys(LESSON_STAGE_GAME_LABELS)
-      .map((value) => `<option value="${value}"${value === stage.gameType ? ' selected' : ''}>${LESSON_STAGE_GAME_LABELS[value]}</option>`)
+      .map((value) => `<option value="${value}"${value === stage.gameType ? ' selected' : ''}>${lessonStageGameLabel(value)}</option>`)
       .join('');
     const phaseSelect = Object.keys(LESSON_STAGE_PHASE_LABELS)
       .map((value) => `<option value="${value}"${value === stage.phase ? ' selected' : ''}>${LESSON_STAGE_PHASE_LABELS[value]}</option>`)

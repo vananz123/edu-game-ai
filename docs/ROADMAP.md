@@ -48,6 +48,13 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Tên loại trò + trạng thái chặng + hộp Tổng kết (#483, 2026-12-19)
+
+- Dùng lại 5 khoá `template.*`; thêm 14 khoá (tổng 288). Hai hàm tra lúc vẽ `lessonStageGameLabel()` /
+  `lessonStageStatusLabel()` thay 15 chỗ gọi bảng hằng.
+- Cổng `check:lesson-games-i18n-ui` **29/29**; đối chứng âm **7/29**.
+- Còn: 5 đoạn văn hộp Hướng dẫn, trang sửa bài học, toast controller.
+
 ## Dịch trang tạo bài học (#482, 2026-12-19)
 
 - +41 khoá (vi + en, tổng 274): trang con tạo bài học, bảng ghép trò, câu chạy liên tục, đầu trang bài học, băng

@@ -456,7 +456,7 @@ function lessonGameScheduleNextStage(lesson, finishedStageId) {
     const nextStage = lessonStagesOf(lesson).find((stage) => stage.id === nextId);
     const nextTitle = nextStage && nextStage.title ? String(nextStage.title).trim() : '';
     // #411 — dòng báo tự chuyển chặng cũng phải nói TRÒ GÌ, cùng thứ tự với khung "Chuyển chặng".
-    const nextLabel = nextStage ? (LESSON_STAGE_GAME_LABELS[nextStage.gameType] || String(nextStage.gameType || '')) : '';
+    const nextLabel = nextStage ? (lessonStageGameLabel(nextStage.gameType)) : '';
     toast('Sang Chặng ' + position.position + '/' + position.total +
       (nextLabel ? ' · ' + nextLabel : '') + (nextTitle ? ' — ' + nextTitle : ''));
     lessonGameStartStage(nextId);
@@ -574,7 +574,7 @@ function lessonStageCompleteNotice(lesson, stageId, progress) {
   /* #411 — câu chuyển chặng phải nói chặng kế là TRÒ GÌ, không chỉ số thứ tự và tên chặng: giáo viên
      đứng trước lớp cần biết mình sắp mở "ghép cặp" hay "đường đua" để kịp dặn học sinh. Nhãn lấy từ
      `LESSON_STAGE_GAME_LABELS` — cùng bảng mà mục lục và trình soạn đang dùng, nên ba màn không lệch. */
-  const nextLabel = next ? (LESSON_STAGE_GAME_LABELS[next.gameType] || String(next.gameType || '')) : '';
+  const nextLabel = next ? (lessonStageGameLabel(next.gameType)) : '';
   const points = progress && Number.isFinite(Number(progress.lastPoints)) ? Number(progress.lastPoints) : null;
   const max = progress && Number.isFinite(Number(progress.lastMaxPoints)) ? Number(progress.lastMaxPoints) : null;
   const scoreLine = points === null ? '' : ` · <strong>${points}${max ? '/' + max : ''} điểm</strong>`;
@@ -1315,7 +1315,7 @@ function lessonGameShowGuide() {
   const open = lessonGamesState.open;
   const stages = open && open.lesson ? lessonStagesOf(open.lesson) : [];
   const count = stages.length || 'nhiều';
-  return lessonInfoOpen('Hướng dẫn bài học trò chơi', `
+  return lessonInfoOpen(i18nText('lg.guideTitle', 'Hướng dẫn bài học trò chơi'), `
     <p><strong>Tạo bài học:</strong> bấm <em>“✨ Tạo bài học từ giáo án (AI)”</em> — app thử AI soạn câu hỏi
     trước; chưa đăng nhập, hết lượt hoặc AI lỗi thì app <strong>tự dựng</strong> bài học từ chính nội dung ấy
     (không cần mạng). Nguồn chữ là phần <strong>dán tay</strong> nếu đã có, không thì <strong>giáo án đang
@@ -1341,12 +1341,12 @@ function lessonGameShowSummary() {
   const rows = stages.map((stage, index) => {
     const entry = open.progress && open.progress.stages ? open.progress.stages[stage.id] : null;
     const status = entry && entry.status ? entry.status : 'not_started';
-    const label = LESSON_STAGE_STATUS_LABELS[status] || LESSON_STAGE_STATUS_LABELS.not_started;
+    const label = lessonStageStatusLabel(status);
     const points = entry && Number.isFinite(Number(entry.lastPoints))
       ? Number(entry.lastPoints) + (Number.isFinite(Number(entry.lastMaxPoints)) ? '/' + entry.lastMaxPoints : '')
       : '—';
     return `<tr><td>${index + 1}</td><td>${escapeHtml(stage.title)}</td>
-      <td>${escapeHtml(LESSON_STAGE_GAME_LABELS[stage.gameType] || stage.gameType)}</td>
+      <td>${escapeHtml(lessonStageGameLabel(stage.gameType))}</td>
       <td>${escapeHtml(label)}</td><td class="lesson-info-points">${escapeHtml(String(points))}</td></tr>`;
   }).join('');
   const played = stages.filter((stage) => {
@@ -1355,12 +1355,12 @@ function lessonGameShowSummary() {
   });
   const total = played.reduce((sum, stage) => sum + Number(open.progress.stages[stage.id].lastPoints || 0), 0);
   const done = stages.filter((stage) => lessonStageStatusOf(open, stage.id) === 'completed').length;
-  return lessonInfoOpen('Tổng kết bài học', `
-    <p><strong>${escapeHtml(open.lesson.title)}</strong> · ${done}/${stages.length} chặng đã hoàn thành${
-      played.length ? ` · ${total} điểm ở ${played.length} chặng đã có điểm` : ' · chưa chặng nào có điểm'}</p>
-    <table class="lesson-info-table"><thead><tr><th>#</th><th>Chặng</th><th>Trò</th><th>Trạng thái</th><th>Điểm gần nhất</th></tr></thead>
+  return lessonInfoOpen(i18nText('lg.summaryTitle', 'Tổng kết bài học'), `
+    <p><strong>${escapeHtml(open.lesson.title)}</strong> · ${i18nText('lg.summaryDone', '{done}/{total} chặng đã hoàn thành', { done, total: stages.length })}${
+      played.length ? i18nText('lg.summaryPoints', ' · {total} điểm ở {n} chặng đã có điểm', { total, n: played.length }) : i18nText('lg.summaryNoPoints', ' · chưa chặng nào có điểm')}</p>
+    <table class="lesson-info-table"><thead><tr><th>#</th><th>${i18nText('lg.col.stage', 'Chặng')}</th><th>${i18nText('lg.col.game', 'Trò')}</th><th>${i18nText('lg.col.status', 'Trạng thái')}</th><th>${i18nText('lg.col.lastScore', 'Điểm gần nhất')}</th></tr></thead>
       <tbody>${rows}</tbody></table>
-    <p class="small">Điểm là của LƯỢT GẦN NHẤT mỗi chặng, không phải tổng nhiều lượt.</p>`);
+    <p class="small">${i18nText('lg.summaryNote', 'Điểm là của LƯỢT GẦN NHẤT mỗi chặng, không phải tổng nhiều lượt.')}</p>`);
 }
 
 // --- #403: lưu bản nháp AI + mở giáo án nguồn -------------------------------------------------
