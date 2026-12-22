@@ -8,6 +8,22 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #485 — Văn bản Store listing (Tiếng Việt + English) + cổng kiểm độ dài
+
+**Đã làm:** viết `docs/store/STORE_LISTING.md` đủ các ô Partner Center cho hai ngôn ngữ: tên hiển thị, mô tả ngắn
+(138 / 125 ký tự), mô tả dài (2871 / 2904), tính năng (12 mục, dài nhất 108 / 117), "có gì mới" 0.5.14 (427 / 446),
+từ khoá (7 từ), bản quyền, email hỗ trợ, yêu cầu hệ thống. Nội dung chỉ nêu thứ có trong mã (6 kiểu trò chơi đúng tên
+`template.*`, 5 cách tính điểm, bài học nhiều chặng, ngoại tuyến, trình chiếu, SQLite, `.egame`, không quảng cáo/SDK
+theo dõi, AI tuỳ chọn, 2 ngôn ngữ).
+
+**Cổng mới:** `scripts/check-store-listing.js` → `npm run check:store-listing` (270 / 10.000 / 20×200 / 1.500 / 7×30,
+đủ 5 ô × 2 ngôn ngữ) — **mọi ô trong ngưỡng**; **đối chứng âm** kéo mô tả ngắn lên 338 ký tự → `FAIL — 1 ô quá
+ngưỡng` exit 1, hoàn lại xanh.
+
+**Còn thiếu để nộp Store:** Privacy policy URL công khai (bắt buộc), Support URL; bảng cuối tệp liệt kê.
+
+
+
 ### #484 — Phát hành v0.5.14 (dịch Bài học trò chơi)
 
 **Đã làm:** bump 0.5.14 ở 6 chỗ → `npm run build` → `npm run build:tauri` (216 tệp) → `deploy:worker` → `/health` đọc
@@ -26,8 +42,6 @@ MSIX Store `EduGame-Studio-0.5.14-x64.msix` **23,24 MiB (24.368.147 B)**, SHA-25
 **Nợ cũ chưa đổi:** chưa cài thử trên máy thứ hai (cả `/S`), MSIX chưa cài được trên máy này (signtool 0x8007000b),
 privacy policy chưa có URL công khai.
 
-
-
 ### #483 — Tên loại trò + trạng thái chặng + hộp Tổng kết ra tiếng Anh
 
 **Đã làm:** thêm 14 khoá vi + en (tổng **288**) và dùng lại 5 khoá `template.*` cho nhãn loại trò trong Bài học trò
@@ -42,36 +56,18 @@ chơi. Hai hàm mới `lessonStageGameLabel()` / `lessonStageStatusLabel()` tron
 **Còn chưa dịch:** 5 đoạn văn dài trong hộp Hướng dẫn, trang sửa bài học (`renderLessonGameEditor`), toast trong
 controller; trang Giáo án; các trang khác.
 
-### #482 — Dịch trang tạo bài học (+41 khoá) và bẫy `title` bị controller ghi đè
-
-**Đã làm:** +41 khoá vi + en (tổng **274**) trong `pages/lesson-games.ts`: trang con tạo bài học (tiêu đề, phụ đề,
-nút Về danh sách, ô Giáo án đã lưu, nút AI + ghép trò + tải tệp + title, ô kéo thả, tên bài học, ô dán nội dung,
-nút tạo từ nội dung dán), bảng ghép trò (câu rỗng, "{n} mục", câu hướng dẫn, đếm trò, nút tạo), 3 câu chạy liên
-tục, đầu trang bài học đang mở, băng bản nháp (2 câu), nút Lưu/Bỏ, câu hướng dẫn thứ tự, nút Chạy cả bài / Dừng.
-
-**Bẫy:** `title` nút "Tạo bài học từ giáo án (AI)" bị `features/lesson-games/controller.ts` ghi đè lúc chạy → dịch
-trong template xong cổng vẫn ra tiếng Việt. Đã dịch cả controller (`lg.fromPlanTitle`, `lg.fromPlanTitleOut`) và
-sửa câu tiếng Việt trong gói cho khớp câu thật.
-
-**Kiểm:** `check:ui-test-syntax` 98 tệp · `npm test` **133/133** · `npm run check` sạch · `build` → `build:tauri` →
-`cargo tauri build --no-bundle` · cổng `check:lesson-games-i18n-ui` **25/25** (thêm 10 kiểm trang tạo) · **đối chứng
-âm** 5/25 exit 1.
-
-**Còn chưa dịch:** `LESSON_STAGE_GAME_LABELS` (tên loại trò, ở `src/game-engine/game-lesson.ts`), hộp Hướng dẫn,
-trang sửa bài học, toast trong controller; trang Giáo án và các trang khác.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#484** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#485** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 9 | 97 | #401–#481 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 9 | 98 | #401–#482 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#484):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#485):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

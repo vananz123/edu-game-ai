@@ -49,6 +49,12 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
 
+## Văn bản Store listing vi + en (#485, 2026-12-19)
+
+- `docs/store/STORE_LISTING.md`: 5 ô Partner Center × 2 ngôn ngữ + tên, bản quyền, liên hệ, yêu cầu hệ thống.
+- Cổng `npm run check:store-listing` (270 / 10.000 / 20×200 / 1.500 / 7×30) — đối chứng âm `FAIL — 1 ô quá ngưỡng`.
+- Còn thiếu khi nộp: Privacy policy URL công khai, Support URL.
+
 ## Phát hành v0.5.14 (#484, 2026-12-19)
 
 - NSIS **15,82 MiB** (16.586.116 B), SHA-256 `af4ce80a…6b8b01`; MSIX Store **23,24 MiB** (24.368.147 B),

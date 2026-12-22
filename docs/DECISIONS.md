@@ -7446,3 +7446,15 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   `EduGameStudio.exe` 59,6 MB.
 - Gói **chưa ký** — đúng cho Store (Store ký lại). Muốn cài thử ngoài Store thì phải ký bằng chứng chỉ tin cậy hoặc
   bật Developer Mode; máy này chưa cài thử được vì `signtool` MSIX lỗi `0x8007000b` (#471).
+
+## #485 — Văn bản Store listing (vi + en) + cổng kiểm độ dài
+
+- `docs/store/STORE_LISTING.md`: đủ 5 ô Partner Center cho **hai ngôn ngữ** — mô tả ngắn, mô tả dài, tính năng (12 mục),
+  "có gì mới" (0.5.14), từ khoá (7 từ) — cộng tên hiển thị, bản quyền, email hỗ trợ, yêu cầu hệ thống.
+- **Không hứa quá:** chỉ nêu thứ có trong mã — 6 kiểu trò chơi (dùng đúng tên trong `template.*`), 5 cách tính điểm,
+  bài học nhiều chặng, chơi ngoại tuyến, trình chiếu F11/Esc, SQLite trên máy, xuất/nhập `.egame`, không quảng cáo và
+  không SDK theo dõi, AI tuỳ chọn (Qwen/llama.cpp hoặc Gemini), hạn mức AI miễn phí + gói trả phí, hai ngôn ngữ giao diện.
+- **Cổng mới** `scripts/check-store-listing.js` → `npm run check:store-listing` kiểm đúng giới hạn Partner Center (270 /
+  10.000 / 20×200 / 1.500 / 7×30) cho cả hai ngôn ngữ và đủ 5 ô × 2. **Đối chứng âm:** kéo mô tả ngắn lên 338 ký tự →
+  `FAIL — 1 ô quá ngưỡng` exit 1; hoàn lại → xanh.
+- **Còn thiếu để nộp:** Privacy policy URL công khai (bắt buộc), Support URL; ghi rõ trong bảng cuối tệp.
