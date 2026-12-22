@@ -22,6 +22,10 @@ ngưỡng` exit 1, hoàn lại xanh.
 
 **Còn thiếu để nộp Store:** Privacy policy URL công khai (bắt buộc), Support URL; bảng cuối tệp liệt kê.
 
+**Bổ sung (#485b):** `docs/store/icon-300x300.png` (300×300, 39.959 B, thu từ `icon.png` 512×512, đã xem bằng vision)
++ bản sao `D:\Laptrinh\EduGame-Studio-0.5.14-icon-300x300.png`; bảng icon/ảnh thêm vào mục 2b của
+`STORE_LISTING.md`. **Screenshot ≥1366×768 vẫn chưa có.**
+
 
 
 ### #484 — Phát hành v0.5.14 (dịch Bài học trò chơi)

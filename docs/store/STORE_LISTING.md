@@ -204,6 +204,22 @@ Windows 10 (1809+) / Windows 11, x64. Microsoft Edge WebView2 Runtime. On-device
 
 ---
 
+## 2b. Icon & ảnh cho Store listing
+
+| Tệp | Kích thước | Dùng cho |
+|---|---|---|
+| `docs/store/icon-300x300.png` | **300×300** PNG, 39.959 B | ô **icon 300×300** của Store listing (thu từ `src-tauri/icons/icon.png` 512×512 bằng LANCZOS, nền trắng như bộ icon gốc) |
+| `src-tauri/icons/StoreLogo.png` | 50×50 | logo trong gói MSIX (`Assets/StoreLogo.png`) |
+| `src-tauri/icons/Square44x44Logo.png` | 44×44 | taskbar/Start (trong gói) |
+| `src-tauri/icons/Square150x150Logo.png` | 150×150 | tile Start (trong gói) |
+| `src-tauri/icons/Square310x310Logo.png` | 310×310 | tile lớn (trong gói) |
+| `src-tauri/icons/Wide310x150Logo.png` | 310×150 | tile rộng (trong gói) |
+
+Bản sao tiện dụng: `D:\Laptrinh\EduGame-Studio-0.5.14-icon-300x300.png`.
+
+**Screenshot: chưa có** — Store bắt buộc ít nhất 1 ảnh, **1366×768 trở lên**, PNG. `tests/ui/shots/` là ảnh kiểm thử
+(gitignore), không dùng để nộp.
+
 ## 3. Việc còn phải điền khi nộp Store
 
 | Ô của Partner Center | Trạng thái |

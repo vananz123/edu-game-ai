@@ -7458,3 +7458,13 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   10.000 / 20×200 / 1.500 / 7×30) cho cả hai ngôn ngữ và đủ 5 ô × 2. **Đối chứng âm:** kéo mô tả ngắn lên 338 ký tự →
   `FAIL — 1 ô quá ngưỡng` exit 1; hoàn lại → xanh.
 - **Còn thiếu để nộp:** Privacy policy URL công khai (bắt buộc), Support URL; ghi rõ trong bảng cuối tệp.
+
+### #485b — Icon 300×300 cho Store listing
+
+- Cổng Store cần một icon **300×300**. Đã thu `docs/store/icon-300x300.png` (39.959 B) từ `src-tauri/icons/icon.png`
+  (512×512) bằng LANCZOS, nền trắng giống bộ icon gốc; bản sao ở
+  `D:\Laptrinh\EduGame-Studio-0.5.14-icon-300x300.png`. Đã xem bằng vision: sắc nét, không vỡ, không cắt nội dung
+  (chỉ vòng cung trang trí chạy tới mép như thiết kế gốc).
+- Icon trong gói MSIX (Store tự lấy) vẫn là 5 tệp `Assets/`: StoreLogo 50×50, Square44×44, Square150×150,
+  Square310×310, Wide310×150.
+- **Screenshot Store (≥1366×768) vẫn chưa có** — việc tiếp theo.
