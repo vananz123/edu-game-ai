@@ -7424,3 +7424,16 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   **đối chứng âm** **7/29** exit 1.
 - **Chưa làm:** 5 đoạn văn dài trong hộp Hướng dẫn, trang sửa bài học (`renderLessonGameEditor`), toast trong
   controller.
+
+## #484 — Phát hành v0.5.14
+
+- Cùng quy trình #480: bump 6 chỗ → `build` → `build:tauri` → deploy worker (`/health` đọc 2 lần = 0.5.14) →
+  `cargo tauri build` → kiểm `git log --oneline -1` → tag `v0.5.14` → release id **492110014** → asset → tải lại
+  kiểm SHA-256.
+- NSIS **15,82 MiB** (16.586.116 B), SHA-256 `af4ce80a209cd8e33b4b7ce0305606ef3f9336fc59647a79691fd043a46b8b01`;
+  MSIX **23,24 MiB** (24.368.147 B), SHA-256 `df52b07029b834c5328f3eb31eaa739f2041e9b09cbda3e89665e0b2dd0b38c6`,
+  `Version 0.5.14.0`, identity đúng Partner Center.
+- Bản phát hành chạy thử: `check:language-ui` 15/15, `check:settings-i18n-ui` 34/34, `check:lesson-games-i18n-ui`
+  29/29; `npm test` 133/133.
+- Nợ cũ chưa đổi: chưa cài thử trên máy thứ hai (cả `/S`), MSIX chưa cài được trên máy này, privacy policy chưa có
+  URL công khai.

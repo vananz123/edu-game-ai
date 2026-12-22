@@ -8,6 +8,26 @@ nhất vào tệp lưu trữ đúng ngày của nó (kiểm bằng `grep -n "^##
 
 ## Bàn giao gần nhất
 
+### #484 — Phát hành v0.5.14 (dịch Bài học trò chơi)
+
+**Đã làm:** bump 0.5.14 ở 6 chỗ → `npm run build` → `npm run build:tauri` (216 tệp) → `deploy:worker` → `/health` đọc
+2 lần = **0.5.14** → `cargo tauri build` → `git log --oneline -1` → tag `v0.5.14` → push → release id **492110014** →
+upload asset → tải lại kiểm SHA-256 khớp.
+
+**Gói:** NSIS `EduGame-Studio-0.5.14-x64-setup.exe` **15,82 MiB (16.586.116 B)**, SHA-256
+`af4ce80a209cd8e33b4b7ce0305606ef3f9336fc59647a79691fd043a46b8b01` (đã chép ra `D:\Laptrinh\`).
+MSIX Store `EduGame-Studio-0.5.14-x64.msix` **23,24 MiB (24.368.147 B)**, SHA-256 `df52b070…0b38c6`,
+`Version 0.5.14.0`, identity `VANAN.edugamestudio` / `CN=ABC4998F-…9929`.
+
+**Kiểm trên bản dựng phát hành:** `npm test` **133/133** · chạy exe thật qua CDP: `check:language-ui` **15/15**,
+`check:settings-i18n-ui` **34/34**, `check:lesson-games-i18n-ui` **29/29** · release page HTTP 200 ·
+`docs/releases/v0.5.14.md`.
+
+**Nợ cũ chưa đổi:** chưa cài thử trên máy thứ hai (cả `/S`), MSIX chưa cài được trên máy này (signtool 0x8007000b),
+privacy policy chưa có URL công khai.
+
+
+
 ### #483 — Tên loại trò + trạng thái chặng + hộp Tổng kết ra tiếng Anh
 
 **Đã làm:** thêm 14 khoá vi + en (tổng **288**) và dùng lại 5 khoá `template.*` cho nhãn loại trò trong Bài học trò
@@ -21,8 +41,6 @@ chơi. Hai hàm mới `lessonStageGameLabel()` / `lessonStageStatusLabel()` tron
 
 **Còn chưa dịch:** 5 đoạn văn dài trong hộp Hướng dẫn, trang sửa bài học (`renderLessonGameEditor`), toast trong
 controller; trang Giáo án; các trang khác.
-
-
 
 ### #482 — Dịch trang tạo bài học (+41 khoá) và bẫy `title` bị controller ghi đè
 
@@ -42,35 +60,18 @@ sửa câu tiếng Việt trong gói cho khớp câu thật.
 **Còn chưa dịch:** `LESSON_STAGE_GAME_LABELS` (tên loại trò, ở `src/game-engine/game-lesson.ts`), hộp Hướng dẫn,
 trang sửa bài học, toast trong controller; trang Giáo án và các trang khác.
 
-### #481 — Dịch trang Bài học trò chơi (danh sách + thanh bắt đầu + thẻ chặng)
-
-**Đã làm:** +32 khoá vi + en (tổng 233) trong `src/renderer/pages/lesson-games.ts`: đầu trang, số bài học, nút tạo
-bài học mới + title, trạng thái đang tải/lỗi/rỗng, nút Mở bài học / Xoá, thanh bắt đầu (Chơi lại từ đầu / Chơi tiếp /
-Bắt đầu, Hướng dẫn, Tổng kết, "Chặng kế tiếp: …"), nút vào chặng theo 5 loại trò, Chơi lại / Tiếp tục / Vào chặng,
-"Chưa mở bài học", "Về danh sách bài học", "CHẶNG n", "n phút", "x điểm".
-
-**Bẫy:** `LESSON_STAGE_ENTER_LABELS` là hằng cấp module → gọi `i18nText` trên nó sẽ tính lúc nạp tệp (trước
-`applyLocale()`) ⇒ nhãn đông cứng tiếng Việt. Đã đổi thành hàm `lessonStageEnterLabel()` tra lúc vẽ.
-
-**Cổng mới:** `tests/ui/ui-lesson-games-i18n-check.js` → `npm run check:lesson-games-i18n-ui` **15/15**; **đối chứng
-âm** 4/15 exit 1. Lệnh đã chạy: `npm run check` sạch · `check:ui-test-syntax` 98 tệp · `npm test` **133/133** · `build`
-→ `build:tauri` → `cargo tauri build --no-bundle`.
-
-**Còn chưa dịch:** trang con tạo bài học (chọn giáo án, dán chữ, ghép trò), nhãn loại trò `LESSON_STAGE_GAME_LABELS`,
-chế độ chạy liên tục, trang sửa câu hỏi của bài học; trang Giáo án; các trang khác như #479 đã liệt kê.
-
 ## Tra cứu bàn giao cũ
 
-Khoảng **#219–#483** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
+Khoảng **#219–#484** nằm trong 43 tệp theo ngày. Bảng dưới chỉ để biết nên mở thư mục nào trước; số mục và khoảng
 mã lấy từ tiêu đề `### #N` (vài tệp đầu dùng định dạng khác nên cột khoảng để trống — cứ mở tệp là thấy).
 
 | Tháng | Tệp | Số mục | Khoảng mã | Đường dẫn |
 |---|---|---|---|---|
 | 2026-10 | 12 | 4 | — | `docs/handoff/status/2026-10-*.md` |
 | 2026-11 | 21 | 213 | #219–#251 | `docs/handoff/status/2026-11-*.md` |
-| 2026-12 | 9 | 96 | #401–#480 | `docs/handoff/status/2026-12-*.md` |
+| 2026-12 | 9 | 97 | #401–#481 | `docs/handoff/status/2026-12-*.md` |
 | (không ngày) | 1 | 0 | — | `docs/handoff/status/undated-070-079.md` |
 
 **Tìm nhanh một mã việc:** `grep -rn "^### #449" docs/handoff/status/ docs/STATUS.md`
 
-**Quyết định kỹ thuật (#57–#483):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.
+**Quyết định kỹ thuật (#57–#484):** `docs/DECISIONS.md`, cộng các tệp trong `docs/handoff/decisions/`.

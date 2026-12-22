@@ -14,6 +14,7 @@ và ngày. **Mục mới nhất ở trên cùng.**
 
 | Bản | Ngày (theo tag) | Ghi chú | Chi tiết |
 |---|---|---|---|
+| **v0.5.14** | 2026-12-19 | Dịch Bài học trò chơi: danh sách + chặng (#481), trang tạo bài học (#482), tên loại trò + trạng thái + Tổng kết (#483); 288 khoá Việt+Anh | `docs/releases/v0.5.14.md` |
 | **v0.5.13** | 2026-12-19 | i18n Việt + Anh (#474/#478); nút đổi ngôn ngữ ở thanh bên (#477); dịch Thư viện (#475), hộp chơi + màn kết quả (#476), toàn bộ Cài đặt (#479) | `docs/releases/v0.5.13.md` |
 | **v0.5.12** | 2026-12-15 | Trang Giáo án: pager dính đáy cột cuộn (#469); đăng ký cổng race/treasure (#468) | `docs/releases/v0.5.12.md` |
 | **v0.5.11** | 2026-12-14 | Dọn mã rác (20 khai báo thừa → 0); đã gỡ nhánh Rust/Slint (#462) | `docs/releases/v0.5.11.md` |
@@ -47,6 +48,13 @@ Chi tiết đầy đủ nằm ở các dòng `- [ ]` trong tệp. Sáu món dư�
    trong `tests/manual/` (nợ #203e) vẫn chưa có lệnh.
 6. **Ký Authenticode cho bộ cài.** `sha512` chứng minh tệp nguyên vẹn, **không** chứng minh ai phát hành; có phí nên
    cần quyết định của chủ dự án (nợ #188c).
+
+## Phát hành v0.5.14 (#484, 2026-12-19)
+
+- NSIS **15,82 MiB** (16.586.116 B), SHA-256 `af4ce80a…6b8b01`; MSIX Store **23,24 MiB** (24.368.147 B),
+  SHA-256 `df52b070…0b38c6`, `Version 0.5.14.0`.
+- Release id **492110014** (`tag v0.5.14` → `ed4a0a4`); asset tải lại khớp hash; gateway `/health` = 0.5.14 (2 lần).
+- Chạy exe phát hành: `check:language-ui` 15/15 · `check:settings-i18n-ui` 34/34 · `check:lesson-games-i18n-ui` 29/29.
 
 ## Tên loại trò + trạng thái chặng + hộp Tổng kết (#483, 2026-12-19)
 
