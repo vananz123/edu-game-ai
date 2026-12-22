@@ -7437,3 +7437,12 @@ Ba quyết định **#439**, **#441**, **#453** nói về phần mã đã gỡ �
   29/29; `npm test` 133/133.
 - Nợ cũ chưa đổi: chưa cài thử trên máy thứ hai (cả `/S`), MSIX chưa cài được trên máy này, privacy policy chưa có
   URL công khai.
+
+### #484b — Đính gói MSIX vào release v0.5.14
+
+- Gói Store `EduGame-Studio-0.5.14-x64.msix` (24.368.147 B, SHA-256 `df52b070…0b38c6`) đã tải lên **cùng release
+  v0.5.14** (`EduGame-Studio-0.5.14-x64.msix`), tải lại khớp hash. Manifest kiểm trong gói: identity Partner Center
+  đúng, `Version 0.5.14.0`, **chỉ** `rescap:runFullTrust` (chữ `internetClient` chỉ nằm trong chú thích), 12 tệp,
+  `EduGameStudio.exe` 59,6 MB.
+- Gói **chưa ký** — đúng cho Store (Store ký lại). Muốn cài thử ngoài Store thì phải ký bằng chứng chỉ tin cậy hoặc
+  bật Developer Mode; máy này chưa cài thử được vì `signtool` MSIX lỗi `0x8007000b` (#471).

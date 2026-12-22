@@ -106,3 +106,8 @@ Manifest khai **chỉ `runFullTrust`**: exe Win32 chạy ngoài AppContainer nê
 Nói gọn: gói **hợp lệ theo makeappx** và nội dung chạy được khi giải nén; **chưa chạy thử ở dạng đã cài**. Lần đầu
 cài thật (sau khi Store ký, hoặc trên máy khác có signtool chạy được) cần xác nhận: app mở, đường dữ liệu mới
 (`%LOCALAPPDATA%\Packages\…`) được tạo, mở được giáo án, và cửa sổ hiện đúng tên.
+
+## Ghi chú 0.5.14
+
+- Gói `EduGame-Studio-0.5.14-x64.msix` (24.368.147 B, SHA-256 `df52b070…0b38c6`) đã đính kèm release GitHub v0.5.14
+  và nằm ở `D:\Laptrinh\EduGame-Studio-0.5.14-x64.msix`. Chưa ký (Store ký lại), chưa cài thử.
